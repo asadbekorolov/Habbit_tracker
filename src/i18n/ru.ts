@@ -1462,4 +1462,12 @@ export const ru: Dict = {
   pack_code_modal_hint: "Введите код набора из 6–8 символов, который прислал друг, — посмотрите привычки и скопируйте нужные себе.",
   pack_code_open: "Открыть",
   pack_code_invalid: "Код должен состоять из 6–8 латинских букв и цифр",
+  pack_share_file_btn: "Отправить файлом IDROK",
+  pack_share_file_hint: "Когда друг нажмёт на файл, набор сразу откроется в приложении IDROK",
+  pack_share_file_failed: "Не удалось отправить файл — отправьте ссылку",
+  pack_file_invalid: "Этот файл не набор IDROK или повреждён",
+  pack_file_read_error: "Не удалось прочитать файл. Введите код набора вручную",
+  open_in_app_title: "Открыть в приложении IDROK",
+  open_in_app_hint: "Примите набор в приложении",
+  open_in_app_btn: "Открыть",
 }

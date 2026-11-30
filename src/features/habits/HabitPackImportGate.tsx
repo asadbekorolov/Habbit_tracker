@@ -1,8 +1,9 @@
-// Havola orqali kelgan (?pack=KOD) to'plam: tizimga kirgach qabul qilish
-// oynasi bir marta ochiladi; yopilganda saqlangan kod o'chiriladi.
+// Havola (/p/KOD, ?pack=KOD), idrok:// yoki .idrok fayl orqali kelgan to'plam:
+// tizimga kirgach qabul qilish oynasi ochiladi; yopilganda saqlangan kod
+// o'chiriladi. Ilova ochiq paytida kelgan kod PENDING_PACK_EVENT orqali.
 import { useEffect, useState } from "react";
 import { useUser } from "../../store/UserContext";
-import { clearPendingPack, getPendingPack } from "../../utils/habitPack";
+import { clearPendingPack, getPendingPack, PENDING_PACK_EVENT } from "../../utils/habitPack";
 import { ImportHabitPackModal } from "./ImportHabitPackModal";
 
 export function HabitPackImportGate() {
@@ -11,7 +12,11 @@ export function HabitPackImportGate() {
   const profileId = profile?.id ?? null;
 
   useEffect(() => {
-    if (profileId) setCode(getPendingPack());
+    if (!profileId) return;
+    setCode(getPendingPack());
+    const onChange = () => setCode(getPendingPack());
+    window.addEventListener(PENDING_PACK_EVENT, onChange);
+    return () => window.removeEventListener(PENDING_PACK_EVENT, onChange);
   }, [profileId]);
 
   if (!profileId || !code) return null;

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.idrok.app",
+      "sha256_cert_fingerprints": [
+        "98:3A:32:46:A8:53:BF:37:A2:B0:49:32:FC:50:EF:22:F3:69:E1:62:95:B2:96:A1:A0:44:24:98:18:CD:FC:28"
+      ]
+    }
+  }
+]

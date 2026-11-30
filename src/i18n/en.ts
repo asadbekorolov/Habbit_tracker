@@ -1462,4 +1462,12 @@ export const en: Dict = {
   pack_code_modal_hint: "Enter the 6–8 character pack code your friend sent — review the habits and copy the ones you want.",
   pack_code_open: "Open",
   pack_code_invalid: "The code must be 6–8 Latin letters and digits",
+  pack_share_file_btn: "Send as an IDROK file",
+  pack_share_file_hint: "When your friend taps the file, the pack opens right in the IDROK app",
+  pack_share_file_failed: "Couldn't share the file — send the link instead",
+  pack_file_invalid: "This file isn't an IDROK pack or is damaged",
+  pack_file_read_error: "Couldn't read the file. Enter the pack code manually",
+  open_in_app_title: "Open in the IDROK app",
+  open_in_app_hint: "Get this pack in the app",
+  open_in_app_btn: "Open",
 }

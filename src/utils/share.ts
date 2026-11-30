@@ -4,7 +4,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
 import { Browser } from "@capacitor/browser";
-import { Filesystem, Directory } from "@capacitor/filesystem";
+import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 
 export type ShareOutcome = "shared" | "copied" | "saved" | "cancelled" | "failed";
 
@@ -99,6 +99,30 @@ export async function shareImage(dataUrl: string, opts: { fileName: string; titl
   }
   downloadDataUrl(dataUrl, opts.fileName);
   return "saved";
+}
+
+/**
+ * Matnli faylni (masalan, .idrok to'plam) Android ulashish oynasi orqali fayl
+ * sifatida yuborish. Faqat ilovada — vebda "failed" qaytaradi.
+ */
+export async function shareTextFile(
+  content: string,
+  opts: { fileName: string; title: string; text: string; dialogTitle?: string },
+): Promise<ShareOutcome> {
+  if (!Capacitor.isNativePlatform()) return "failed";
+  try {
+    const written = await Filesystem.writeFile({
+      path: `share/${opts.fileName}`,
+      data: content,
+      directory: Directory.Cache,
+      encoding: Encoding.UTF8,
+      recursive: true,
+    });
+    await Share.share({ title: opts.title, text: opts.text, files: [written.uri], dialogTitle: opts.dialogTitle ?? opts.title });
+    return "shared";
+  } catch (e) {
+    return isCancel(e) ? "cancelled" : "failed";
+  }
 }
 
 /** PNG rasmni qurilmaga saqlash: ilovada Documents/IDROK, vebda yuklab olish */

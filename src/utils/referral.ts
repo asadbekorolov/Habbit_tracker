@@ -55,6 +55,16 @@ export function clearPendingReferral(): void {
   try { localStorage.removeItem(STORAGE_KEY); } catch { /* yo'q */ }
 }
 
+/** Saqlangan taklif kodi o'zgarganda (ilova ochiq paytida kelgan havola yoki fayl) */
+export const PENDING_REFERRAL_EVENT = "idrok:pending-referral";
+
+export function setPendingReferral(code: string): void {
+  const c = normalizeReferralCode(code);
+  if (!c) return;
+  try { localStorage.setItem(STORAGE_KEY, c); } catch { /* yo'q */ }
+  try { window.dispatchEvent(new CustomEvent(PENDING_REFERRAL_EVENT, { detail: c })); } catch { /* yo'q */ }
+}
+
 export type ReferralErrorCode =
   | "invalid_code"
   | "self_referral"

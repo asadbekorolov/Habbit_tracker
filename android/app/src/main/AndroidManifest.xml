@@ -43,6 +43,49 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.idrok.app" />
             </intent-filter>
+
+            <!-- Odatlar to'plami: idrok://pack/KOD (veb-banner "IDROK ilovasida ochish") -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="idrok" android:host="pack" />
+            </intent-filter>
+
+            <!-- Android App Links: https://<sayt>/p/KOD ilova o'rnatilgan bo'lsa ilovada
+                 ochiladi. Tasdiq: public/.well-known/assetlinks.json (docs/DOMAIN.md). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="habit-tracker-asadbek.vercel.app" />
+                <data android:pathPrefix="/p/" />
+            </intent-filter>
+
+            <!-- .idrok fayl (Telegram va b.): fayl nomi yo'lda bo'lsa. Android pathPattern
+                 birinchi nuqtada to'xtaydi — nomda nuqta bo'lishi mumkinligi uchun bir nechta
+                 variant. Ichidagi JSON ilovada tekshiriladi (incomingLink.ts). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.idrok" />
+                <data android:pathPattern=".*\\..*\\.idrok" />
+                <data android:pathPattern=".*\\..*\\..*\\.idrok" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.idrok" />
+            </intent-filter>
+            <!-- Yo'lida fayl nomi bo'lmagan ilovalar uchun: noma'lum turdagi fayl. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
         </activity>
 
         <activity-alias

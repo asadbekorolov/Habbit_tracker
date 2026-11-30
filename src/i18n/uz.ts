@@ -1460,6 +1460,14 @@ export const uz = {
   pack_code_modal_hint: "Do'stingiz yuborgan 6–8 belgili to'plam kodini kiriting — odatlarni ko'rib, keraklilarini o'zingizga nusxalaysiz.",
   pack_code_open: "Ochish",
   pack_code_invalid: "Kod 6–8 ta lotin harfi va raqamdan iborat bo'lishi kerak",
+  pack_share_file_btn: "IDROK fayli sifatida yuborish",
+  pack_share_file_hint: "Do'stingiz faylni bosganda to'plam darhol IDROK ilovasida ochiladi",
+  pack_share_file_failed: "Faylni ulashib bo'lmadi — havola orqali yuboring",
+  pack_file_invalid: "Bu fayl IDROK to'plami emas yoki buzilgan",
+  pack_file_read_error: "Faylni o'qib bo'lmadi. To'plam kodini qo'lda kiriting",
+  open_in_app_title: "IDROK ilovasida ochish",
+  open_in_app_hint: "To'plamni ilovada qabul qiling",
+  open_in_app_btn: "Ochish",
 }
 
 export type Dict = typeof uz
