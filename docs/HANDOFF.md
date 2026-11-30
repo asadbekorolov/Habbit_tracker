@@ -2,7 +2,7 @@
 
 > Bu hujjat loyihada ishlaydigan keyingi yordamchi (AI yoki dasturchi) uchun.
 > Avval shuni to'liq o'qing — qoidalar, joriy holat va qilinmagan ishlar shu yerda.
-> Sana: 2026-11-21. Oxirgi kod commiti: `9d2263a` (`main` = `idrok/refactor`).
+> Sana: 2026-11-30. Oxirgi kod commiti: `0e993e2` (`idrok/refactor`; `main` hali `143db91`).
 
 ---
 
@@ -226,11 +226,35 @@ noto'g'ri edi — foydalanuvchi almashtirdi, AI tahlil jonli serverda ishlaydi.
   3. Telegram faylni qanday turda va qaysi yo'l bilan uzatishi telefonda tekshirilmagan.
   4. `.idrok` va `application/octet-stream` filtrlari tufayli IDROK boshqa noma'lum fayllar uchun ham "Ochish" ro'yxatida chiqishi mumkin. Bunday fayl ochilsa, ilova "IDROK to'plami emas" xabarini ko'rsatadi.
 
+### 3.18. 2D qatlamli personaj va kiyimlar — `277196a`…`0e993e2`
+
+Video personaj (`idle.mp4`) o'rniga kod bilan chiziladigan SVG personaj. To'liq tavsif: `docs/CHARACTER_2D.md`.
+- **Dvigatel** (`components/character/IdrokCharacter2D.tsx`) 4 qatlamdan iborat:
+  1. aura va poydevor (g'alabada 900 ms halqa);
+  2. tana — jins va BMI qomati;
+  3. kiyim slotlari (`head` / `top` / `bottom` / `shoes`), bo'sh slotda asosiy sport kiyimi;
+  4. holat — `idle`, `shoe_tie` (navbatdagi odat sport bo'lsa), `morning_stretch` (05–09), `resting` (22–05), `celebrate` (odat belgilanganda).
+- **Kiyim pozaga moslashadi.** Hamma qism bitta skeletga (ikki bo'g'inli IK, `utils/characterRig.ts`) chiziladi, shuning uchun kiyim har pozada tanaga yopishadi.
+- **Tayyor rasmlar.** `public/assets/character/2d/manifest.json` ga yozilgan PNG/WebP qatlamlar SVG o'rniga chiziladi. Hozir manifest bo'sh, ya'ni hammasi SVG.
+- **Qayerda ishlatiladi:** Bosh sahifa (`HeroCharacterStage`), Profil, Jurnal (`MiniPipAvatar`), AI tahlil (bust), ulashish posteri.
+- **060 migratsiya (server):**
+  - `profiles.gender` — faqat o'zi ko'radi;
+  - `wearable_items` — 10 ta kiyim, narxlari 100–350;
+  - `user_wearables` (kiyimlar doimiy) va `user_loadout`;
+  - RPC: `get_my_wearables`, `purchase_wearable`, `equip_wearable`.
+- **Do'kon → "Kiyimlar".** Jonli personaj, slotlar, sinab ko'rish, sotib olish va kiyish/yechish. `?tab=wearables` havolasi bu bo'limni ochadi; Bosh sahifa va Profildagi kiyim tugmasi shu havolaga olib boradi.
+- **Darhol yangilanish.** Kiyimlar React Query keshida (`['wearables', uid]`). Kiyish optimistik: server xato bersa, avvalgi holat qaytariladi.
+- **Jins.** "Shaxsiy parametrlar" oynasida tanlanadi (Erkak/Ayol). Alohida so'rov bilan yoziladi, shuning uchun 060 qo'llanmagan bo'lsa ham bo'y va vazn saqlanadi.
+- **Hali qilinmagan:**
+  1. 060 prod bazaga hali qo'llanmagan — `main` ga push'dan keyin CI `migrate` job qo'llaydi. Shu paytgacha do'konda kiyim sotib olish xato beradi; personaj asosiy kiyimda chiqadi.
+  2. Telefonda sinalmagan: animatsiyalar tezligi, kichik ekranda kiyim eskizlari, jins tanlovi.
+  3. Boshqa foydalanuvchilarning personaji (ommaviy profil) ko'rsatilmaydi — `user_loadout` faqat egasiga ochiq.
+
 ## 4. Joriy holat
 
-- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `603eb8a`. Testlar **149/149**, typecheck 0 xato.
+- Kod: oxirgi kod commiti `0e993e2` (`idrok/refactor`). Testlar **158/158**, typecheck 0 xato.
 - Vercel: deploy yana ishlaydi (`4e63a43` dan beri). `privacy.html` va `delete-account.html` ochiq, `/api/ai-analysis` javob beradi.
-- Prod baza: 002–059 qo'llangan va jurnalda (059 — CI `migrate` job, 2026-11-21). Ilova `kiwrqzetpyobaemrsquq` loyihasiga ulangan (`ccjtciguxjogeadmstnd` — boshqa, bo'sh loyiha, ishlatilmaydi).
+- Prod baza: 002–059 qo'llangan va jurnalda (059 — CI `migrate` job, 2026-11-21). **060 kutilmoqda** (push'dan keyin CI). Ilova `kiwrqzetpyobaemrsquq` loyihasiga ulangan (`ccjtciguxjogeadmstnd` — boshqa, bo'sh loyiha, ishlatilmaydi).
 - Baza parollari almashtirilgan; yangi parol faqat GitHub secret'da va foydalanuvchida.
 - **Paketlar** (`versionName 1.0.2`, `versionCode 2`, `com.idrok.app`, `7b0bf82` dan yig'ilgan):
   - sinov: `android\app\build\outputs\apk\debug\app-debug.apk` (~9.7 MB);
@@ -248,7 +272,7 @@ noto'g'ri edi — foydalanuvchi almashtirdi, AI tahlil jonli serverda ishlaydi.
 5. **Sinov (telefonda ko'rilmagan):** yangi vaqt tanlagich, AI closeup kadri, ekran vaqti va uyqu hisoblari (Samsung Digital Wellbeing bilan farq bo'lishi mumkin), 20 kunlik bezaklar va yangi narxlar, admin bildirishnomasi, Sozlamalardan akkauntni o'chirish, veb-versiyaga kirish va AI tahlil (Vercel tiklangandan keyin).
 6. **Texnik qarz (qolgan):** `social.ts` dagi "sizi kuzatishni boshladi" bildirishnoma matni boshqa foydalanuvchi uchun bazaga o'zbekcha yoziladi (qabul qiluvchi tili noma'lum); Kotlin metadata ogohlantirishi (`@capgo/capacitor-health`); admin `UsersTab` boshqalarning ramkasini `profiles` dan ko'rsatadi (faqat admin uchun).
 7. **Taklif tizimi:** soxta akkauntlar bilan tanga yig'ish kuzatilsa — taklif qiluvchi mukofotini do'st birinchi odatini bajargandan keyin berishga o'tkazish. `?ref` faqat veb havola orqali ishlaydi; Android App Links (havola ilovani ochishi) hali yo'q — ilova foydalanuvchisi kodni qo'lda kiritadi. `?pack` havolasi ham faqat vebda ochiladi; ilovada esa "Kod orqali olish" bor. Telefonda hali ko'rilmagan: odatlar to'plami oynalari (ulashish, qabul qilish, kod orqali olish), Documents/IDROK ga saqlash, Telegram havolasi.
-8. **Personaj tizimi (reja):** Rive (holat mashinasi: emotsiya, harakat, kiyim joylari); `wearable_items` / `user_wearables` / `user_loadout`; darajaga qarab ochiladigan emotsiyalar; odat turkumiga bog'liq harakatlar (masalan, ertalabki yugurishda krossovka bog'lash). Avval rassom uchun texnik topshiriq.
+8. **Personaj tizimi:** 2D dvigatel va kiyimlar tayyor (3.18). Keyin: rassom chizgan PNG/WebP qatlamlar (`docs/CHARACTER_2D.md` bo'yicha), darajaga qarab ochiladigan emotsiyalar, ommaviy profilda personajni ko'rsatish.
 9. **Maktablar:** Play'da 13+ (7–11-sinflar); 13 yoshdan kichiklar uchun Families siyosati talablari; shaxsiy ma'lumotlarni O'zbekistonda saqlash talabini huquqshunos bilan aniqlashtirish.
 10. **Mahsulot:** funksiyalar ko'p; yangi narsa qo'shishdan oldin yopiq beta va 7/30 kunlik qaytish (retention) ko'rsatkichini o'lchash tavsiya etilgan.
 
@@ -258,6 +282,7 @@ noto'g'ri edi — foydalanuvchi almashtirdi, AI tahlil jonli serverda ishlaydi.
 | --- | --- |
 | `supabase/MIGRATIONS.md` | migratsiya yozish/sinash/qo'llash |
 | `docs/PLAY_STORE.md` | Play Console javoblari |
+| `docs/CHARACTER_2D.md` | 2D personaj: qatlamlar, holatlar, kiyim qo'shish, rassom uchun rasm qoidalari |
 | `src/utils/platformPolicy.ts` | ilovada tanga sotish yoqilganmi |
 | `src/utils/cosmetics.ts` | bezak narxlari va muddati (056 bilan bir xil bo'lishi shart) |
 | `src/components/CustomTimePickerModal.tsx` | yagona vaqt tanlagich |
