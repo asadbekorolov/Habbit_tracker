@@ -1,9 +1,43 @@
-# 2D personaj — qatlamli Paper-Doll dvigateli
+# 2D personaj
 
-Personaj video emas, kod bilan chiziladigan SVG. U yengil (rasm yuklanmaydi),
-darhol (0 ms) o'zgaradi va har qanday o'lchamda tiniq ko'rinadi.
+Ilovada personaj ikki xil ko'rinishda chiziladi:
 
-## Qatlamlar
+1. **Tayyor rasm (asosiy).** Jins va BMI bo'yicha 36 ta WebP fayl: Profil
+   shohsupasi, Mini-PIP, AI tahlil sarlavhasi va ulashish posteri shuni
+   ko'rsatadi.
+2. **SVG Paper-Doll dvigateli.** Hozir faqat Do'kon → Kiyimlar bo'limida
+   ishlatiladi (kiyimni sinab ko'rish).
+
+## Tayyor rasm: jins + BMI
+
+- Fayllar: `public/assets/character/<male|female>/bmi_18.webp` … `bmi_35.webp`.
+  O'lchami bir xil (311×699), oyoq tagi bir chiziqda, foni shaffof.
+- Formula (`utils/characterAssets.ts`):
+  - `bmi = vazn / (bo'y_m)²`, yaxlitlanmaydi;
+  - `bmiStep = min(35, max(18, floor(bmi)))`, masalan 22.2 → 22, 22.9 → 22, 23.0 → 23;
+  - yo'l — `/assets/character/${jins}/bmi_${bmiStep}.webp`.
+- Jins tanlanmagan bo'lsa — `male`. Bo'y yoki vazn kiritilmagan bo'lsa — 175 sm / 70 kg (`bmi_22`).
+- `components/character/CharacterSprite.tsx` rasmni chizadi:
+  - BMI bosqichi o'zgarsa, yangi rasm eskisining ustidan 300 ms da paydo bo'ladi;
+  - rasm yuklanguncha yoki xato bo'lsa, SVG siluet ko'rinadi.
+- Profil shohsupasi: zumrad nur, poydevor, `animate-breathe` (3.5 s), ostida `BMI: 22.2 • Normal vazn`.
+- Mini-PIP (`MiniPipAvatar`): rasmning yuqori qismi (`object-cover object-top scale-150`).
+- Bosh sahifada katta personaj kartasi yo'q, faqat Mini-PIP va navbatdagi odat qatori.
+
+### Rasmlarni qayta kesish
+
+```
+node scripts/slice-characters.mjs <erkak.jpg> <ayol.jpg> [--preview <papka>]
+```
+
+- **Kirish:** 2 qator × 9 figura (yuqorida BMI 18–26, pastda 27–35), har qator ostida yashil chiziq va raqamlar.
+- **Fonni olib tashlash:** skript katak chetidan flood-fill qiladi. Fon ko'kish, soch va kontur esa neytral rangda, shuning uchun to'q soch va konturlar yeyilmaydi.
+- **Tozalash:** fon aralashmasi chekka piksellar rangidan olib tashlanadi. Qo'l va gavda orasidagi yopiq fon ham o'chiriladi, shuningdek mayda JPEG shovqini.
+- **Tekshirish:** `--preview` berilsa, shaxmat va to'q fondagi yig'ma rasmlar yoziladi.
+
+## SVG Paper-Doll dvigateli (Do'kon)
+
+### Qatlamlar
 
 | Qatlam | Nima | Fayl |
 | --- | --- | --- |
@@ -15,25 +49,18 @@ darhol (0 ms) o'zgaradi va har qanday o'lchamda tiniq ko'rinadi.
 Hamma qism bitta skelet nuqtalariga chiziladi (ikki bo'g'inli IK). Kiyim ham
 shu nuqtalarga chizilgani uchun har qanday pozada tanaga yopishib turadi.
 
-## Holatlar
+### Holatlar
 
 - `shoe_tie` — navbatdagi odat sport yoki yugurish bo'lsa (vaqtdan ustun).
   Kalit so'zlar: `isSportHabit` (o'zbek, rus va ingliz).
 - `morning_stretch` — Toshkent vaqti bilan 05:00–08:59.
 - `resting` — 22:00–04:59.
-- `celebrate` — odat belgilanganda 900 ms. Istalgan joydan
-  `celebrateCharacter()` (`utils/characterEvents.ts`) chaqiriladi; Bosh sahifa
-  bajarilganlar soni oshganda o'zi chaqiradi.
+- `celebrate` — `celebrateKey` prop'i oshganda 900 ms (hozir ilovada chaqirilmaydi).
 - `idle` — qolgan vaqt.
 
-## Qayerda ishlatiladi
+### Qayerda ishlatiladi
 
-- Bosh sahifa: `features/dashboard/components/HeroCharacterStage.tsx`.
-- Profil: o'sha sahna, ramkasiz (`frameless`).
-- Jurnal: `components/MiniPipAvatar.tsx` (`variant="avatar"`).
-- AI tahlil: `variant="bust"`.
-- Ulashish posteri: `AnalyticsPoster.tsx` (`animate={false}`).
-- Do'kon → Kiyimlar: `features/store/WardrobeSection.tsx`.
+- Do'kon → Kiyimlar: `features/store/WardrobeSection.tsx` (jonli personaj va kiyim eskizlari).
 
 Kiyimlar React Query keshida (`useWearables`, kalit `['wearables', uid]`).
 Sotib olish va kiyish keshni darhol yangilaydi, shuning uchun hamma joydagi
@@ -57,7 +84,7 @@ Yangi kiyim qo'shish:
 3. `IdrokCharacter2D.tsx` da chizilishini qo'shing (masalan `TOP_STYLE`).
 4. uz/ru/en tarjimalarini qo'shing.
 
-## Tayyor rasm qatlamlari (rassom uchun)
+## SVG dvigatel uchun rasm qatlamlari (rassom uchun)
 
 `public/assets/character/2d/` ga PNG yoki WebP qo'yib, `manifest.json` ga yozsangiz,
 o'sha qatlam SVG o'rniga rasm bilan chiziladi. Qolganlari SVG bo'lib qoladi.

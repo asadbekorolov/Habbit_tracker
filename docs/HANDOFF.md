@@ -2,7 +2,7 @@
 
 > Bu hujjat loyihada ishlaydigan keyingi yordamchi (AI yoki dasturchi) uchun.
 > Avval shuni to'liq o'qing — qoidalar, joriy holat va qilinmagan ishlar shu yerda.
-> Sana: 2026-11-30. Oxirgi kod commiti: `0e993e2` (`idrok/refactor`; `main` hali `143db91`).
+> Sana: 2026-11-30. Oxirgi kod commiti: `76c6a68` (`idrok/refactor`; `main` hali `143db91`).
 
 ---
 
@@ -250,9 +250,21 @@ Video personaj (`idle.mp4`) o'rniga kod bilan chiziladigan SVG personaj. To'liq 
   2. Telefonda sinalmagan: animatsiyalar tezligi, kichik ekranda kiyim eskizlari, jins tanlovi.
   3. Boshqa foydalanuvchilarning personaji (ommaviy profil) ko'rsatilmaydi — `user_loadout` faqat egasiga ochiq.
 
+### 3.19. Personaj — jins va BMI rasmi — `141553c`, `76c6a68`
+
+- **Rasmlar.** Foydalanuvchi bergan ikkita Gemini sprite sheet'i (erkak va ayol, 2 qator × 9 figura) `scripts/slice-characters.mjs` bilan kesildi. Natija — 36 ta shaffof WebP: `public/assets/character/<male|female>/bmi_18.webp … bmi_35.webp`, jami ~756 KB, har biri 311×699.
+- **Formula.** `bmiStep = min(35, max(18, floor(bmi)))`, `bmi` yaxlitlanmagan holda olinadi. Rasm yo'li `characterSpriteSrc(jins, bmi)` (`utils/characterAssets.ts`). Jins tanlanmagan bo'lsa — `male`.
+- **Profil — shohsupa.** To'liq bo'yli personaj, zumrad nur, poydevor, `animate-breathe` (3.5 s). Ostida `BMI: 22.2 • Normal vazn`. Vazn o'zgarsa, `CharacterSprite` rasmni 300 ms da silliq almashtiradi.
+- **Mini-PIP.** Rasmning yuqori qismi (yuz va yelka). Rasm yuklanguncha yoki xato bo'lsa — SVG siluet.
+- **Bosh sahifa.** Katta personaj kartasi (`HeroCharacterStage`) olib tashlandi. O'rnida ixcham qator: Mini-PIP va navbatdagi odat.
+- **AI tahlil va ulashish posteri** ham shu rasmni ko'rsatadi.
+- **Jins tanlagich.** "Shaxsiy parametrlar" oynasida `Mars` / `Venus` ikonkalari qo'shildi.
+- **SVG Paper-Doll dvigateli (3.18)** endi faqat Do'kon → Kiyimlar bo'limida ishlaydi. Sotib olingan kiyimlar Profil va Mini-PIP'dagi rasmda **ko'rinmaydi**. Kiyimlar bo'limini qanday davom ettirish — foydalanuvchi qarori: yashirish yoki rasmga mos kiyim qatlamlari chizdirish.
+- Telefonda hali sinalmagan.
+
 ## 4. Joriy holat
 
-- Kod: oxirgi kod commiti `0e993e2` (`idrok/refactor`). Testlar **158/158**, typecheck 0 xato.
+- Kod: oxirgi kod commiti `76c6a68` (`idrok/refactor`). Testlar **163/163**, typecheck 0 xato.
 - Vercel: deploy yana ishlaydi (`4e63a43` dan beri). `privacy.html` va `delete-account.html` ochiq, `/api/ai-analysis` javob beradi.
 - Prod baza: 002–059 qo'llangan va jurnalda (059 — CI `migrate` job, 2026-11-21). **060 kutilmoqda** (push'dan keyin CI). Ilova `kiwrqzetpyobaemrsquq` loyihasiga ulangan (`ccjtciguxjogeadmstnd` — boshqa, bo'sh loyiha, ishlatilmaydi).
 - Baza parollari almashtirilgan; yangi parol faqat GitHub secret'da va foydalanuvchida.
@@ -272,7 +284,7 @@ Video personaj (`idle.mp4`) o'rniga kod bilan chiziladigan SVG personaj. To'liq 
 5. **Sinov (telefonda ko'rilmagan):** yangi vaqt tanlagich, AI closeup kadri, ekran vaqti va uyqu hisoblari (Samsung Digital Wellbeing bilan farq bo'lishi mumkin), 20 kunlik bezaklar va yangi narxlar, admin bildirishnomasi, Sozlamalardan akkauntni o'chirish, veb-versiyaga kirish va AI tahlil (Vercel tiklangandan keyin).
 6. **Texnik qarz (qolgan):** `social.ts` dagi "sizi kuzatishni boshladi" bildirishnoma matni boshqa foydalanuvchi uchun bazaga o'zbekcha yoziladi (qabul qiluvchi tili noma'lum); Kotlin metadata ogohlantirishi (`@capgo/capacitor-health`); admin `UsersTab` boshqalarning ramkasini `profiles` dan ko'rsatadi (faqat admin uchun).
 7. **Taklif tizimi:** soxta akkauntlar bilan tanga yig'ish kuzatilsa — taklif qiluvchi mukofotini do'st birinchi odatini bajargandan keyin berishga o'tkazish. `?ref` faqat veb havola orqali ishlaydi; Android App Links (havola ilovani ochishi) hali yo'q — ilova foydalanuvchisi kodni qo'lda kiritadi. `?pack` havolasi ham faqat vebda ochiladi; ilovada esa "Kod orqali olish" bor. Telefonda hali ko'rilmagan: odatlar to'plami oynalari (ulashish, qabul qilish, kod orqali olish), Documents/IDROK ga saqlash, Telegram havolasi.
-8. **Personaj tizimi:** 2D dvigatel va kiyimlar tayyor (3.18). Keyin: rassom chizgan PNG/WebP qatlamlar (`docs/CHARACTER_2D.md` bo'yicha), darajaga qarab ochiladigan emotsiyalar, ommaviy profilda personajni ko'rsatish.
+8. **Personaj tizimi:** jins + BMI rasmlari (3.19) va SVG kiyim dvigateli (3.18) tayyor; kiyimlar rasmda ko'rinmaydi — qaror kerak. Keyin: rassom chizgan PNG/WebP qatlamlar (`docs/CHARACTER_2D.md` bo'yicha), darajaga qarab ochiladigan emotsiyalar, ommaviy profilda personajni ko'rsatish.
 9. **Maktablar:** Play'da 13+ (7–11-sinflar); 13 yoshdan kichiklar uchun Families siyosati talablari; shaxsiy ma'lumotlarni O'zbekistonda saqlash talabini huquqshunos bilan aniqlashtirish.
 10. **Mahsulot:** funksiyalar ko'p; yangi narsa qo'shishdan oldin yopiq beta va 7/30 kunlik qaytish (retention) ko'rsatkichini o'lchash tavsiya etilgan.
 
