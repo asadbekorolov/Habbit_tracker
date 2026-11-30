@@ -40,7 +40,15 @@
 .idk-lace { animation: idk-lace 0.7s ease-in-out infinite; }
 .idk-aura { animation: idk-aura 4s ease-in-out infinite; }
 
+/* Tayyor rasm (CharacterSprite) uchun "jonli nafas": oyoq tagidan 3.5 s mikro-harakat */
+@keyframes idk-breathe-sprite {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-1px) scale(1.006, 1.014); }
+}
+.animate-breathe { transform-origin: 50% 100%; animation: idk-breathe-sprite 3.5s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
+  .animate-breathe,
   .idk-breathe, .idk-breathe-slow, .idk-blink, .idk-sway, .idk-hop, .idk-zzz, .idk-zzz-2, .idk-lace, .idk-aura {
     animation: none !important;
   }

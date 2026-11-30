@@ -13,6 +13,8 @@ import {
   type Gender,
 } from "../utils/characterState";
 import type { Loadout } from "../utils/wearables";
+import { BMI_CATEGORY_KEY, bmiCategory, bmiStep, characterSpriteSrc } from "../utils/characterAssets";
+import type { TKey } from "../utils/i18n";
 import { useWearables } from "./useWearables";
 
 export type { BodyTier, ContextState, Gender };
@@ -27,6 +29,12 @@ export interface UseCharacterAvatarResult {
   gender: Gender;
   bmi: number;
   bmiFormatted: string;
+  /** Rasm bosqichi 18..35 (BMI butun qismi) */
+  bmiStep: number;
+  /** /assets/character/<jins>/bmi_<bosqich>.webp */
+  spriteSrc: string;
+  /** "Normal vazn" va h.k. */
+  bmiCategoryKey: TKey;
   bodyTier: BodyTier;
   contextState: ContextState;
   heightCm: number;
@@ -48,11 +56,15 @@ export function useCharacterAvatar({ profile, activeHabitName }: UseCharacterAva
   const hour = useTashkentHour();
   const { loadout } = useWearables(profile?.id);
   const base = useMemo(() => {
-    const { bmi, heightCm, weightKg } = computeBmi(profile?.height_cm, profile?.weight_kg);
+    const { bmi, raw, heightCm, weightKg } = computeBmi(profile?.height_cm, profile?.weight_kg);
+    const gender = normalizeGender(profile?.gender);
     return {
-      gender: normalizeGender(profile?.gender),
+      gender,
       bmi,
       bmiFormatted: bmi.toFixed(1),
+      bmiStep: bmiStep(raw),
+      spriteSrc: characterSpriteSrc(gender, raw),
+      bmiCategoryKey: BMI_CATEGORY_KEY[bmiCategory(bmi)],
       bodyTier: bodyTierOf(bmi),
       heightCm,
       weightKg,

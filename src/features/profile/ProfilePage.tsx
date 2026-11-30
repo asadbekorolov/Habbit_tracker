@@ -14,14 +14,14 @@ import {
 } from "../../services/db";
 import { useHabitsQuery, useMyRankQuery } from "../../hooks/queries";
 import { useBadgeStats } from "../../hooks/useBadges";
-import { HeroCharacterStage } from "../dashboard/components/HeroCharacterStage";
+import { CharacterSprite } from "../../components/character/CharacterSprite";
+import { useCharacterAvatar } from "../../hooks/useCharacterAvatar";
 import { useIsSiteAdmin } from "../../hooks/useIsSiteAdmin";
 import { CoinShopModal } from "./CoinShopModal";
 import { FeedbackModal } from "./components/FeedbackModal";
 import { GuideModal } from "./components/GuideModal";
 import { InviteFriendsCard } from "./components/InviteFriendsCard";
 import { BiometricsOnboardingModal } from "../../components/BiometricsOnboardingModal";
-import { MiniPipAvatar } from "../../components/MiniPipAvatar";
 import { getLevel } from "../../utils/levels";
 import { getUsernameGlowStyle } from "../../utils/cosmetics";
 import type { Profile } from "../../services/supabase";
@@ -101,6 +101,9 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
     return `${months[d.getMonth()]} ${d.getFullYear()}`;
   }, [profile.created_at]);
 
+  // Shohsupadagi personaj: jins + BMI rasmi (vazn o'zgarsa darhol almashadi)
+  const look = useCharacterAvatar({ profile });
+
   const heightCm = profile.height_cm || 175;
   const weightKg = profile.weight_kg || 70;
   const heightM = heightCm / 100;
@@ -146,18 +149,30 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
           </button>
         </div>
 
-        {/* 2D personaj (kiyimlar va holat bilan) — avatar uning ustiga chiqib turadi */}
-        <div className="relative -mx-6">
-          <HeroCharacterStage
-            profile={profile}
-            frameless
-            className="h-60"
-            onOpenWardrobe={() => onNavigate("store?tab=wearables")}
+        {/* Shohsupa: jins va BMI'ga mos personaj, zumrad nur va "nafas olish" */}
+        <div className="relative -mx-6 h-72 overflow-hidden" style={{ background: "#090d16" }}>
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{ background: "radial-gradient(ellipse 55% 60% at 50% 62%, rgba(16,185,129,0.22), rgba(16,185,129,0.06) 55%, transparent 75%)" }}
           />
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0f141e] to-transparent pointer-events-none" />
+          {/* Poydevor */}
+          <div className="absolute left-1/2 -translate-x-1/2 bottom-11 w-44 h-7 rounded-[50%] border border-emerald-500/40 pointer-events-none" style={{ background: "radial-gradient(ellipse at 50% 40%, rgba(52,211,153,0.35), #0b1220 70%)", boxShadow: "0 0 28px rgba(16,185,129,0.25)" }} />
+          <div className="absolute left-1/2 -translate-x-1/2 bottom-[3.4rem] h-56 w-40 animate-breathe">
+            <CharacterSprite
+              src={look.spriteSrc}
+              alt={t("char_showcase_alt")}
+              imgClassName="object-contain object-bottom"
+              fallbackClassName="w-20 h-20"
+            />
+          </div>
+          <div className="absolute inset-x-0 bottom-3 flex justify-center">
+            <span className="px-3 py-1 rounded-full bg-slate-950/80 border border-emerald-500/30 text-[11px] font-bold font-['Geist_Mono',monospace] font-mono text-emerald-300 whitespace-nowrap">
+              BMI: {look.bmiFormatted} • {t(look.bmiCategoryKey)}
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-col items-center text-center relative z-10 -mt-12">
+        <div className="flex flex-col items-center text-center relative z-10 mt-4">
           <div className="relative mb-4">
             <AvatarFrame frameId={profile.active_frame}>
               <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-primary/20 shadow-xl bg-card">

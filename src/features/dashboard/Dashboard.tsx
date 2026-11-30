@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, PlusCircle, SlidersHorizontal, Clock, ShieldAlert, ChevronDown, ClipboardList, CalendarOff } from "lucide-react";
 import { getTashkentToday } from "../../utils/date";
@@ -11,8 +11,7 @@ import { useFailReasonFlow } from "../habits/useFailReasonFlow";
 import { useHabitMutations, type HabitFormData } from "../../hooks/useHabitMutations";
 import { ActiveRoutinePill } from "./components/ActiveRoutinePill";
 import { TipCard } from "./components/TipCard";
-import { HeroCharacterStage } from "./components/HeroCharacterStage";
-import { celebrateCharacter } from "../../utils/characterEvents";
+import { MiniPipAvatar } from "../../components/MiniPipAvatar";
 import { Sparkles } from "lucide-react";
 import { buildWidgetData } from "../../utils/widgetData";
 import { syncHomeWidget } from "../../services/widgetSync";
@@ -59,14 +58,6 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate }: Da
     onCompletedChange?.(completedCount, totalCount);
   }, [day.isLoading, completedCount, totalCount]);
 
-  // Odat belgilanganda personaj 900 ms g'alaba qiladi (yuklanish paytida emas)
-  const prevCompleted = useRef<number | null>(null);
-  useEffect(() => {
-    if (day.isLoading) return;
-    if (prevCompleted.current !== null && completedCount > prevCompleted.current) celebrateCharacter();
-    prevCompleted.current = completedCount;
-  }, [day.isLoading, completedCount]);
-
   const nextHabit = positive.find((h) => day.entryOf(h.id).status !== "done");
 
   // Android bosh ekran vidjeti: bugungi holat o'zgarganda yangilanadi
@@ -111,24 +102,20 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate }: Da
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-md h-80 bg-emerald-500/5 blur-[120px] pointer-events-none z-0" />
 
       <main className="relative z-10 max-w-md mx-auto px-4 pt-2 space-y-4">
-        {/* Personaj: 2D qatlamli, kiyimlar va kontekst holati bilan */}
-        <HeroCharacterStage
-          profile={profile}
-          nextHabitName={nextHabit?.name ?? null}
-          onOpenWardrobe={() => onNavigate?.("store?tab=wearables")}
-          footer={
-            <span className="flex items-center gap-1.5 max-w-full px-3 py-1.5 rounded-full bg-slate-950/70 border border-emerald-500/30 backdrop-blur-md text-xs font-semibold text-emerald-300">
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">
-                {totalCount === 0
-                  ? t("char_start")
-                  : completedCount >= totalCount
-                  ? t("char_all_done")
-                  : t("char_next").replace("{name}", cleanHabitName(nextHabit?.name || ""))}
-              </span>
+        {/* Ixcham qator: mini personaj (to'liq bo'yi — Profil shohsupasida) va navbatdagi odat */}
+        <section className="flex items-center gap-2.5">
+          <MiniPipAvatar profile={profile} activeHabitName={nextHabit?.name} />
+          <span className="flex-1 min-w-0 flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-slate-900/60 border border-emerald-500/25 text-xs font-semibold text-emerald-300">
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">
+              {totalCount === 0
+                ? t("char_start")
+                : completedCount >= totalCount
+                ? t("char_all_done")
+                : t("char_next").replace("{name}", cleanHabitName(nextHabit?.name || ""))}
             </span>
-          }
-        />
+          </span>
+        </section>
 
         <ActiveRoutinePill userId={profile.id} onNavigate={onNavigate} />
 

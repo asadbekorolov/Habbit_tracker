@@ -1514,6 +1514,11 @@ export const uz = {
   wear_shoes_basic_desc: "Oq, har kunga",
   wear_shoes_neon: "Neon yugurish krossovkasi",
   wear_shoes_neon_desc: "Yonib turuvchi taglik",
+  bmi_cat_under: "Kam vazn",
+  bmi_cat_normal: "Normal vazn",
+  bmi_cat_over: "Ortiqcha vazn",
+  bmi_cat_obese: "Semizlik",
+  char_showcase_alt: "Sizning personajingiz",
 }
 
 export type Dict = typeof uz

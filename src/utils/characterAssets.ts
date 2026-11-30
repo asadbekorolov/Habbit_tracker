@@ -1,12 +1,13 @@
 // Personaj uchun tayyor rasm qatlamlari (PNG/WebP). public/assets/character/2d/
 // ichidagi manifest.json qaysi qatlam rasm bilan almashtirilishini aytadi;
-// qolganlari SVG bilan chiziladi. Nomlash va o'lchamlar: o'sha papkadagi README.md.
+// qolganlari SVG bilan chiziladi. Nomlash va o'lchamlar: docs/CHARACTER_2D.md.
 //
 //   body/<jins>_<qomat>         — tana va bosh (masalan body/male_athletic)
 //   <slot>/<kiyim_id>           — kiyim (masalan top/top_hoodie)
 //   ...@<poza>                  — shu pozaga maxsus variant (body/male_athletic@celebrate)
 import { useEffect, useState } from "react";
 import type { BodyTier, CharacterPose, Gender } from "./characterState";
+import type { TKey } from "./i18n";
 import type { WearableSlot } from "./wearables";
 
 export const CHARACTER_ASSET_DIR = "/assets/character/2d/";
@@ -73,3 +74,39 @@ export function useCharacterManifest(): CharacterManifest | null {
   }, []);
   return m;
 }
+
+// ─── Jins + BMI bo'yicha tayyor personaj rasmi (sprite) ─────────────────
+// public/assets/character/<jins>/bmi_18.webp … bmi_35.webp
+// (scripts/slice-characters.mjs ikkita sprite sheet'dan kesib chiqaradi)
+
+export const BMI_SPRITE_MIN = 18;
+export const BMI_SPRITE_MAX = 35;
+const BMI_DEFAULT = 22;
+
+/** BMI butun qismi, 18..35 oralig'ida: 22.2 -> 22, 22.9 -> 22, 23.0 -> 23 */
+export function bmiStep(bmi: number): number {
+  if (!Number.isFinite(bmi)) return BMI_DEFAULT;
+  // 23 ga teng BMI kasr xatosi bilan 22.999999 chiqishi mumkin
+  return Math.min(BMI_SPRITE_MAX, Math.max(BMI_SPRITE_MIN, Math.floor(bmi + 1e-9)));
+}
+
+export function characterSpriteSrc(gender: Gender, bmi: number): string {
+  return `/assets/character/${gender}/bmi_${bmiStep(bmi)}.webp`;
+}
+
+export type BmiCategory = "under" | "normal" | "over" | "obese";
+
+/** JSST toifalari: <18.5 kam vazn, 18.5–24.9 normal, 25–29.9 ortiqcha, 30+ semizlik */
+export function bmiCategory(bmi: number): BmiCategory {
+  if (bmi < 18.5) return "under";
+  if (bmi < 25) return "normal";
+  if (bmi < 30) return "over";
+  return "obese";
+}
+
+export const BMI_CATEGORY_KEY: Record<BmiCategory, TKey> = {
+  under: "bmi_cat_under",
+  normal: "bmi_cat_normal",
+  over: "bmi_cat_over",
+  obese: "bmi_cat_obese",
+};

@@ -1516,4 +1516,9 @@ export const en: Dict = {
   wear_shoes_basic_desc: "White, for every day",
   wear_shoes_neon: "Neon running shoes",
   wear_shoes_neon_desc: "Glowing sole",
+  bmi_cat_under: "Underweight",
+  bmi_cat_normal: "Normal weight",
+  bmi_cat_over: "Overweight",
+  bmi_cat_obese: "Obesity",
+  char_showcase_alt: "Your character",
 }

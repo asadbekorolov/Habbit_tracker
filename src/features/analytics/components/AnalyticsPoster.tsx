@@ -5,7 +5,6 @@ import { forwardRef } from "react";
 import { ShieldCheck, Flame, CheckCircle2, Sparkles, Zap } from "lucide-react";
 import { useUser } from "../../../store/UserContext";
 import { useCharacterAvatar } from "../../../hooks/useCharacterAvatar";
-import { IdrokCharacter2D } from "../../../components/character/IdrokCharacter2D";
 import { getFrameStyle, getUsernameGlowStyle } from "../../../utils/cosmetics";
 import { PUBLIC_SITE_HOST } from "../../../config/site";
 
@@ -81,15 +80,16 @@ function Character({ data, height, radius }: { data: PosterData; height: number;
         boxShadow: frame?.boxShadow ?? "0 0 32px rgba(16,185,129,0.18)",
       }}
     >
-      <IdrokCharacter2D
-        gender={look.gender}
-        bodyTier={look.bodyTier}
-        loadout={look.loadout}
-        pose={small ? "idle" : "celebrate"}
-        variant={small ? "avatar" : "full"}
-        aura={!small}
-        animate={false}
-        className="w-full h-full"
+      <img
+        src={look.spriteSrc}
+        alt=""
+        style={{
+          width: "100%", height: "100%", display: "block",
+          objectFit: small ? "cover" : "contain",
+          objectPosition: small ? "50% 0%" : "50% 100%",
+          transform: small ? "scale(1.5)" : undefined,
+          transformOrigin: "50% 0%",
+        }}
       />
       <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to top, ${BG} 0%, rgba(9,13,22,0) 35%)` }} />
     </div>

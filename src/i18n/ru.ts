@@ -1516,4 +1516,9 @@ export const ru: Dict = {
   wear_shoes_basic_desc: "Белые, на каждый день",
   wear_shoes_neon: "Неоновые беговые кроссовки",
   wear_shoes_neon_desc: "Светящаяся подошва",
+  bmi_cat_under: "Недостаток веса",
+  bmi_cat_normal: "Нормальный вес",
+  bmi_cat_over: "Избыточный вес",
+  bmi_cat_obese: "Ожирение",
+  char_showcase_alt: "Ваш персонаж",
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { UserCheck, Calendar, Ruler, Scale, ArrowRight, Loader2, X, Plus, Minus, AlertTriangle, Users } from 'lucide-react';
+import { UserCheck, Calendar, Ruler, Scale, ArrowRight, Loader2, X, Plus, Minus, AlertTriangle, Users, Mars, Venus } from 'lucide-react';
 import { useLang } from '../store/LangContext';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
@@ -233,10 +233,11 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
                     role="radio"
                     aria-checked={gender === g}
                     onClick={() => setGender(g)}
-                    className={`py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                    className={`py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                       gender === g ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
+                    {g === 'male' ? <Mars className="w-4 h-4" /> : <Venus className="w-4 h-4" />}
                     {t(g === 'male' ? 'bio_gender_male' : 'bio_gender_female')}
                   </button>
                 ))}

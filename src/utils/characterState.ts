@@ -24,8 +24,10 @@ export function computeBmi(heightCm: number | null | undefined, weightKg: number
   const h = heightCm && heightCm > 50 ? heightCm : 175;
   const w = weightKg && weightKg > 20 ? weightKg : 70;
   const m = h / 100;
-  const bmi = Math.round((w / (m * m)) * 10) / 10;
-  return { bmi, heightCm: h, weightKg: w };
+  /** Yaxlitlanmagan qiymat — rasm tanlash shundan (bmiStep) */
+  const raw = w / (m * m);
+  const bmi = Math.round(raw * 10) / 10;
+  return { bmi, raw, heightCm: h, weightKg: w };
 }
 
 export function bodyTierOf(bmi: number): BodyTier {
