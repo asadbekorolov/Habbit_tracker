@@ -1,6 +1,7 @@
 package com.idrok.app.screentime;
 
 import android.app.AppOpsManager;
+import android.content.pm.ApplicationInfo;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
@@ -12,19 +13,29 @@ import android.os.Build;
 import android.os.Process;
 import android.provider.Settings;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Ekran vaqti (UsageStatsManager). JS: registerPlugin('IdrokScreenTime').
  *  - getTodayScreenTime({ startMs? })  -> { granted, minutes }
  *  - getScreenTime({ startMs, endMs }) -> { granted, minutes }
  *  - requestPermission()               -> "Foydalanish ma'lumotlariga ruxsat" sozlamasini ochadi
+ *  - getDailyAppUsage({ startMs, endMs?, limit? })
+ *        -> { granted, apps: [{ packageName, appName, totalMinutes, isGame, hourlyBreakdown[] }] }
+ *        hourlyBreakdown[i] — startMs dan boshlab i-soatdagi daqiqalar (startMs = Toshkent 00:00
+ *        bo'lsa, indeks = Toshkent soati). Halollik auditi (integrityAudit.ts) ishlatadi.
  * Hisob: oraliqdagi ilovalarning oldingi plandagi vaqti yig'indisi (bosh ekran — launcher — hisobga olinmaydi).
  */
 @CapacitorPlugin(name = "IdrokScreenTime")
@@ -97,6 +108,150 @@ public class IdrokScreenTimePlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("granted", hasUsageAccess());
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void getDailyAppUsage(PluginCall call) {
+        long now = System.currentTimeMillis();
+        Long startArg = call.getLong("startMs");
+        Long endArg = call.getLong("endMs");
+        Integer limitArg = call.getInt("limit");
+        if (startArg == null || startArg <= 0 || startArg >= now) {
+            call.reject("startMs is required");
+            return;
+        }
+        long start = startArg;
+        long end = (endArg == null || endArg <= 0 || endArg > now) ? now : endArg;
+        if (end <= start) {
+            call.reject("invalid range");
+            return;
+        }
+        int limit = (limitArg == null || limitArg <= 0) ? 25 : Math.min(limitArg, 100);
+
+        JSObject ret = new JSObject();
+        if (!hasUsageAccess()) {
+            ret.put("granted", false);
+            ret.put("apps", new JSArray());
+            call.resolve(ret);
+            return;
+        }
+        try {
+            int buckets = (int) Math.max(1, Math.min(48, (long) Math.ceil((end - start) / 3600000.0)));
+            Map<String, long[]> perApp = foregroundByApp(start, end, buckets);
+            List<Map.Entry<String, long[]>> entries = new ArrayList<>(perApp.entrySet());
+            Collections.sort(entries, (a, b) -> Long.compare(sum(b.getValue()), sum(a.getValue())));
+
+            PackageManager pm = getContext().getPackageManager();
+            JSArray apps = new JSArray();
+            for (int i = 0; i < entries.size() && apps.length() < limit; i++) {
+                String pkg = entries.get(i).getKey();
+                long[] hourly = entries.get(i).getValue();
+                long total = sum(hourly);
+                if (total < 30000L) continue; // 30 soniyadan kam
+
+                String label = pkg;
+                boolean isGame = false;
+                try {
+                    ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+                    CharSequence l = pm.getApplicationLabel(ai);
+                    if (l != null) label = l.toString();
+                    isGame = ai.category == ApplicationInfo.CATEGORY_GAME;
+                } catch (Exception ignored) {
+                    // Paket ko'rinmasa - nom o'rniga paket nomi (JS tanish nomlarni o'zi qo'yadi)
+                }
+
+                JSArray hours = new JSArray();
+                for (long ms : hourly) hours.put(Math.round(ms / 6000.0) / 10.0);
+
+                JSObject app = new JSObject();
+                app.put("packageName", pkg);
+                app.put("appName", label);
+                app.put("totalMinutes", (int) Math.round(total / 60000.0));
+                app.put("isGame", isGame);
+                app.put("hourlyBreakdown", hours);
+                apps.put(app);
+            }
+            ret.put("granted", true);
+            ret.put("apps", apps);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("usage_query_failed", e);
+        }
+    }
+
+    private static long sum(long[] values) {
+        long t = 0;
+        for (long v : values) t += v;
+        return t;
+    }
+
+    /** Oraliqni soatlik qutilarga bo'lib qo'shadi. */
+    private static void addInterval(Map<String, long[]> perApp, String pkg, long a, long b, long start, long end, int buckets) {
+        long s = Math.max(a, start);
+        long e = Math.min(b, end);
+        if (e <= s) return;
+        long[] hourly = perApp.get(pkg);
+        if (hourly == null) {
+            hourly = new long[buckets];
+            perApp.put(pkg, hourly);
+        }
+        long t = s;
+        while (t < e) {
+            int idx = (int) ((t - start) / 3600000L);
+            if (idx >= buckets) break;
+            long bucketEnd = start + (idx + 1) * 3600000L;
+            long chunkEnd = Math.min(e, bucketEnd);
+            hourly[idx] += chunkEnd - t;
+            t = chunkEnd;
+        }
+    }
+
+    /** Har bir ilovaning oldingi plan vaqti, soatlar kesimida (foregroundMillis bilan bir xil qoida). */
+    private Map<String, long[]> foregroundByApp(long start, long end, int buckets) {
+        Map<String, long[]> perApp = new HashMap<>();
+        UsageStatsManager usm = (UsageStatsManager) getContext().getSystemService(Context.USAGE_STATS_SERVICE);
+        if (usm == null) return perApp;
+        String launcher = launcherPackage();
+        long lookback = 3L * 60 * 60 * 1000;
+        UsageEvents events = usm.queryEvents(Math.max(0, start - lookback), end);
+        UsageEvents.Event ev = new UsageEvents.Event();
+
+        String current = null;
+        long currentSince = 0;
+        while (events.hasNextEvent()) {
+            events.getNextEvent(ev);
+            int type = ev.getEventType();
+            String pkg = ev.getPackageName();
+            long ts = ev.getTimeStamp();
+            if (pkg == null) continue;
+
+            if (type == UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                if (current != null && !current.equals(pkg)) {
+                    addInterval(perApp, current, currentSince, ts, start, end, buckets);
+                }
+                if (pkg.equals(launcher)) {
+                    current = null;
+                } else if (!pkg.equals(current)) {
+                    current = pkg;
+                    currentSince = ts;
+                }
+            } else if (type == UsageEvents.Event.MOVE_TO_BACKGROUND) {
+                if (pkg.equals(current)) {
+                    addInterval(perApp, current, currentSince, ts, start, end, buckets);
+                    current = null;
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                && (type == UsageEvents.Event.SCREEN_NON_INTERACTIVE || type == UsageEvents.Event.DEVICE_SHUTDOWN)) {
+                if (current != null) {
+                    addInterval(perApp, current, currentSince, ts, start, end, buckets);
+                    current = null;
+                }
+            }
+        }
+        if (current != null) {
+            addInterval(perApp, current, currentSince, end, start, end, buckets);
+        }
+        return perApp;
     }
 
     private void resolveRange(PluginCall call, long start, long end) {

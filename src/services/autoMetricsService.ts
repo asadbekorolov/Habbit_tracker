@@ -8,9 +8,18 @@ import { addDays, getTashkentToday } from '../utils/date';
 import { minutesToHours, tashkentDayStartMs } from '../utils/autoMetrics';
 
 interface ScreenTimeResult { granted: boolean; minutes: number }
+export interface NativeAppUsage {
+  packageName: string;
+  appName: string;
+  totalMinutes: number;
+  isGame: boolean;
+  /** startMs dan boshlab soatlar bo'yicha daqiqalar */
+  hourlyBreakdown: number[];
+}
 interface IdrokScreenTimePlugin {
   getTodayScreenTime(options?: { startMs?: number }): Promise<ScreenTimeResult>;
   getScreenTime(options: { startMs: number; endMs: number }): Promise<ScreenTimeResult>;
+  getDailyAppUsage(options: { startMs: number; endMs?: number; limit?: number }): Promise<{ granted: boolean; apps: NativeAppUsage[] }>;
   isGranted(): Promise<{ granted: boolean }>;
   requestPermission(): Promise<{ granted: boolean }>;
 }
@@ -89,4 +98,35 @@ export async function requestScreenTimePermission(): Promise<void> {
 export async function requestSleepPermission(): Promise<boolean> {
   if (!isAndroid()) return false;
   return healthSyncService.requestPermissions();
+}
+
+/** Ekran vaqti ruxsati berilganmi (vebda / iOS da — false). */
+export async function isScreenTimeGranted(): Promise<boolean> {
+  if (!isAndroid()) return false;
+  const r = await ScreenTime.isGranted().catch(() => ({ granted: false }));
+  return !!r.granted;
+}
+
+/**
+ * Bir kunlik ilovalar kesimi (Toshkent 00:00 dan; bugun bo'lsa — hozirgacha).
+ * Vebda / iOS da yoki ruxsat bo'lmasa — null (xato bermaydi).
+ */
+export async function readDailyAppUsage(date: string, limit = 25): Promise<NativeAppUsage[] | null> {
+  if (!isAndroid()) return null;
+  const startMs = tashkentDayStartMs(date);
+  if (startMs >= Date.now()) return null;
+  const endMs = Math.min(startMs + 24 * 60 * 60 * 1000, Date.now());
+  try {
+    const r = await ScreenTime.getDailyAppUsage({ startMs, endMs, limit });
+    if (!r?.granted || !Array.isArray(r.apps)) return null;
+    return r.apps.map((a) => ({
+      packageName: String(a.packageName || ''),
+      appName: String(a.appName || a.packageName || ''),
+      totalMinutes: Math.max(0, Math.round(Number(a.totalMinutes) || 0)),
+      isGame: !!a.isGame,
+      hourlyBreakdown: Array.from({ length: 24 }, (_, i) => Math.max(0, Number(a.hourlyBreakdown?.[i]) || 0)),
+    }));
+  } catch {
+    return null;
+  }
 }
