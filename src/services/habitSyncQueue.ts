@@ -11,11 +11,14 @@ import { HabitSyncQueueCore } from './habitSyncQueueCore';
 import { getT, type TKey } from '../utils/i18n';
 import { currentLang } from '../utils/serviceT';
 import { patchDayLog, onHabitSyncSuccess, onHabitSyncRejected } from './queryClient';
+import { recordTap } from './tapJournal';
 
 export type { HabitQueueItem, HabitSyncSnapshot, QueueStatus } from './habitSyncQueueCore';
 export { applyPendingToLogs } from './habitSyncQueueCore';
 
 const hasWindow = typeof window !== 'undefined';
+/** Eski oflayn belgilarni ko'chirish — bu haqiqiy bosish emas, jurnalga yozilmaydi */
+let replayingLegacy = false;
 
 export const habitSyncQueue = new HabitSyncQueueCore({
   send: async (habitId, status, value, date, reason) => {
@@ -44,8 +47,12 @@ export const habitSyncQueue = new HabitSyncQueueCore({
     } catch { /* kesh xatosi navbatni to'xtatmasin */ }
     if (hasWindow) window.dispatchEvent(new CustomEvent(event, { detail }));
   },
-  // Har bosish darhol kunlik loglar keshiga yoziladi (optimistik).
-  onEnqueue: (it) => patchDayLog(it.userId, it.date, it.habitId, it.status, it.value),
+  // Har bosish darhol kunlik loglar keshiga yoziladi (optimistik) va
+  // halollik auditi uchun bosish vaqti jurnalga (tapJournal) tushadi.
+  onEnqueue: (it) => {
+    patchDayLog(it.userId, it.date, it.habitId, it.status, it.value);
+    if (!replayingLegacy) recordTap(it.userId, { habitId: it.habitId, date: it.date, status: it.status });
+  },
   haptic: () => {
     if (!Capacitor.isNativePlatform()) return;
     try { Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}); } catch { /* yo'q */ }
@@ -72,9 +79,12 @@ export function migrateLegacyPendingLogs(userId: string) {
     if (!raw) return;
     window.localStorage.removeItem(key);
     const items = JSON.parse(raw) as { habitId: string; date: string; completed: boolean; value: number }[];
+    replayingLegacy = true;
     for (const p of Array.isArray(items) ? items : []) {
       if (!p?.habitId || !p?.date || !isTashkentDateOpen(p.date)) continue;
       habitSyncQueue.enqueue({ habitId: p.habitId, userId, date: p.date, completed: !!p.completed, value: Number(p.value) || (p.completed ? 1 : 0) });
     }
-  } catch { /* buzilgan yozuv — e'tiborsiz */ }
+  } catch { /* buzilgan yozuv — e'tiborsiz */ } finally {
+    replayingLegacy = false;
+  }
 }
