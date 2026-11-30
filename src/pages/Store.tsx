@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { WardrobeSection } from "../features/store/WardrobeSection";
+import { WARDROBE_ENABLED } from "../config/features";
 import { PageHeader } from "../components/PageHeader";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -104,11 +105,12 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
   // Google Play qoidasi: ilovada tanga sotib olinmaydi, faqat ishlanadi (utils/platformPolicy)
   const coinPurchase = canBuyCoins(Capacitor.getPlatform() as Platform);
   const [showEarnInfo, setShowEarnInfo] = useState(false);
-  // ?tab=wearables — Bosh sahifa / Profildagi "Kiyimlar" tugmasidan
+  // ?tab=wearables — "Kiyimlar" bo'limi (WARDROBE_ENABLED o'chiq bo'lsa — "Hammasi")
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<CategoryTab>(() => {
     const tab = searchParams.get("tab");
-    return tab === "buffs" || tab === "wearables" || tab === "frames" ? tab : "all";
+    if (tab === "wearables") return WARDROBE_ENABLED ? "wearables" : "all";
+    return tab === "buffs" || tab === "frames" ? tab : "all";
   });
   const [currentCoins, setCurrentCoins] = useState<number>(profile?.coins ?? 0);
   const [ownedIds, setOwnedIds] = useState<Set<string>>(new Set());
@@ -480,7 +482,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
         {[
           { id: "all", label: t('store_tab_all') },
           { id: "buffs", label: t('store_tab_buffs') },
-          { id: "wearables", label: t('store_tab_wearables') },
+          ...(WARDROBE_ENABLED ? [{ id: "wearables", label: t('store_tab_wearables') }] : []),
           { id: "frames", label: t('store_tab_frames') },
         ].map((tab) => (
           <button
@@ -559,7 +561,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
         )}
 
         {/* Kiyimlar (2D personaj) */}
-        {(activeTab === "all" || activeTab === "wearables") && (
+        {WARDROBE_ENABLED && (activeTab === "all" || activeTab === "wearables") && (
           <WardrobeSection
             profile={profile}
             confirmBuy={triggerBuyWithConfirmation}

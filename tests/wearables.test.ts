@@ -117,3 +117,14 @@ test("manifest: faqat png/webp, papkadan chiqmaydi; poza varianti ustun", () => 
   assert.equal(resolveLayer(m, "top/top_hoodie", "idle"), null);
   assert.equal(resolveLayer(null, "body/male_athletic", "idle"), null);
 });
+
+test("Kiyimlar bo'limi yashirin: bayroq o'chiq, boshqa sahifalardan havola yo'q", async () => {
+  const { WARDROBE_ENABLED } = await import("../src/config/features.ts");
+  assert.equal(WARDROBE_ENABLED, false, "kiyim qatlamlari rasmga chizilmaguncha o'chiq turadi");
+  const walk = (dir: URL): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(new URL(`${e.name}/`, dir)) : /\.tsx?$/.test(e.name) ? [new URL(e.name, dir).pathname] : []);
+  const offenders = walk(new URL("../src/", import.meta.url))
+    .filter((f) => !/pages[\/]Store\.tsx$|features[\/]store[\/]/.test(decodeURIComponent(f)))
+    .filter((f) => fs.readFileSync(f.replace(/^\/([A-Za-z]:)/, "$1"), "utf8").includes("tab=wearables"));
+  assert.deepEqual(offenders, []);
+});
