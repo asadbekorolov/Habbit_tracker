@@ -61,6 +61,7 @@ export const queryKeys = {
   freezes: (uid: string) => ['freezes', uid] as const,
   monthNotes: (uid: string, year: number, month: number) => ['notes', uid, year, month] as const,
   referral: (uid: string) => ['referral', uid] as const,
+  wearables: (uid: string) => ['wearables', uid] as const,
 };
 
 // ─── ODAT BELGILARI → KESH ──────────────────────────────────────────────

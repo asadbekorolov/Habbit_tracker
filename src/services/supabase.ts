@@ -37,6 +37,8 @@ export type Profile = {
   last_seen_at?: string | null
   height_cm?: number | null
   weight_kg?: number | null
+  /** 060: personaj qomati uchun; faqat o'zi ko'radi (get_my_profile) */
+  gender?: 'male' | 'female' | null
   birth_date?: string | null
   character_state?: string | null
   created_at: string

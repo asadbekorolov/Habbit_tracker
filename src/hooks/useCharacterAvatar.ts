@@ -1,85 +1,63 @@
-import { useMemo } from 'react';
-import type { Profile } from '../services/supabase';
+// Personajning tashqi ko'rinishi: jins, BMI qomati, kiyimlar va kontekst holati.
+// Sof hisoblar — utils/characterState.ts; kiyimlar — useWearables (React Query).
+import { useEffect, useMemo, useState } from "react";
+import type { Profile } from "../services/supabase";
+import {
+  bodyTierOf,
+  computeBmi,
+  contextStateOf,
+  normalizeGender,
+  tashkentHour,
+  type BodyTier,
+  type ContextState,
+  type Gender,
+} from "../utils/characterState";
+import type { Loadout } from "../utils/wearables";
+import { useWearables } from "./useWearables";
 
-export type BodyTier = 'slim' | 'athletic' | 'robust';
-export type ContextState = 'shoe_tie' | 'morning_stretch' | 'resting' | 'idle';
+export type { BodyTier, ContextState, Gender };
 
 export interface UseCharacterAvatarOptions {
   profile?: Profile | null;
+  /** Navbatdagi (hali bajarilmagan) odat nomi — sport bo'lsa krossovka bog'lanadi */
   activeHabitName?: string | null;
 }
 
 export interface UseCharacterAvatarResult {
+  gender: Gender;
   bmi: number;
   bmiFormatted: string;
   bodyTier: BodyTier;
-  bodyTierLabel: string;
   contextState: ContextState;
-  contextLabel: string;
   heightCm: number;
   weightKg: number;
+  loadout: Loadout;
 }
 
-export function useCharacterAvatar({
-  profile,
-  activeHabitName,
-}: UseCharacterAvatarOptions = {}): UseCharacterAvatarResult {
-  return useMemo(() => {
-    const heightCm = profile?.height_cm && profile.height_cm > 50 ? profile.height_cm : 175;
-    const weightKg = profile?.weight_kg && profile.weight_kg > 20 ? profile.weight_kg : 70;
+/** Soat almashganda kontekst (tong / kech) o'zi yangilanadi */
+function useTashkentHour(): number {
+  const [hour, setHour] = useState(() => tashkentHour());
+  useEffect(() => {
+    const id = window.setInterval(() => setHour(tashkentHour()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return hour;
+}
 
-    const heightMeters = heightCm / 100;
-    const bmiVal = weightKg / (heightMeters * heightMeters);
-    const bmi = Math.round(bmiVal * 10) / 10;
-    const bmiFormatted = bmi.toFixed(1);
-
-    let bodyTier: BodyTier = 'athletic';
-    let bodyTierLabel = 'Atletik qomat';
-
-    if (bmi < 18.5) {
-      bodyTier = 'slim';
-      bodyTierLabel = 'Yengil vazn';
-    } else if (bmi >= 25.0) {
-      bodyTier = 'robust';
-      bodyTierLabel = 'Mustahkam vazn';
-    }
-
-    const now = new Date();
-    const hour = now.getHours();
-
-    let contextState: ContextState = 'idle';
-    let contextLabel = "Faol intizom";
-
-    const habitLower = (activeHabitName || '').toLowerCase();
-    const isSportContext =
-      habitLower.includes('sport') ||
-      habitLower.includes('yugurish') ||
-      habitLower.includes('mashq') ||
-      habitLower.includes('trenirovka') ||
-      habitLower.includes('gym') ||
-      habitLower.includes('turnik') ||
-      habitLower.includes('otjimaniye');
-
-    if (isSportContext) {
-      contextState = 'shoe_tie';
-      contextLabel = "Krasovka bog'lanmoqda";
-    } else if (hour >= 5 && hour < 9) {
-      contextState = 'morning_stretch';
-      contextLabel = "Tetik uyg'onish";
-    } else if (hour >= 22 || hour < 5) {
-      contextState = 'resting';
-      contextLabel = "Tungi dam olish";
-    }
-
+export function useCharacterAvatar({ profile, activeHabitName }: UseCharacterAvatarOptions = {}): UseCharacterAvatarResult {
+  const hour = useTashkentHour();
+  const { loadout } = useWearables(profile?.id);
+  const base = useMemo(() => {
+    const { bmi, heightCm, weightKg } = computeBmi(profile?.height_cm, profile?.weight_kg);
     return {
+      gender: normalizeGender(profile?.gender),
       bmi,
-      bmiFormatted,
-      bodyTier,
-      bodyTierLabel,
-      contextState,
-      contextLabel,
+      bmiFormatted: bmi.toFixed(1),
+      bodyTier: bodyTierOf(bmi),
       heightCm,
       weightKg,
     };
-  }, [profile?.height_cm, profile?.weight_kg, activeHabitName]);
+  }, [profile?.height_cm, profile?.weight_kg, profile?.gender]);
+  const contextState = contextStateOf(hour, activeHabitName);
+  return { ...base, contextState, loadout };
 }

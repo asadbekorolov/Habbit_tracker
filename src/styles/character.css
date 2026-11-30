@@ -1,0 +1,48 @@
+/* 2D personaj (IdrokCharacter2D) animatsiyalari — faqat transform/opacity,
+   GPU'da arzon. "Kamroq harakat" yoqilgan bo'lsa hammasi to'xtaydi. */
+
+.idk-part {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@keyframes idk-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.4px); } }
+@keyframes idk-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
+@keyframes idk-sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+@keyframes idk-hop {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-11px); }
+  50% { transform: translateY(0); }
+  72% { transform: translateY(-6px); }
+}
+@keyframes idk-ring {
+  0% { transform: scale(0.55); opacity: 0.95; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+@keyframes idk-flash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes idk-zzz {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: translate(9px, -22px); opacity: 0; }
+}
+@keyframes idk-lace { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2.2px); } }
+@keyframes idk-aura { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+
+.idk-breathe { animation: idk-breathe 3.4s ease-in-out infinite; }
+.idk-breathe-slow { animation: idk-breathe 5.2s ease-in-out infinite; }
+.idk-blink { transform-box: fill-box; transform-origin: center; animation: idk-blink 4.6s infinite; }
+.idk-sway { transform-box: view-box; animation: idk-sway 3.2s ease-in-out infinite; }
+.idk-hop { animation: idk-hop 0.9s ease-out 1; }
+.idk-ring { transform-box: fill-box; transform-origin: center; animation: idk-ring 0.9s ease-out 1 forwards; }
+.idk-flash { animation: idk-flash 0.9s ease-out 1 forwards; }
+.idk-zzz { animation: idk-zzz 2.6s ease-out infinite; }
+.idk-zzz-2 { animation: idk-zzz 2.6s ease-out 1.3s infinite; opacity: 0; }
+.idk-lace { animation: idk-lace 0.7s ease-in-out infinite; }
+.idk-aura { animation: idk-aura 4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .idk-breathe, .idk-breathe-slow, .idk-blink, .idk-sway, .idk-hop, .idk-zzz, .idk-zzz-2, .idk-lace, .idk-aura {
+    animation: none !important;
+  }
+  .idk-ring, .idk-flash { animation-duration: 0.01s !important; }
+}
