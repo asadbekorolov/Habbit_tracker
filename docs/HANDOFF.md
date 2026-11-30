@@ -208,9 +208,27 @@ noto'g'ri edi — foydalanuvchi almashtirdi, AI tahlil jonli serverda ishlaydi.
 - Domen olingach bosqichma-bosqich tartib: `docs/DOMAIN.md` (Vercel, Supabase Auth Redirect URLs, `APP_PUBLIC_URL`, bitta qator kod, `versionCode` oshirish).
 - Muhim: vercel.app'ni yangi domenga redirect qilmaslik kerak.
 
+### 3.17. To'plam ilovada ochiladi — `603eb8a`
+
+- **.idrok fayl.** Ulashish oynasida (faqat ilovada) "IDROK fayli sifatida yuborish" tugmasi bor. U `<nom>.idrok` faylini yaratadi: ichida JSON — format, kod, nom, taklif kodi, havola.
+- **Faylni ochish.** Manifest `.idrok` faylni ikki yo'l bilan taniydi: fayl nomi yo'lda bo'lsa (`pathPattern`), yoki fayl `application/octet-stream` turida kelsa.
+  - `IncomingPackLinks` faylni `Filesystem.readFile` bilan o'qiydi va undan faqat kodni oladi; to'plamning o'zi serverdan (`get_habit_pack`) yuklanadi.
+- **Havola formati.** Havolalar endi `/p/KOD?ref=X` ko'rinishida; eski `?pack=KOD` havolalar ham ishlaydi.
+  - `/p/` yo'li uchun App Links yoqilgan (`autoVerify`).
+  - `public/.well-known/assetlinks.json` ichida hozircha faqat upload kaliti barmoq izi bor: `98:3A:…:FC:28`.
+- **Maxsus sxema va banner.**
+  - `idrok://pack/KOD` sxemasi ilovani ochadi.
+  - Vebda, Android brauzerida "IDROK ilovasida ochish" banneri chiqadi (`intent://` havola).
+- **Ilova ochiq paytida.** Kelgan kod hodisa orqali uzatiladi: qabul qilish oynasi va taklif kodini qo'llash darhol ishlaydi.
+- **Hali qilinmagan:**
+  1. Play Console → App integrity'dagi **App signing key** SHA-256 barmoq izini `assetlinks.json` ga qo'shish. Busiz Play'dan o'rnatilgan ilovada App Links tasdiqlanmaydi.
+  2. Debug APK boshqa kalit bilan imzolangan, shuning uchun unda App Links ishlamaydi. `.idrok` fayl, banner va kod kiritish esa ishlaydi.
+  3. Telegram faylni qanday turda va qaysi yo'l bilan uzatishi telefonda tekshirilmagan.
+  4. `.idrok` va `application/octet-stream` filtrlari tufayli IDROK boshqa noma'lum fayllar uchun ham "Ochish" ro'yxatida chiqishi mumkin. Bunday fayl ochilsa, ilova "IDROK to'plami emas" xabarini ko'rsatadi.
+
 ## 4. Joriy holat
 
-- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `1d1441f`. Testlar **141/141**, typecheck 0 xato.
+- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `603eb8a`. Testlar **149/149**, typecheck 0 xato.
 - Vercel: deploy yana ishlaydi (`4e63a43` dan beri). `privacy.html` va `delete-account.html` ochiq, `/api/ai-analysis` javob beradi.
 - Prod baza: 002–059 qo'llangan va jurnalda (059 — CI `migrate` job, 2026-11-21). Ilova `kiwrqzetpyobaemrsquq` loyihasiga ulangan (`ccjtciguxjogeadmstnd` — boshqa, bo'sh loyiha, ishlatilmaydi).
 - Baza parollari almashtirilgan; yangi parol faqat GitHub secret'da va foydalanuvchida.

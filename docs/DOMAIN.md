@@ -47,6 +47,13 @@ Google orqali kirish Supabase'ning `...supabase.co/auth/v1/callback` manzili orq
 
 Shundan keyin taklif va to'plam havolalari hamda poster pastidagi manzil yangi domenni ko'rsatadi.
 
+## 4.1. App Links (to'plam havolasi ilovada ochilishi)
+
+- `android/app/src/main/AndroidManifest.xml` → `autoVerify` filtriga yangi domenni qo'shing (eski `habit-tracker-asadbek.vercel.app` qolsin):
+  `<data android:host="idrok.uz" />`
+- `public/.well-known/assetlinks.json` har bir domenda avtomatik chiqadi (Vercel statik fayl). Tekshirish: `https://idrok.uz/.well-known/assetlinks.json`.
+- Barmoq izlari: upload kaliti allaqachon yozilgan; Play Console → **App integrity → App signing key certificate → SHA-256** ni ham shu ro'yxatga qo'shing.
+
 ## 5. Tekshiruv
 
 - [ ] `https://idrok.uz` ochiladi, kirish (email va Google) ishlaydi.
