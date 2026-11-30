@@ -3,7 +3,9 @@
 // Faqat inline uslublar va oddiy gradientlar (blur filtrlar PNG'da buziladi).
 import { forwardRef } from "react";
 import { ShieldCheck, Flame, CheckCircle2, Sparkles, Zap } from "lucide-react";
-import { CHARACTER_POSTER_SRC } from "../../../components/CharacterVideo";
+import { useUser } from "../../../store/UserContext";
+import { useCharacterAvatar } from "../../../hooks/useCharacterAvatar";
+import { IdrokCharacter2D } from "../../../components/character/IdrokCharacter2D";
 import { getFrameStyle, getUsernameGlowStyle } from "../../../utils/cosmetics";
 import { PUBLIC_SITE_HOST } from "../../../config/site";
 
@@ -64,6 +66,9 @@ function Logo({ size = 26 }: { size?: number }) {
 
 function Character({ data, height, radius }: { data: PosterData; height: number; radius: number }) {
   const frame = getFrameStyle(data.frameId);
+  const { profile } = useUser();
+  const look = useCharacterAvatar({ profile });
+  const small = height < 120;
   return (
     <div
       style={{
@@ -71,17 +76,22 @@ function Character({ data, height, radius }: { data: PosterData; height: number;
         height,
         borderRadius: radius,
         overflow: "hidden",
-        background: "#cdad84",
+        background: "radial-gradient(circle at 50% 55%, rgba(16,185,129,0.28), #090d16 72%)",
         border: frame?.border ?? "1px solid rgba(16,185,129,0.35)",
         boxShadow: frame?.boxShadow ?? "0 0 32px rgba(16,185,129,0.18)",
       }}
     >
-      <img
-        src={CHARACTER_POSTER_SRC}
-        alt=""
-        style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 30%", display: "block" }}
+      <IdrokCharacter2D
+        gender={look.gender}
+        bodyTier={look.bodyTier}
+        loadout={look.loadout}
+        pose={small ? "idle" : "celebrate"}
+        variant={small ? "avatar" : "full"}
+        aura={!small}
+        animate={false}
+        className="w-full h-full"
       />
-      <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to top, ${BG} 0%, rgba(9,13,22,0.15) 45%, rgba(9,13,22,0) 70%)` }} />
+      <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to top, ${BG} 0%, rgba(9,13,22,0) 35%)` }} />
     </div>
   );
 }

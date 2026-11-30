@@ -14,7 +14,7 @@ import {
 } from "../../services/db";
 import { useHabitsQuery, useMyRankQuery } from "../../hooks/queries";
 import { useBadgeStats } from "../../hooks/useBadges";
-import { CharacterVideo } from "../../components/CharacterVideo";
+import { HeroCharacterStage } from "../dashboard/components/HeroCharacterStage";
 import { useIsSiteAdmin } from "../../hooks/useIsSiteAdmin";
 import { CoinShopModal } from "./CoinShopModal";
 import { FeedbackModal } from "./components/FeedbackModal";
@@ -146,9 +146,14 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
           </button>
         </div>
 
-        {/* Personaj (vaqtinchalik video) — avatar uning ustiga chiqib turadi */}
-        <div className="relative -mx-6 h-52 overflow-hidden bg-[#cdad84]">
-          <CharacterVideo position="50% 38%" />
+        {/* 2D personaj (kiyimlar va holat bilan) — avatar uning ustiga chiqib turadi */}
+        <div className="relative -mx-6">
+          <HeroCharacterStage
+            profile={profile}
+            frameless
+            className="h-60"
+            onOpenWardrobe={() => onNavigate("store?tab=wearables")}
+          />
           <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0f141e] to-transparent pointer-events-none" />
         </div>
 

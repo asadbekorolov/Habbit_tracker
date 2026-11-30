@@ -1,7 +1,9 @@
 // Tahlil (Analytics) — AiInsights.
 import { Loader2, Brain, Sparkles, RotateCw, Coins, AlertTriangle, TrendingUp, TrendingDown, ListChecks } from "lucide-react";
 import type { AnalyticsData } from "../useAnalyticsData";
-import { CharacterVideo } from "../../../components/CharacterVideo";
+import { useProfile } from "../../../store/UserContext";
+import { useCharacterAvatar } from "../../../hooks/useCharacterAvatar";
+import { IdrokCharacter2D } from "../../../components/character/IdrokCharacter2D";
 
 export function AiInsights({ s }: { s: AnalyticsData }) {
   const { t, aiCardRef, coachNote, coachGeneratedAt, coachLoading, coachError, PREMIUM_AI_COST, insights, canGenerateCoachNote, handleGenerateCoachNote, handlePremiumAI } = s;
@@ -137,9 +139,22 @@ export function AiInsights({ s }: { s: AnalyticsData }) {
 
 /** "AI Tahlil" — natija tepasidagi personaj, yuzma-yuz (closeup) kadr. */
 function TwinHeader({ title, sub }: { title: string; sub: string }) {
+  const profile = useProfile();
+  const look = useCharacterAvatar({ profile });
   return (
-    <div className="relative mb-3 h-44 rounded-2xl overflow-hidden border border-white/10" style={{ background: "#cdad84" }}>
-      <CharacterVideo variant="closeup" />
+    <div
+      className="relative mb-3 h-44 rounded-2xl overflow-hidden border border-white/10"
+      style={{ background: "radial-gradient(circle at 50% 45%, rgba(16,185,129,0.25), #090d16 70%)" }}
+    >
+      <IdrokCharacter2D
+        gender={look.gender}
+        bodyTier={look.bodyTier}
+        loadout={look.loadout}
+        pose="idle"
+        variant="bust"
+        aura={false}
+        className="absolute inset-0 w-full h-full"
+      />
       <div className="absolute inset-x-0 bottom-0 px-3.5 pb-3 pt-10 bg-gradient-to-t from-[#090d16] via-[#090d16]/70 to-transparent">
         <h4 className="text-base font-black text-white tracking-tight">{title}</h4>
         <p className="text-[11px] text-slate-300">{sub}</p>
