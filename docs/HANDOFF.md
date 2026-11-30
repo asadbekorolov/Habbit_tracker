@@ -2,7 +2,7 @@
 
 > Bu hujjat loyihada ishlaydigan keyingi yordamchi (AI yoki dasturchi) uchun.
 > Avval shuni to'liq o'qing — qoidalar, joriy holat va qilinmagan ishlar shu yerda.
-> Sana: 2026-11-30. Oxirgi kod commiti: `76c6a68` (`idrok/refactor`; `main` hali `143db91`).
+> Sana: 2026-11-30. Oxirgi kod commiti: `f7aeae0` (`main` = `idrok/refactor`).
 
 ---
 
@@ -264,7 +264,7 @@ Video personaj (`idle.mp4`) o'rniga kod bilan chiziladigan SVG personaj. To'liq 
 
 ## 4. Joriy holat
 
-- Kod: oxirgi kod commiti `76c6a68` (`idrok/refactor`). Testlar **164/164**, typecheck 0 xato.
+- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `f7aeae0`. Testlar **164/164**, typecheck 0 xato.
 - Vercel: deploy yana ishlaydi (`4e63a43` dan beri). `privacy.html` va `delete-account.html` ochiq, `/api/ai-analysis` javob beradi.
 - Prod baza: 002–059 qo'llangan va jurnalda (059 — CI `migrate` job, 2026-11-21). **060 kutilmoqda** (push'dan keyin CI). Ilova `kiwrqzetpyobaemrsquq` loyihasiga ulangan (`ccjtciguxjogeadmstnd` — boshqa, bo'sh loyiha, ishlatilmaydi).
 - Baza parollari almashtirilgan; yangi parol faqat GitHub secret'da va foydalanuvchida.
