@@ -13,7 +13,8 @@ import {
   type Gender,
 } from "../utils/characterState";
 import type { Loadout } from "../utils/wearables";
-import { BMI_CATEGORY_KEY, bmiCategory, bmiStep, characterSpriteSrc } from "../utils/characterAssets";
+import { BMI_CATEGORY_KEY, bmiCategory, bmiStep } from "../utils/characterAssets";
+import { characterSpriteUrl } from "../utils/characterSprites";
 import type { TKey } from "../utils/i18n";
 import { useWearables } from "./useWearables";
 
@@ -31,7 +32,7 @@ export interface UseCharacterAvatarResult {
   bmiFormatted: string;
   /** Rasm bosqichi 18..35 (BMI butun qismi) */
   bmiStep: number;
-  /** /assets/character/<jins>/bmi_<bosqich>.webp */
+  /** Vite hash'li URL (src/assets/character/<jins>/bmi_<bosqich>.webp) */
   spriteSrc: string;
   /** "Normal vazn" va h.k. */
   bmiCategoryKey: TKey;
@@ -63,7 +64,7 @@ export function useCharacterAvatar({ profile, activeHabitName }: UseCharacterAva
       bmi,
       bmiFormatted: bmi.toFixed(1),
       bmiStep: bmiStep(raw),
-      spriteSrc: characterSpriteSrc(gender, raw),
+      spriteSrc: characterSpriteUrl(gender, raw),
       bmiCategoryKey: BMI_CATEGORY_KEY[bmiCategory(bmi)],
       bodyTier: bodyTierOf(bmi),
       heightCm,

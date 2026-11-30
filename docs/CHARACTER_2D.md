@@ -10,12 +10,12 @@ Ilovada personaj ikki xil ko'rinishda chiziladi:
 
 ## Tayyor rasm: jins + BMI
 
-- Fayllar: `public/assets/character/<male|female>/bmi_18.webp` … `bmi_35.webp`.
+- Fayllar: `src/assets/character/<male|female>/bmi_18.webp` … `bmi_35.webp`. Ular Vite `import.meta.glob` orqali ulanadi (`utils/characterSprites.ts`), shuning uchun build'da har biri hash'li URL oladi (`assets/bmi_22-XXXX.webp`).
   O'lchami bir xil (311×699), oyoq tagi bir chiziqda, foni shaffof.
 - Formula (`utils/characterAssets.ts`):
   - `bmi = vazn / (bo'y_m)²`, yaxlitlanmaydi;
   - `bmiStep = min(35, max(18, floor(bmi)))`, masalan 22.2 → 22, 22.9 → 22, 23.0 → 23;
-  - yo'l — `/assets/character/${jins}/bmi_${bmiStep}.webp`.
+  - kalit — `${jins}/bmi_${bmiStep}` (`spriteKey`), URL — `characterSpriteUrl(jins, bmi)`.
 - Jins tanlanmagan bo'lsa — `male`. Bo'y yoki vazn kiritilmagan bo'lsa — 175 sm / 70 kg (`bmi_22`).
 - `components/character/CharacterSprite.tsx` rasmni chizadi:
   - BMI bosqichi o'zgarsa, yangi rasm eskisining ustidan 300 ms da paydo bo'ladi;

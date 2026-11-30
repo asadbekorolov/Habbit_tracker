@@ -262,9 +262,22 @@ Video personaj (`idle.mp4`) o'rniga kod bilan chiziladigan SVG personaj. To'liq 
 - **Kiyimlar bo'limi yashirin.** Sotib olingan kiyim Profil va Mini-PIP rasmida ko'rinmaydi, shuning uchun Do'kon → "Kiyimlar" vaqtincha yashirildi (`src/config/features.ts`: `WARDROBE_ENABLED = false`). 060 migratsiya, RPC'lar, `WardrobeSection` va SVG Paper-Doll dvigateli (3.18) saqlangan. Kiyim qatlamlari rasmga moslab chizilgach, bayroqni `true` qilish kifoya. `?tab=wearables` havolasi hozir "Hammasi" bo'limini ochadi.
 - Telefonda hali sinalmagan.
 
+### 3.20. Personaj rasmi telefonda chiqmagan edi — tuzatildi
+
+- **Belgi.** Debug APK'da Profil va Mini-PIP'da rasm o'rniga SVG siluet qolib ketardi; `BMI` yozuvi esa to'g'ri edi.
+- **Sabab** — `CharacterSprite` dagi poyga xatosi:
+  - rasm keshdan tez yuklansa, `onLoad` mount effektidan oldin ishlardi;
+  - effekt "yuklandi" belgisini qayta `false` qilardi va rasm boshqa yuklanmasdi.
+  - Fayllarning o'zi APK ichida bor edi (36 ta).
+- **Tuzatish:**
+  - holat endi "qaysi src yuklandi" ko'rinishida saqlanadi;
+  - `complete` holati layout effektda tekshiriladi;
+  - xato bo'lsa, `console.warn` URL bilan yoziladi.
+- **Rasmlar ko'chirildi.** Ular `public/` dan `src/assets/character/` ga ko'chirildi va `import.meta.glob` (`utils/characterSprites.ts`) orqali ulanadi. Endi URL'lar hash'li, kesh muammosi bo'lmaydi.
+
 ## 4. Joriy holat
 
-- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `f7aeae0`. Testlar **164/164**, typecheck 0 xato.
+- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `f7aeae0`. Testlar **165/165**, typecheck 0 xato.
 - Vercel: deploy yana ishlaydi (`4e63a43` dan beri). `privacy.html` va `delete-account.html` ochiq, `/api/ai-analysis` javob beradi.
 - Prod baza: 002–060 qo'llangan va jurnalda (060 — CI `migrate` job, 2026-11-30; `get_my_wearables` mavjud, anon uchun yopiq). Ilova `kiwrqzetpyobaemrsquq` loyihasiga ulangan (`ccjtciguxjogeadmstnd` — boshqa, bo'sh loyiha, ishlatilmaydi).
 - Baza parollari almashtirilgan; yangi parol faqat GitHub secret'da va foydalanuvchida.

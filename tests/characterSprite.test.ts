@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
-  BMI_SPRITE_MAX, BMI_SPRITE_MIN, bmiCategory, bmiStep, characterSpriteSrc,
+  BMI_SPRITE_MAX, BMI_SPRITE_MIN, bmiCategory, bmiStep, spriteKey,
 } from "../src/utils/characterAssets.ts";
 import { computeBmi } from "../src/utils/characterState.ts";
 
@@ -32,8 +32,8 @@ test("bmiStep: kasr xatosi tufayli 23 -> 22 bo'lib qolmaydi", () => {
 test("vazn o'zgarsa rasm bosqichi o'zgaradi (68 -> 74 kg, 176 sm: 21 -> 23)", () => {
   assert.equal(bmiStep(computeBmi(176, 68).raw), 21);
   assert.equal(bmiStep(computeBmi(176, 74).raw), 23);
-  assert.equal(characterSpriteSrc("female", computeBmi(176, 74).raw), "/assets/character/female/bmi_23.webp");
-  assert.equal(characterSpriteSrc("male", computeBmi(null, null).raw), "/assets/character/male/bmi_22.webp", "standart 175 sm / 70 kg");
+  assert.equal(spriteKey("female", computeBmi(176, 74).raw), "female/bmi_23");
+  assert.equal(spriteKey("male", computeBmi(null, null).raw), "male/bmi_22", "standart 175 sm / 70 kg");
 });
 
 test("BMI toifasi", () => {
@@ -48,10 +48,18 @@ test("BMI toifasi", () => {
 test("36 ta WebP fayl mavjud (2 jins × BMI 18–35)", () => {
   for (const g of ["male", "female"] as const) {
     for (let bmi = BMI_SPRITE_MIN; bmi <= BMI_SPRITE_MAX; bmi++) {
-      const file = new URL(`../public/assets/character/${g}/bmi_${bmi}.webp`, import.meta.url);
+      const file = new URL(`../src/assets/character/${g}/bmi_${bmi}.webp`, import.meta.url);
       assert.ok(fs.existsSync(file), `${g}/bmi_${bmi}.webp yo'q`);
       const head = fs.readFileSync(file).subarray(0, 12).toString("latin1");
       assert.ok(head.startsWith("RIFF") && head.endsWith("WEBP"), `${g}/bmi_${bmi}.webp — WebP emas`);
     }
   }
+});
+
+test("rasmlar Vite import orqali ulanadi (public/ dagi qatiy yo'l emas)", () => {
+  const mod = fs.readFileSync(new URL("../src/utils/characterSprites.ts", import.meta.url), "utf8");
+  assert.ok(mod.includes('import.meta.glob<string>("../assets/character/*/bmi_*.webp"'), "glob naqshi");
+  assert.ok(!fs.existsSync(new URL("../public/assets/character/male", import.meta.url)), "eski public nusxasi qolmagan");
+  const hook = fs.readFileSync(new URL("../src/hooks/useCharacterAvatar.ts", import.meta.url), "utf8");
+  assert.ok(hook.includes("characterSpriteUrl(gender, raw)"));
 });

@@ -4,8 +4,9 @@
 //
 // Kirish: 16:9 rasm, 2 qator × 9 figura (yuqorida BMI 18–26, pastda 27–35),
 // har qator ostida yashil chiziq va raqamlar. Natija:
-//   public/assets/character/male/bmi_18.webp … bmi_35.webp
-//   public/assets/character/female/bmi_18.webp … bmi_35.webp
+//   src/assets/character/male/bmi_18.webp … bmi_35.webp
+//   src/assets/character/female/bmi_18.webp … bmi_35.webp
+// (Vite import.meta.glob bilan ulanadi — utils/characterSprites.ts)
 //
 // Usul:
 //  1. Fon rangi — rasm chetidagi piksellar medianasi (to'q ko'k, ~#0B111D).
@@ -25,7 +26,7 @@ import sharp from 'sharp';
 
 const BMI_FIRST = 18;
 const PER_ROW = 9;
-const OUT_DIR = path.resolve('public/assets/character');
+const OUT_DIR = path.resolve('src/assets/character');
 
 // Masofa chegaralari (RGB evklid, fon rangidan)
 const FILL_MAX = 13;   // flood-fill shu masofagacha fon bo'ylab yuradi

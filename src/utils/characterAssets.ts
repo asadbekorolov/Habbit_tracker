@@ -76,8 +76,9 @@ export function useCharacterManifest(): CharacterManifest | null {
 }
 
 // ─── Jins + BMI bo'yicha tayyor personaj rasmi (sprite) ─────────────────
-// public/assets/character/<jins>/bmi_18.webp … bmi_35.webp
-// (scripts/slice-characters.mjs ikkita sprite sheet'dan kesib chiqaradi)
+// src/assets/character/<jins>/bmi_18.webp … bmi_35.webp
+// (scripts/slice-characters.mjs ikkita sprite sheet'dan kesib chiqaradi).
+// URL — utils/characterSprites.ts (Vite import, hash'li manzil).
 
 export const BMI_SPRITE_MIN = 18;
 export const BMI_SPRITE_MAX = 35;
@@ -90,8 +91,9 @@ export function bmiStep(bmi: number): number {
   return Math.min(BMI_SPRITE_MAX, Math.max(BMI_SPRITE_MIN, Math.floor(bmi + 1e-9)));
 }
 
-export function characterSpriteSrc(gender: Gender, bmi: number): string {
-  return `/assets/character/${gender}/bmi_${bmiStep(bmi)}.webp`;
+/** "male/bmi_22" — rasm kaliti (fayl: src/assets/character/male/bmi_22.webp) */
+export function spriteKey(gender: Gender, bmi: number): string {
+  return `${gender}/bmi_${bmiStep(bmi)}`;
 }
 
 export type BmiCategory = "under" | "normal" | "over" | "obese";

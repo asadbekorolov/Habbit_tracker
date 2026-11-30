@@ -1,12 +1,17 @@
-// Jins + BMI bo'yicha tayyor personaj rasmi (public/assets/character/<jins>/bmi_N.webp).
+// Jins + BMI bo'yicha tayyor personaj rasmi (utils/characterSprites — Vite hash'li URL).
 // Rasm almashganda (masalan vazn 68 -> 74 kg: bmi_22 -> bmi_24) yangisi yuklanib,
 // eskisining ustidan 300 ms da silliq paydo bo'ladi — sakrash yoki bo'sh kadr yo'q.
 // Rasm yuklanguncha yoki xato bo'lsa — oddiy SVG siluet.
-import { useEffect, useState } from "react";
+//
+// Holat "qaysi src yuklandi" ko'rinishida saqlanadi (boolean emas): yuklanish
+// hodisasi effektdan oldin kelsa ham yo'qolmaydi. Brauzer keshdan rasmni
+// handler ulanmasdan oldin olib bo'lgan bo'lsa — layout effekt `complete` ni
+// o'zi tekshiradi.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 interface CharacterSpriteProps {
   src: string;
-  /** <img> uchun klasslar (object-contain / object-cover, o'lcham, animatsiya) */
+  /** <img> uchun klasslar (object-contain / object-cover, o'lcham) */
   imgClassName?: string;
   /** Siluet o'lchami uchun klasslar */
   fallbackClassName?: string;
@@ -25,44 +30,58 @@ export function CharacterSilhouette({ className = "" }: { className?: string }) 
 }
 
 export function CharacterSprite({ src, imgClassName = "", fallbackClassName = "w-1/2 h-1/2", alt = "" }: CharacterSpriteProps) {
-  // shown — to'liq ko'rinib turgan rasm; next — yuklanayotgan yangisi
-  const [shown, setShown] = useState<string | null>(null);
-  const [next, setNext] = useState<string>(src);
-  const [nextReady, setNextReady] = useState(false);
-  const [failed, setFailed] = useState(false);
+  /** Oxirgi to'liq yuklangan rasm */
+  const [displayed, setDisplayed] = useState<string | null>(null);
+  /** O'tish paytida pastda qoladigan eski rasm */
+  const [fadingFrom, setFadingFrom] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  const ready = displayed === src;
+
+  const displayedRef = useRef<string | null>(null);
+  const markLoaded = useCallback((loaded: string) => {
+    const prev = displayedRef.current;
+    if (prev === loaded) return;
+    displayedRef.current = loaded;
+    setFadingFrom(prev);
+    setDisplayed(loaded);
+  }, []);
+
+  // Rasm handler ulanmasdan oldin (keshdan) yuklanib bo'lgan bo'lsa
+  useLayoutEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) markLoaded(src);
+  }, [src, markLoaded]);
 
   useEffect(() => {
-    if (src === shown) { setNext(src); setNextReady(true); return; }
-    setNext(src);
-    setNextReady(false);
-    setFailed(false);
-  }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Yangi rasm yuklangach — 300 ms o'tish, keyin eskisi olib tashlanadi
-  useEffect(() => {
-    if (!nextReady || next === shown) return;
-    const id = window.setTimeout(() => setShown(next), FADE_MS);
+    if (!fadingFrom) return;
+    const id = window.setTimeout(() => setFadingFrom(null), FADE_MS);
     return () => window.clearTimeout(id);
-  }, [nextReady, next, shown]);
+  }, [fadingFrom]);
 
-  const showFallback = failed || (!shown && !nextReady);
+  const under = ready ? fadingFrom : displayed;
+  const showFallback = !ready && !under;
 
   return (
     <div className="relative w-full h-full flex items-center justify-center">
       {showFallback && <CharacterSilhouette className={fallbackClassName} />}
-      {shown && shown !== next && (
-        <img src={shown} alt="" aria-hidden="true" draggable={false} className={`absolute inset-0 w-full h-full select-none pointer-events-none ${imgClassName}`} />
+      {under && under !== src && (
+        <img src={under} alt="" aria-hidden="true" draggable={false} className={`absolute inset-0 w-full h-full select-none pointer-events-none ${imgClassName}`} />
       )}
-      {!failed && (
+      {src && failed !== src && (
         <img
-          key={next}
-          src={next}
+          ref={imgRef}
+          key={src}
+          src={src}
           alt={alt}
           draggable={false}
-          decoding="async"
-          onLoad={() => setNextReady(true)}
-          onError={() => { if (!shown) setFailed(true); else setNext(shown); }}
-          className={`absolute inset-0 w-full h-full select-none pointer-events-none transition-opacity duration-300 ${nextReady ? "opacity-100" : "opacity-0"} ${imgClassName}`}
+          onLoad={() => markLoaded(src)}
+          onError={(e) => {
+            console.warn("[CharacterSprite] rasm yuklanmadi:", src, e.nativeEvent);
+            setFailed(src);
+          }}
+          className={`absolute inset-0 w-full h-full select-none pointer-events-none transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"} ${imgClassName}`}
         />
       )}
     </div>
