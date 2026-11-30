@@ -15,12 +15,16 @@ import { useUser, useProfile } from "../../store/UserContext";
 import { tashkentTodayAnchor, toDateStr, addDays, getTashkentToday } from "../../utils/date";
 import { useLang } from "../../store/LangContext";
 import { AnalyticsProps, uzMonths } from "./analyticsShared";
+import { useIntegrityAudit } from "./useIntegrityAudit";
+import { describeFlagForAi } from "../../utils/integrityRules";
 
 export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onProfileUpdate }: AnalyticsProps) {
   const { t, lang } = useLang();
   const navigate = useNavigate();
   const { updateCoins, refreshUserProfile } = useUser();
   const profile = useProfile();
+  // Halollik auditi va telefon nazorati (integrityAudit.ts)
+  const integrity = useIntegrityAudit(profile.id);
 
   const aiCardRef = useRef<HTMLDivElement | null>(null);
   const [timeFilter, setTimeFilter] = useState<'weekly' | 'monthly' | 'yearly' | 'all'>('monthly');
@@ -409,6 +413,15 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
       const failReasonLines = formatFailReasons(failRows, nameOf);
       const brokenLines = formatBrokenStreaks(broken, nameOf);
 
+      // Halollik auditi: eng yangi holat (ekran vaqti va shubhali belgilar)
+      const audit = await integrity.refresh().catch(() => integrity.state);
+      const usageLines = audit.usage.map((u) => {
+        const label = u.date === today ? `${u.date} (bugun, hozirgacha)` : u.date;
+        const apps = u.topApps.map((a) => `${a.name}: ${a.minutes} daqiqa`).join(", ");
+        return `- ${label}: ${apps || "ma'lumot yo'q"} | chalg'ituvchi ilovalar jami: ${u.distractionMinutes} daqiqa`;
+      });
+      const flagLines = audit.flags.slice(0, 25).map((f) => describeFlagForAi(f, nameOf));
+
       const avgCalories = healthLogs.length > 0
         ? Math.round(healthLogs.reduce((acc, curr) => acc + (curr.calories || 0), 0) / healthLogs.length)
         : 0;
@@ -434,6 +447,14 @@ ${brokenLines.length ? brokenLines.join("\n") : "Yo'q"}
 
 "BAJARILMADI" SABABLARI — FOYDALANUVCHINING O'Z SO'ZLARI (so'nggi 30 kun; sana | odat | sabab):
 ${failReasonLines.length ? failReasonLines.join("\n") : "Sabab yozilmagan"}
+
+TELEFON EKRAN VAQTI (Android UsageStats; eng ko'p vaqt olgan ilovalar):
+${usageLines.length ? usageLines.join("\n") : audit.supported ? "Telefon nazorati ruxsati berilmagan — ekran vaqti ma'lumoti yo'q" : "Ekran vaqti ma'lumoti yo'q (veb yoki iOS)"}
+
+HALOLLIK AUDITI (so'nggi 7 kun):
+- Halollik indeksi: ${audit.score === null ? "ma'lumot yetarli emas" : `${audit.score}%`}
+- Shubhali belgilar: ${audit.flags.length} ta
+${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
 `;
 
       const report = await requestClaudeHabitAnalysis(telemetryPayload);
@@ -644,6 +665,7 @@ ${failReasonLines.length ? failReasonLines.join("\n") : "Sabab yozilmagan"}
   const monthName = uzMonths[now.getMonth()];
 
   return {
+    integrity,
     completedToday,
     totalHabits,
     onUserClick,

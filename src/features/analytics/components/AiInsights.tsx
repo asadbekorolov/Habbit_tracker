@@ -1,5 +1,5 @@
 // Tahlil (Analytics) — AiInsights.
-import { Loader2, Brain, Sparkles, RotateCw, Coins, AlertTriangle, TrendingUp, TrendingDown, ListChecks } from "lucide-react";
+import { Loader2, Brain, Sparkles, RotateCw, Coins, AlertTriangle, TrendingUp, TrendingDown, ListChecks, ShieldAlert } from "lucide-react";
 import type { AnalyticsData } from "../useAnalyticsData";
 import { useProfile } from "../../../store/UserContext";
 import { useCharacterAvatar } from "../../../hooks/useCharacterAvatar";
@@ -47,7 +47,7 @@ export function AiInsights({ s }: { s: AnalyticsData }) {
           )}
           {!coachLoading && coachNote ? (
             <>
-              <TwinHeader title={t("ai_twin_title")} sub={t("ai_twin_sub")} />
+              <TwinHeader title={t("ai_twin_title")} sub={t("ai_twin_sub")} warning={s.integrity.state.warning} badge={s.integrity.state.score === null ? null : t("integ_badge").replace("{n}", String(s.integrity.state.score))} />
               <div className="space-y-2.5">
                 {coachNote.summary && !coachNote.strengths.length && !coachNote.weaknesses.length && !coachNote.actions.length && (
                   <ReportCard icon={Brain} tone="violet" title={t("ai_report_summary")} items={[coachNote.summary]} />
@@ -138,14 +138,28 @@ export function AiInsights({ s }: { s: AnalyticsData }) {
 }
 
 /** "AI Tahlil" — natija tepasidagi personaj, yuzma-yuz (closeup) kadr. */
-function TwinHeader({ title, sub }: { title: string; sub: string }) {
+/**
+ * Halollik indeksi past yoki shubhali belgilar ko'p bo'lsa (warning) — karta
+ * qizil/qahrabo nurda: "aks" ogohlantiradi.
+ */
+function TwinHeader({ title, sub, warning = false, badge = null }: { title: string; sub: string; warning?: boolean; badge?: string | null }) {
   const profile = useProfile();
   const look = useCharacterAvatar({ profile });
   return (
     <div
-      className="relative mb-3 h-44 rounded-2xl overflow-hidden border border-white/10"
-      style={{ background: "radial-gradient(circle at 50% 45%, rgba(16,185,129,0.25), #090d16 70%)" }}
+      className={`relative mb-3 h-44 rounded-2xl overflow-hidden border ${warning ? "border-rose-500/40 bg-rose-950/20" : "border-white/10"}`}
+      style={{
+        background: warning
+          ? "radial-gradient(circle at 50% 45%, rgba(244,63,94,0.28), rgba(245,158,11,0.10) 45%, #090d16 72%)"
+          : "radial-gradient(circle at 50% 45%, rgba(16,185,129,0.25), #090d16 70%)",
+        boxShadow: warning ? "inset 0 0 40px rgba(244,63,94,0.18)" : undefined,
+      }}
     >
+      {warning && badge && (
+        <span className="absolute right-2.5 top-2.5 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full border border-rose-500/50 bg-rose-950/80 text-[11px] font-bold font-mono text-rose-200">
+          <ShieldAlert className="w-3.5 h-3.5" /> {badge}
+        </span>
+      )}
       <div className="absolute inset-0">
         <CharacterSprite src={look.spriteSrc} imgClassName="object-cover object-top scale-[1.35] origin-top" fallbackClassName="w-16 h-16" />
       </div>

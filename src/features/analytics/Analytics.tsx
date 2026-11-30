@@ -18,6 +18,7 @@ import { TrendLine } from "./components/TrendLine";
 import { CategoryBalance } from "./components/CategoryBalance";
 import { HabitBreakdown } from "./components/HabitBreakdown";
 import { AiInsights } from "./components/AiInsights";
+import { IntegrityCard } from "./components/IntegrityCard";
 
 export function Analytics(props: AnalyticsProps) {
   const s = useAnalyticsData(props);
@@ -148,6 +149,9 @@ export function Analytics(props: AnalyticsProps) {
 
       {/* Per-habit breakdown */}
       {habitStats.length > 0 && <HabitBreakdown s={s} />}
+
+      {/* Halollik indeksi va telefon nazorati (AI tahlilga ham uzatiladi) */}
+      <IntegrityCard s={s} />
 
       {/* AI Insights */}
       <AiInsights s={s} />
