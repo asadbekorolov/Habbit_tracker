@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { UserCheck, Calendar, Ruler, Scale, ArrowRight, Loader2, X, Plus, Minus, AlertTriangle } from 'lucide-react';
+import { UserCheck, Calendar, Ruler, Scale, ArrowRight, Loader2, X, Plus, Minus, AlertTriangle, Users } from 'lucide-react';
+import { useLang } from '../store/LangContext';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import type { Profile } from '../services/supabase';
@@ -28,6 +29,8 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
   const [birthDate, setBirthDate] = useState<string>(profile.birth_date || '2003-01-01');
   const [heightCm, setHeightCm] = useState<number>(profile.height_cm || 175);
   const [weightKg, setWeightKg] = useState<number>(profile.weight_kg || 70);
+  const [gender, setGender] = useState<'male' | 'female'>(profile.gender === 'female' ? 'female' : 'male');
+  const { t } = useLang();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -36,9 +39,10 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
       setBirthDate(profile.birth_date || '2003-01-01');
       setHeightCm(profile.height_cm || 175);
       setWeightKg(profile.weight_kg || 70);
+      setGender(profile.gender === 'female' ? 'female' : 'male');
       setError('');
     }
-  }, [isOpen, profile.birth_date, profile.height_cm, profile.weight_kg]);
+  }, [isOpen, profile.birth_date, profile.height_cm, profile.weight_kg, profile.gender]);
 
   // Compute Age dynamically
   const age = useMemo(() => {
@@ -111,7 +115,8 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
         targetUserId,
         heightCm,
         weightKg,
-        birthDate
+        birthDate,
+        gender
       );
 
       // Record biometrics completion flag in localStorage
@@ -133,6 +138,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
         height_cm: heightCm,
         weight_kg: weightKg,
         birth_date: birthDate,
+        gender,
       };
 
       onProfileUpdate?.(mergedProfile);
@@ -148,6 +154,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
         height_cm: heightCm,
         weight_kg: weightKg,
         birth_date: birthDate,
+        gender,
       });
       if (onClose) onClose();
     } finally {
@@ -212,6 +219,30 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
 
           {/* Form Inputs */}
           <div className="space-y-4 pt-1">
+            {/* Jins — 2D personaj qomati uchun */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{t('bio_gender')}</span>
+              </label>
+              <div role="radiogroup" aria-label={t('bio_gender')} className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-950/80 border border-slate-800">
+                {(['male', 'female'] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    role="radio"
+                    aria-checked={gender === g}
+                    onClick={() => setGender(g)}
+                    className={`py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                      gender === g ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {t(g === 'male' ? 'bio_gender_male' : 'bio_gender_female')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Field 1: Birth Date & Computed Age */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">

@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import { WardrobeSection } from "../features/store/WardrobeSection";
 import { PageHeader } from "../components/PageHeader";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -30,7 +32,7 @@ interface StoreProps {
   isModal?: boolean;
 }
 
-export type CategoryTab = "all" | "buffs" | "frames";
+export type CategoryTab = "all" | "buffs" | "wearables" | "frames";
 
 export interface TopUpPackage {
   id: string;
@@ -102,7 +104,12 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
   // Google Play qoidasi: ilovada tanga sotib olinmaydi, faqat ishlanadi (utils/platformPolicy)
   const coinPurchase = canBuyCoins(Capacitor.getPlatform() as Platform);
   const [showEarnInfo, setShowEarnInfo] = useState(false);
-  const [activeTab, setActiveTab] = useState<CategoryTab>("all");
+  // ?tab=wearables — Bosh sahifa / Profildagi "Kiyimlar" tugmasidan
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<CategoryTab>(() => {
+    const tab = searchParams.get("tab");
+    return tab === "buffs" || tab === "wearables" || tab === "frames" ? tab : "all";
+  });
   const [currentCoins, setCurrentCoins] = useState<number>(profile?.coins ?? 0);
   const [ownedIds, setOwnedIds] = useState<Set<string>>(new Set());
   const [activeFrame, setActiveFrame] = useState<string | null>(profile?.active_frame ?? null);
@@ -473,6 +480,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
         {[
           { id: "all", label: t('store_tab_all') },
           { id: "buffs", label: t('store_tab_buffs') },
+          { id: "wearables", label: t('store_tab_wearables') },
           { id: "frames", label: t('store_tab_frames') },
         ].map((tab) => (
           <button
@@ -548,6 +556,15 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
               })}
             </div>
           </div>
+        )}
+
+        {/* Kiyimlar (2D personaj) */}
+        {(activeTab === "all" || activeTab === "wearables") && (
+          <WardrobeSection
+            profile={profile}
+            confirmBuy={triggerBuyWithConfirmation}
+            onCoinsChange={(n) => { setCurrentCoins(n); updateCoins(n); }}
+          />
         )}
 
         {/* Frames & Cosmetics Section */}

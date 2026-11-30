@@ -153,7 +153,8 @@ export async function updateBiometrics(
   userId: string,
   heightCm: number,
   weightKg: number,
-  birthDateStr: string
+  birthDateStr: string,
+  gender?: 'male' | 'female' | null
 ): Promise<Profile> {
   const numHeight = Number(heightCm);
   const numWeight = Number(weightKg);
@@ -201,6 +202,12 @@ export async function updateBiometrics(
       .from('profiles')
       .update(payload)
       .eq('id', userId);
+
+    // Jins (060) alohida yoziladi: ustun hali bo'lmasa ham bo'y/vazn saqlanadi
+    if (!error && (gender === 'male' || gender === 'female')) {
+      const { error: gErr } = await supabase.from('profiles').update({ gender }).eq('id', userId);
+      if (gErr) console.warn("Gender update skipped:", gErr.message);
+    }
 
     if (error) {
       console.error("Supabase Biometrics Update Error:", error);
