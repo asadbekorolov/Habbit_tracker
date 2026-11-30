@@ -275,9 +275,35 @@ Video personaj (`idle.mp4`) o'rniga kod bilan chiziladigan SVG personaj. To'liq 
   - xato bo'lsa, `console.warn` URL bilan yoziladi.
 - **Rasmlar ko'chirildi.** Ular `public/` dan `src/assets/character/` ga ko'chirildi va `import.meta.glob` (`utils/characterSprites.ts`) orqali ulanadi. Endi URL'lar hash'li, kesh muammosi bo'lmaydi.
 
+### 3.21. Halollik auditi va telefon nazorati (Integrity & Screen-Time Audit)
+
+- **Native.** Mavjud `IdrokScreenTime` plaginiga yangi metod qo'shildi: `getDailyAppUsage({ startMs, endMs?, limit? })`. U har bir ilova uchun nomi, daqiqalari, o'yinmi-yo'qligi va soatlar kesimidagi daqiqalarni qaytaradi. Yangi plagin yozilmadi.
+  - `PACKAGE_USAGE_STATS` ruxsati oldindan bor edi.
+  - Manifestga ishga tushiriladigan ilovalar uchun `<queries>` qo'shildi — ilova nomi va turini o'qish uchun. `QUERY_ALL_PACKAGES` kerak emas.
+- **Bosish jurnali** (`services/tapJournal.ts`). Har bosish navbatga tushgan zahoti (`habitSyncQueue.onEnqueue`) qurilmada yoziladi. Shuning uchun oflayn navbat belgilarni keyin birdaniga yuborsa ham "yoppasiga belgilash" noto'g'ri chiqmaydi. Eski oflayn belgilarni ko'chirish jurnalga yozilmaydi.
+- **Qoidalar** (`utils/integrityRules.ts`, testlar — `tests/integrityAudit.test.ts`):
+  - `BURST_CHECK` — 10 soniyada 3+ turli odat "bajarildi";
+  - `LATE_NIGHT_DUMP` — 23:45–23:59 da 2+ odat;
+  - `DISTRACTION_CONFLICT` — belgilangan soatda Instagram, TikTok, YouTube va boshqa chalg'ituvchi ilovalar yoki o'yinlarda 25+ daqiqa (salbiy odatlar tekshirilmaydi);
+  - `SCREEN_TIME_EXCUSE` — chalg'ituvchi ilovalarda kuniga 90+ daqiqa bo'lgan kunda sport yoki o'qish odati bajarilmagan yoki "vaqt bo'lmadi" degan sabab yozilgan.
+  - Halollik indeksi: 7 kunlik "bajarildi" belgilaridan shubhalilar ulushi ayiriladi, har ekran vaqti bahonasi uchun yana −5.
+  - Ogohlantirish: indeks 75% dan past yoki 3+ flag.
+- **061 migratsiya** — `habit_audit_flags` jadvali:
+  - mijoz faqat o'qiydi; INSERT, UPDATE va DELETE yopiq;
+  - flaglar `report_audit_flags(jsonb)` orqali qo'shiladi. U turi, sanasi (oxirgi 7 kun), kalit, odat egaligi va hajmini tekshiradi, bir xil kalit ikki marta yozilmaydi.
+- **Tahlil sahifasi.** "Halollik indeksi" kartasi qo'shildi: indeks, flaglar turi bo'yicha, oxirgi 3 ta flag. Ruxsat bo'lmasa "Telefon nazoratini yoqish" tugmasi, ruxsat bo'lsa bugungi top-3 ilova. Ogohlantirishda AI tahlil sarlavhasidagi personaj kartasi qizil nurda chiqadi.
+- **AI.**
+  - Payload'ga ilovalar va daqiqalar (bugun, kecha, o'tgan kun; top-5), Halollik indeksi va flaglar qo'shildi.
+  - `api/ai-analysis.ts` system prompti "qattiqqo'l va xolis raqamli aks" ohangiga o'tdi: bahonani ekran vaqti bilan yuzma-yuz qo'yadi. Haqorat va shaxsiyatga tegish taqiqlangan, flag "dalil, hukm emas", emoji yo'q.
+- **Maxfiylik.** `privacy.html` (uz/ru/en) yangilandi. Avval "ilovalar ro'yxati hech qayerga yuborilmaydi" deyilgan edi. Endi: ilovalar bo'yicha daqiqalar qurilmada o'qiladi, flag tafsilotlari serverda saqlanadi, AI tahliliga top ilovalar nomi va daqiqalari yuboriladi.
+- **Hali qilinmagan:**
+  1. Play Console → Data safety'ni yangilash. "App activity / App interactions" va "Other user-generated content" yig'iladi va Anthropic'ka (AI) uzatiladi — faqat foydalanuvchi so'raganda.
+  2. Telefonda sinash: ruxsat oynasi, ilova nomlari (ba'zi qurilmalarda paket nomi chiqishi mumkin — tanish ilovalar uchun JS nom qo'yadi), soatlar kesimi.
+  3. Flaglar qurilmada hisoblanadi — qurilma ularni yubormasa server bilmaydi. Bu o'z-o'zini tahlil vositasi, mukofot bilan bog'liq emas.
+
 ## 4. Joriy holat
 
-- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `f7aeae0`. Testlar **165/165**, typecheck 0 xato.
+- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `f7aeae0`. Testlar **177/177**, typecheck 0 xato.
 - Vercel: deploy yana ishlaydi (`4e63a43` dan beri). `privacy.html` va `delete-account.html` ochiq, `/api/ai-analysis` javob beradi.
 - Prod baza: 002–060 qo'llangan va jurnalda (060 — CI `migrate` job, 2026-11-30; `get_my_wearables` mavjud, anon uchun yopiq). Ilova `kiwrqzetpyobaemrsquq` loyihasiga ulangan (`ccjtciguxjogeadmstnd` — boshqa, bo'sh loyiha, ishlatilmaydi).
 - Baza parollari almashtirilgan; yangi parol faqat GitHub secret'da va foydalanuvchida.

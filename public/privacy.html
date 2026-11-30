@@ -48,7 +48,8 @@
         <li><b>Odatlar:</b> odatlar, kunlik belgilar, bajarilgan vaqt, "bajarilmadi" sabablari, kun tartiblari.</li>
         <li><b>Kundalik:</b> eslatmalar, kayfiyat, haftalik xulosalar.</li>
         <li><b>Salomatlik (faqat ruxsatingiz bilan):</b> Health Connect'dan qadamlar soni va uyqu davomiyligi (faqat o'qiladi).</li>
-        <li><b>Ekran vaqti (faqat ruxsatingiz bilan):</b> kunlik umumiy ekran vaqti daqiqalarda. Qaysi ilovalardan foydalanganingiz saqlanmaydi va hech qayerga yuborilmaydi.</li>
+        <li><b>Ekran vaqti (faqat ruxsatingiz bilan):</b> kunlik umumiy ekran vaqti daqiqalarda; halollik auditi uchun — ilovalar bo'yicha daqiqalar (soatlar kesimida) qurilmaning o'zida hisoblanadi.</li>
+        <li><b>Halollik auditi:</b> odatni qaysi paytda belgilaganingiz (faqat qurilmada) va shubhali belgilar — masalan, bir necha odatni bir necha soniyada belgilash yoki belgilangan soatda chalg'ituvchi ilovada o'tirish. Shubhali belgilar (sana, soat, odat, ilova nomlari va daqiqalar) serverda saqlanadi va faqat sizga ko'rinadi.</li>
         <li><b>Ijtimoiy:</b> guruhlar, a'zolik, obunalar, reaksiyalar, guruh odatlari bo'yicha belgilar.</li>
         <li><b>O'yin elementlari:</b> tangalar, ball, daraja, nishonlar, do'kondagi xaridlar (tanga evaziga).</li>
         <li><b>To'lovlar (faqat veb-versiyada):</b> tanga paketi, summa, tranzaksiya raqami. Karta ma'lumotlari Click/Payme tomonida kiritiladi — biz ularni ko'rmaymiz va saqlamaymiz.</li>
@@ -67,13 +68,13 @@
       <p>Ilova Health Connect'dan faqat <b>qadamlar</b> va <b>uyqu</b> ma'lumotlarini o'qiydi; hech narsa yozmaydi. Ular faqat sizga ko'rsatish, kunlik kartani to'ldirish va shaxsiy tahlilingiz uchun ishlatiladi. Health Connect orqali olingan ma'lumotlardan foydalanish Health Connect ruxsatlari siyosatiga, jumladan cheklangan foydalanish (Limited Use) talablariga mos keladi: reklama uchun ishlatilmaydi, sotilmaydi va uchinchi tomonlarga faqat yuqorida aytilgan xizmatni ko'rsatish uchun beriladi. Ruxsatni istalgan vaqtda Health Connect sozlamalarida bekor qilishingiz mumkin.</p>
     </div>
     <div class="card"><h2>4. Ekran vaqti (Foydalanish ma'lumotlariga ruxsat)</h2>
-      <p>Siz ruxsat bersangiz, ilova Android'ning foydalanish statistikasi orqali qurilmaning o'zida kunlik umumiy ekran vaqtini hisoblaydi va faqat shu yagona son (daqiqalar)ni saqlaydi. Ilovalar ro'yxati va ular qancha ishlatilgani serverga yuborilmaydi. Ruxsatni Android sozlamalarida istalgan vaqtda o'chirishingiz mumkin.</p>
+      <p>Siz ruxsat bersangiz, ilova Android'ning foydalanish statistikasi orqali qurilmaning o'zida kunlik umumiy ekran vaqtini hisoblaydi va shu son (daqiqalar)ni saqlaydi. Halollik auditi uchun ilova qurilmada ilovalar bo'yicha daqiqalarni ham o'qiydi va ularni odat belgilaringiz bilan solishtiradi. Serverga to'liq ilovalar ro'yxati yuborilmaydi: faqat topilgan shubhali belgi tafsilotlari (masalan, "Instagram 40 daqiqa") saqlanadi. AI tahlilni so'raganingizda eng ko'p vaqt olgan ilovalar nomi va daqiqalari tahlilga qo'shiladi (5-bo'lim). Ruxsatni Android sozlamalarida istalgan vaqtda o'chirishingiz mumkin.</p>
     </div>
     <div class="card"><h2>5. Kimlar bilan ulashamiz</h2>
       <ul>
         <li><b>Supabase</b> — ma'lumotlar bazasi, kirish va fayllar (serverlar Yevropa Ittifoqida, Frankfurt).</li>
         <li><b>Vercel</b> — veb-sayt va server funksiyalari.</li>
-        <li><b>Anthropic (Claude)</b> — faqat AI tahlilni so'raganingizda: ismingiz, darajangiz, umumlashtirilgan statistika, odat nomlari va "bajarilmadi" sabablaringiz yuboriladi. Email va kontaktlaringiz yuborilmaydi.</li>
+        <li><b>Anthropic (Claude)</b> — faqat AI tahlilni so'raganingizda: ismingiz, darajangiz, umumlashtirilgan statistika, odat nomlari, "bajarilmadi" sabablaringiz, oxirgi kunlarda eng ko'p vaqt olgan ilovalar nomi va daqiqalari (ekran vaqti ruxsati bo'lsa) hamda halollik auditi natijalari yuboriladi. Email va kontaktlaringiz yuborilmaydi.</li>
         <li><b>Telegram</b> — faqat botni o'zingiz ulasangiz (chat ID saqlanadi).</li>
         <li><b>Click / Payme</b> — faqat veb-versiyada tanga sotib olsangiz.</li>
         <li><b>Boshqa foydalanuvchilar</b> — profilingizning ochiq qismi (ism, rasm, daraja, nishonlar, reyting). "Yopiq profil" yoqilsa, bu ma'lumotlar yashiriladi.</li>
@@ -114,7 +115,8 @@
         <li><b>Привычки:</b> привычки, ежедневные отметки, время выполнения, причины «не выполнено», распорядки дня.</li>
         <li><b>Дневник:</b> заметки, настроение, недельные итоги.</li>
         <li><b>Здоровье (только с вашего разрешения):</b> количество шагов и продолжительность сна из Health Connect (только чтение).</li>
-        <li><b>Экранное время (только с вашего разрешения):</b> общее экранное время за день в минутах. Какие приложения вы использовали — не сохраняется и никуда не передаётся.</li>
+        <li><b>Экранное время (только с вашего разрешения):</b> общее экранное время за день в минутах; для аудита честности — минуты по приложениям (по часам), подсчитываются на самом устройстве.</li>
+        <li><b>Аудит честности:</b> время отметок привычек (только на устройстве) и подозрительные отметки — например, несколько привычек за несколько секунд или отвлекающее приложение в час отметки. Подозрительные отметки (дата, время, привычка, названия приложений и минуты) хранятся на сервере и видны только вам.</li>
         <li><b>Социальное:</b> группы, участие, подписки, реакции, отметки по групповым привычкам.</li>
         <li><b>Игровые элементы:</b> монеты, очки, уровень, значки, покупки в магазине (за монеты).</li>
         <li><b>Платежи (только в веб-версии):</b> пакет монет, сумма, номер транзакции. Данные карты вводятся на стороне Click/Payme — мы их не видим и не храним.</li>
@@ -133,13 +135,13 @@
       <p>Приложение только читает из Health Connect данные о <b>шагах</b> и <b>сне</b> и ничего не записывает. Они используются только для отображения вам, заполнения дневной карточки и вашего личного анализа. Использование данных, полученных через Health Connect, соответствует политике разрешений Health Connect, включая требования ограниченного использования (Limited Use): они не используются для рекламы, не продаются и передаются третьим лицам только для оказания описанного здесь сервиса. Разрешение можно отозвать в любой момент в настройках Health Connect.</p>
     </div>
     <div class="card"><h2>4. Экранное время (доступ к истории использования)</h2>
-      <p>Если вы дадите разрешение, приложение на самом устройстве подсчитывает общее экранное время за день через статистику использования Android и сохраняет только это одно число (минуты). Список приложений и время их использования на сервер не передаются. Разрешение можно отключить в настройках Android в любой момент.</p>
+      <p>Если вы дадите разрешение, приложение на самом устройстве подсчитывает общее экранное время за день через статистику использования Android и сохраняет это число (минуты). Для аудита честности приложение также читает на устройстве минуты по приложениям и сравнивает их с отметками привычек. Полный список приложений на сервер не передаётся: сохраняются только детали найденных подозрительных отметок (например, «Instagram 40 мин»). При запросе AI-анализа в него добавляются названия и минуты самых используемых приложений (раздел 5). Разрешение можно отключить в настройках Android в любой момент.</p>
     </div>
     <div class="card"><h2>5. С кем мы делимся данными</h2>
       <ul>
         <li><b>Supabase</b> — база данных, вход и файлы (серверы в ЕС, Франкфурт).</li>
         <li><b>Vercel</b> — веб-сайт и серверные функции.</li>
-        <li><b>Anthropic (Claude)</b> — только при запросе AI-анализа: ваше имя, уровень, обобщённая статистика, названия привычек и причины «не выполнено». Email и контакты не передаются.</li>
+        <li><b>Anthropic (Claude)</b> — только при запросе AI-анализа: ваше имя, уровень, обобщённая статистика, названия привычек, причины «не выполнено», названия и минуты самых используемых приложений за последние дни (если есть разрешение на экранное время) и результаты аудита честности. Email и контакты не передаются.</li>
         <li><b>Telegram</b> — только если вы сами подключите бота (сохраняется chat ID).</li>
         <li><b>Click / Payme</b> — только при покупке монет в веб-версии.</li>
         <li><b>Другие пользователи</b> — открытая часть профиля (имя, фото, уровень, значки, рейтинг). При включённом «закрытом профиле» эти данные скрываются.</li>
@@ -180,7 +182,8 @@
         <li><b>Habits:</b> habits, daily check-ins, completion time, "not done" reasons, routines.</li>
         <li><b>Journal:</b> notes, mood, weekly reflections.</li>
         <li><b>Health (only with your permission):</b> step count and sleep duration from Health Connect (read only).</li>
-        <li><b>Screen time (only with your permission):</b> total daily screen time in minutes. Which apps you used is not stored and not sent anywhere.</li>
+        <li><b>Screen time (only with your permission):</b> total daily screen time in minutes; for the integrity audit — per-app minutes (by hour), computed on the device itself.</li>
+        <li><b>Integrity audit:</b> when you check in habits (on the device only) and suspicious check-ins — for example, several habits within a few seconds or a distracting app during the hour of a check-in. Suspicious check-ins (date, time, habit, app names and minutes) are stored on the server and visible only to you.</li>
         <li><b>Social:</b> groups, membership, follows, reactions, group habit check-ins.</li>
         <li><b>Game elements:</b> coins, score, level, badges, store purchases (paid with coins).</li>
         <li><b>Payments (web version only):</b> coin pack, amount, transaction ID. Card details are entered on the Click/Payme side — we never see or store them.</li>
@@ -199,13 +202,13 @@
       <p>The app only reads <b>steps</b> and <b>sleep</b> data from Health Connect and writes nothing. This data is used only to show it to you, fill in your daily card and power your personal analysis. Use of information received from Health Connect adheres to the Health Connect Permissions policy, including the Limited Use requirements: it is not used for advertising, not sold, and shared with third parties only to provide the service described here. You can revoke access at any time in Health Connect settings.</p>
     </div>
     <div class="card"><h2>4. Screen time (Usage access)</h2>
-      <p>If you grant permission, the app computes your total daily screen time on the device itself using Android usage statistics and stores only that single number (minutes). The list of apps and their usage is never sent to the server. You can turn the permission off in Android settings at any time.</p>
+      <p>If you grant permission, the app computes your total daily screen time on the device itself using Android usage statistics and stores that number (minutes). For the integrity audit the app also reads per-app minutes on the device and compares them with your habit check-ins. The full list of apps is not sent to the server: only details of detected suspicious check-ins (for example, "Instagram 40 min") are stored. When you request AI analysis, the names and minutes of your most-used apps are included (section 5). You can turn the permission off in Android settings at any time.</p>
     </div>
     <div class="card"><h2>5. Who we share data with</h2>
       <ul>
         <li><b>Supabase</b> — database, sign-in and file storage (servers in the EU, Frankfurt).</li>
         <li><b>Vercel</b> — website and server functions.</li>
-        <li><b>Anthropic (Claude)</b> — only when you request AI analysis: your name, level, aggregated statistics, habit names and "not done" reasons. Your email and contacts are not sent.</li>
+        <li><b>Anthropic (Claude)</b> — only when you request AI analysis: your name, level, aggregated statistics, habit names, "not done" reasons, names and minutes of your most-used apps in recent days (if screen time permission is granted) and integrity audit results. Your email and contacts are not sent.</li>
         <li><b>Telegram</b> — only if you connect the bot yourself (the chat ID is stored).</li>
         <li><b>Click / Payme</b> — only if you buy coins in the web version.</li>
         <li><b>Other users</b> — the public part of your profile (name, photo, level, badges, leaderboard). With "private profile" on, this is hidden.</li>
