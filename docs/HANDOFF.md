@@ -2,7 +2,7 @@
 
 > Bu hujjat loyihada ishlaydigan keyingi yordamchi (AI yoki dasturchi) uchun.
 > Avval shuni to'liq o'qing — qoidalar, joriy holat va qilinmagan ishlar shu yerda.
-> Sana: 2026-11-30. Oxirgi kod commiti: `f7aeae0` (`main` = `idrok/refactor`).
+> Sana: 2026-12-04. Oxirgi kod commiti: `09b96e8` (`main` = `idrok/refactor`).
 
 ---
 
@@ -330,9 +330,9 @@ To'liq tavsif: `docs/AVATAR_3D.md`.
 
 ## 4. Joriy holat
 
-- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `f7aeae0`. Testlar **185/185**, typecheck 0 xato.
+- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `09b96e8`. Testlar **185/185**, typecheck 0 xato.
 - Vercel: deploy yana ishlaydi (`4e63a43` dan beri). `privacy.html` va `delete-account.html` ochiq, `/api/ai-analysis` javob beradi.
-- Prod baza: 002–061 qo'llangan va jurnalda (060 va 061 — CI `migrate` job, 2026-11-30; `get_my_wearables` va `report_audit_flags` mavjud, anon uchun yopiq). Ilova `kiwrqzetpyobaemrsquq` loyihasiga ulangan (`ccjtciguxjogeadmstnd` — boshqa, bo'sh loyiha, ishlatilmaydi).
+- Prod baza: 002–062 qo'llangan va jurnalda (060–061 — 2026-11-30, 062 — 2026-12-04, CI `migrate` job; `get_character_stats` va `purchase_skill` mavjud, anon uchun yopiq). Ilova `kiwrqzetpyobaemrsquq` loyihasiga ulangan (`ccjtciguxjogeadmstnd` — boshqa, bo'sh loyiha, ishlatilmaydi).
 - Baza parollari almashtirilgan; yangi parol faqat GitHub secret'da va foydalanuvchida.
 - **Paketlar** (`versionName 1.0.2`, `versionCode 2`, `com.idrok.app`, `7b0bf82` dan yig'ilgan):
   - sinov: `android\app\build\outputs\apk\debug\app-debug.apk` (~9.7 MB);
