@@ -1,0 +1,139 @@
+// Bosh sahifa — 3D avatar sahnasi. three.js alohida yuklanadi; shu paytgacha
+// (yoki WebGL ishlamasa) jins + BMI rasmi ko'rinadi.
+//  - Holat: vaqt va navbatdagi odatga qarab (dam olish, kerilish, otjimaniye...)
+//  - Odat belgilansa — g'alaba; avatarni bossangiz — tasodifiy harakat
+//  - Pastda: 4 ta kuch va jami kuch (062), bosilsa — Do'kon → Skillar
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Activity, Dumbbell, Moon, Sunrise, Trophy, Zap, type LucideIcon } from "lucide-react";
+import type { Profile } from "../../services/supabase";
+import { useLang } from "../../store/LangContext";
+import { useCharacterAvatar } from "../../hooks/useCharacterAvatar";
+import { useCharacterStats } from "../../hooks/useCharacterStats";
+import { CharacterSprite } from "../../components/character/CharacterSprite";
+import { STAT_KINDS, STAT_LABEL_KEY } from "../../utils/characterStats";
+import type { TKey } from "../../utils/i18n";
+import { stateForContext, type AvatarAction, type AvatarState } from "./clips";
+
+const Avatar3DCanvas = lazy(() => import("./Avatar3DCanvas"));
+
+const STATE_META: Record<AvatarState | "celebrate", { icon: LucideIcon; label: TKey }> = {
+  idle: { icon: Activity, label: "avatar_state_idle" },
+  pushup: { icon: Dumbbell, label: "avatar_state_workout" },
+  run: { icon: Dumbbell, label: "avatar_state_workout" },
+  stretch: { icon: Sunrise, label: "avatar_state_stretch" },
+  rest: { icon: Moon, label: "avatar_state_rest" },
+  guard: { icon: Zap, label: "avatar_state_guard" },
+  celebrate: { icon: Trophy, label: "avatar_state_celebrate" },
+};
+
+const TAP_ACTIONS: AvatarAction[] = ["wave", "punch", "celebrate"];
+
+interface AvatarStageProps {
+  profile: Profile;
+  nextHabitName?: string | null;
+  /** Har oshganda — g'alaba (odat belgilandi) */
+  celebrateKey?: number;
+  footer?: ReactNode;
+  onOpenStats?: () => void;
+}
+
+export function AvatarStage({ profile, nextHabitName, celebrateKey = 0, footer, onOpenStats }: AvatarStageProps) {
+  const { t } = useLang();
+  const look = useCharacterAvatar({ profile, activeHabitName: nextHabitName });
+  const { stats } = useCharacterStats(profile.id);
+  const state = stateForContext(look.contextState);
+
+  const [use3d, setUse3d] = useState(true);
+  const [action, setAction] = useState<{ key: number; name: AvatarAction | null }>({ key: 0, name: null });
+  const [celebrating, setCelebrating] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const tapIdx = useRef(0);
+
+  const trigger = useCallback((name: AvatarAction) => {
+    setAction((a) => ({ key: a.key + 1, name }));
+    if (name === "celebrate") {
+      setCelebrating(true);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setCelebrating(false), 1400);
+    }
+  }, []);
+
+  useEffect(() => { if (celebrateKey > 0) trigger("celebrate"); }, [celebrateKey, trigger]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const meta = STATE_META[celebrating ? "celebrate" : state];
+  const Icon = meta.icon;
+  const sprite = (
+    <div className="absolute left-1/2 -translate-x-1/2 bottom-2 h-[88%] w-1/2 animate-breathe">
+      <CharacterSprite src={look.spriteSrc} imgClassName="object-contain object-bottom" fallbackClassName="w-16 h-16" />
+    </div>
+  );
+
+  return (
+    <section className="relative rounded-3xl overflow-hidden border border-slate-800/80 shadow-xl" style={{ background: "#090d16" }}>
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: "radial-gradient(ellipse 60% 55% at 50% 60%, rgba(16,185,129,0.20), rgba(16,185,129,0.05) 55%, transparent 75%)" }}
+      />
+
+      {/* Avatar */}
+      <button
+        type="button"
+        onClick={() => trigger(TAP_ACTIONS[tapIdx.current++ % TAP_ACTIONS.length])}
+        aria-label={t("avatar_tap_hint")}
+        className="relative block w-full h-72 cursor-pointer"
+      >
+        {use3d ? (
+          <Suspense fallback={sprite}>
+            <Avatar3DCanvas
+              gender={look.gender}
+              bmi={look.bmi}
+              state={state}
+              actionKey={action.key}
+              action={action.name}
+              onFail={() => setUse3d(false)}
+            />
+          </Suspense>
+        ) : (
+          sprite
+        )}
+      </button>
+
+      {/* Holat va jami kuch */}
+      <div className="absolute left-3 right-3 top-3 flex items-start justify-between gap-2 pointer-events-none">
+        <span
+          aria-live="polite"
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border backdrop-blur-md text-[11px] font-semibold ${
+            celebrating ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-200" : "bg-slate-950/70 border-emerald-500/30 text-emerald-300"
+          }`}
+        >
+          <Icon className="w-3.5 h-3.5 shrink-0" />
+          {t(meta.label)}
+        </span>
+        <span className="px-2.5 py-1 rounded-full bg-slate-950/70 border border-amber-500/30 text-[11px] font-mono font-bold text-amber-300">
+          {t("avatar_power")} {stats.power || "—"}
+        </span>
+      </div>
+
+      {/* Kuchlar */}
+      <button
+        type="button"
+        onClick={onOpenStats}
+        className="relative w-full grid grid-cols-4 gap-1.5 px-3 pb-3 pt-1 text-left cursor-pointer"
+        aria-label={t("avatar_open_skills")}
+      >
+        {STAT_KINDS.map((k) => (
+          <span key={k} className="flex flex-col items-center rounded-2xl bg-slate-900/70 border border-slate-800 py-1.5">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{t(STAT_LABEL_KEY[k])}</span>
+            <span className="text-sm font-black font-mono text-white leading-tight">
+              {stats.total[k] || "—"}
+              {stats.skillBonus[k] > 0 && <span className="text-[10px] text-emerald-400 ml-0.5">+{stats.skillBonus[k]}</span>}
+            </span>
+          </span>
+        ))}
+      </button>
+
+      {footer && <div className="relative px-3 pb-3 -mt-1">{footer}</div>}
+    </section>
+  );
+}
