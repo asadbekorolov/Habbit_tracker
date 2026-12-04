@@ -25,6 +25,8 @@ export interface Pose {
   yaw?: number;
   /** Yuz ifodasi: 0..1 (VRM: happy / relaxed / surprised) */
   face?: { happy?: number; relaxed?: number; surprised?: number };
+  /** Qo'l siqish: 0 — bo'sh (barmoqlar yengil bukilgan), 1 — musht. Faqat VRM (barmoq suyaklari bor) */
+  grip?: number;
 }
 
 export interface Clip {
@@ -42,7 +44,7 @@ export type ClipName = AvatarState | AvatarAction;
 
 // ─── Asosiy pozalar ─────────────────────────────────────────────────────
 const ARMS_DOWN: Pose["bones"] = {
-  leftUpperArm: [0, 0, -72], rightUpperArm: [0, 0, 72],
+  leftUpperArm: [0, 0, -75], rightUpperArm: [0, 0, 75],
   leftLowerArm: [0, -10, 0], rightLowerArm: [0, 10, 0],
 };
 
@@ -138,17 +140,17 @@ export const CLIPS: Record<ClipName, Clip> = {
         hips: [0, -20, 0], spine: [6, 10, 0], head: [0, 15, 0],
         leftUpperLeg: [-20, 0, -8], leftLowerLeg: [30, 0, 0], rightUpperLeg: [10, 0, 8], rightLowerLeg: [25, 0, 0],
         leftUpperArm: [-45, -30, -70], rightUpperArm: [-35, 30, 70], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 120, 0],
-      }, { hips: [0, -0.06, 0] }) },
+      }, { hips: [0, -0.06, 0], grip: 1 }) },
       { t: 0.5, pose: pose({
         hips: [0, -20, 0], spine: [8, 10, 0], head: [0, 15, 0],
         leftUpperLeg: [-24, 0, -8], leftLowerLeg: [36, 0, 0], rightUpperLeg: [8, 0, 8], rightLowerLeg: [30, 0, 0],
         leftUpperArm: [-48, -30, -70], rightUpperArm: [-38, 30, 70], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 120, 0],
-      }, { hips: [0, -0.075, 0] }) },
+      }, { hips: [0, -0.075, 0], grip: 1 }) },
       { t: 1, pose: pose({
         hips: [0, -20, 0], spine: [6, 10, 0], head: [0, 15, 0],
         leftUpperLeg: [-20, 0, -8], leftLowerLeg: [30, 0, 0], rightUpperLeg: [10, 0, 8], rightLowerLeg: [25, 0, 0],
         leftUpperArm: [-45, -30, -70], rightUpperArm: [-35, 30, 70], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 120, 0],
-      }, { hips: [0, -0.06, 0] }) },
+      }, { hips: [0, -0.06, 0], grip: 1 }) },
     ],
   },
   // G'alaba: cho'kish, sakrash, qo'llar tepada
@@ -178,9 +180,9 @@ export const CLIPS: Record<ClipName, Clip> = {
   punch: {
     duration: 0.7, loop: false,
     keys: [
-      { t: 0, pose: pose({ leftUpperArm: [-45, -30, -70], rightUpperArm: [-35, 30, 70], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 120, 0], spine: [0, 10, 0] }) },
-      { t: 0.35, pose: pose({ leftUpperArm: [-45, -30, -70], rightUpperArm: [0, 88, 10], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 5, 0], spine: [4, 18, 0], chest: [0, 10, 0], leftUpperLeg: [-10, 0, 0] }, { hips: [0, -0.02, 0], face: { surprised: 0.4 } }) },
-      { t: 1, pose: pose({ leftUpperArm: [-45, -30, -70], rightUpperArm: [-35, 30, 70], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 120, 0], spine: [0, 10, 0] }) },
+      { t: 0, pose: pose({ leftUpperArm: [-45, -30, -70], rightUpperArm: [-35, 30, 70], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 120, 0], spine: [0, 10, 0] }, { grip: 1 }) },
+      { t: 0.35, pose: pose({ leftUpperArm: [-45, -30, -70], rightUpperArm: [0, 88, 10], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 5, 0], spine: [4, 18, 0], chest: [0, 10, 0], leftUpperLeg: [-10, 0, 0] }, { hips: [0, -0.02, 0], face: { surprised: 0.4 }, grip: 1 }) },
+      { t: 1, pose: pose({ leftUpperArm: [-45, -30, -70], rightUpperArm: [-35, 30, 70], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 120, 0], spine: [0, 10, 0] }, { grip: 1 }) },
     ],
   },
   // Zarba yeyish (orqaga silkinish)
@@ -216,6 +218,7 @@ export function lerpPose(a: Pose, b: Pose, t: number): Pose {
     bones,
     hips: lerpV(a.hips, b.hips, t),
     yaw: lerp(a.yaw ?? 0, b.yaw ?? 0, t),
+    grip: lerp(a.grip ?? 0, b.grip ?? 0, t),
     face: {
       happy: lerp(fa.happy ?? 0, fb.happy ?? 0, t),
       relaxed: lerp(fa.relaxed ?? 0, fb.relaxed ?? 0, t),

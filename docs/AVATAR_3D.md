@@ -35,6 +35,26 @@ o'zgartirish shart emas.
 Boshqa odamlar yaratgan tayyor modellarni ishlatishdan oldin ularning
 litsenziyasini tekshiring (VRM fayl ichida ham yozilgan).
 
+**VRoid namunalari (`AvatarSample_*.vrm`) ilovaga qo'yilmaydi.** Ularning
+litsenziyasi: faqat shaxsiy notijorat foydalanish (`personalNonProfit`), qayta
+tarqatish va o'zgartirish taqiqlangan. IDROK tanga sotadi va Play'da
+tarqatiladi, repo esa ochiq. Shuning uchun:
+- `.gitignore` da `src/assets/avatars/AvatarSample_*.vrm`;
+- kod faqat `male.vrm` / `female.vrm` nomlarini o'qiydi — boshqa `.vrm`
+  build va APK'ga tushmaydi.
+Namunalar faqat kompyuterda sinov uchun ishlatilgan (2026-12-04).
+
+### Hajm va GPU xotirasi
+
+VRoid namunalari 17–18 MB, teksturalari 2048×2048. Bitta model GPU'da
+~170–250 MB joy oladi — arzon telefonlarda WebGL uzilishi mumkin. Shuning
+uchun:
+- yuklashda teksturalar **1024** gacha kichraytiriladi (`downscaleTextures`,
+  faqat xotirada);
+- WebGL konteksti uzilsa, sahna o'zi jins + BMI rasmiga qaytadi.
+O'z modellaringizni eksport qilganda atlasni 1024 qiling — fayl ham kichik
+bo'ladi (APK hajmi).
+
 ## Animatsiyalar
 
 `features/avatar3d/clips.ts` — kalit kadrlar, VRM gumanoid suyaklari uchun.
@@ -51,7 +71,8 @@ litsenziyasini tekshiring (VRM fayl ichida ham yozilgan).
 | `wave`, `punch` | bir martalik | avatarni bosganda |
 | `hit` | bir martalik | zarba yeyish (jang) |
 
-Kliplar orasida 0.35 soniyalik silliq o'tish bor. Keyinroq Mixamo yoki VRMA
+Kliplar orasida 0.35 soniyalik silliq o'tish bor. VRM'da barmoqlar ham
+harakatlanadi: `grip` 0 — bo'sh qo'l, 1 — musht (jang turishi, zarba). Keyinroq Mixamo yoki VRMA
 animatsiyalari shu nomlar bilan qo'shilishi mumkin.
 
 ## Kuchlar va skillar (062)

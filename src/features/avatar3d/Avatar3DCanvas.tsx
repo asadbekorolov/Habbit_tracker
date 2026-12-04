@@ -39,7 +39,13 @@ export default function Avatar3DCanvas({ gender, bmi, state, actionKey, action, 
     if (!webglAvailable()) { setFailed(true); return; }
     let s: AvatarScene;
     try {
-      s = new AvatarScene(box.current, { gender, bmi, modelUrl: avatarModelUrl(gender), onModel: (k) => onModelRef.current?.(k) });
+      s = new AvatarScene(box.current, {
+        gender,
+        bmi,
+        modelUrl: avatarModelUrl(gender),
+        onModel: (k) => onModelRef.current?.(k),
+        onContextLost: () => setFailed(true),
+      });
     } catch (e) {
       console.warn("[Avatar3D] WebGL sahnasi yaratilmadi:", e);
       setFailed(true);

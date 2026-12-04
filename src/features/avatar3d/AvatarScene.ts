@@ -17,6 +17,49 @@ export interface AvatarSceneOptions {
   /** VRM fayl manzili; yo'q bo'lsa — manekan */
   modelUrl?: string | null;
   onModel?: (kind: "vrm" | "mannequin") => void;
+  /** GPU konteksti uzilsa (xotira yetmadi) — chaqiruvchi rasmga qaytadi */
+  onContextLost?: () => void;
+}
+
+/** Telefon GPU xotirasi uchun tekstura chegarasi (VRoid 2048 -> 1024: ~4 marta kam) */
+export const MAX_TEXTURE_SIZE = 1024;
+
+/** Katta teksturalarni MAX_TEXTURE_SIZE gacha kichraytiradi (faqat xotirada, fayl o'zgarmaydi) */
+export function downscaleTextures(root: THREE.Object3D, max = MAX_TEXTURE_SIZE): number {
+  const done = new Set<THREE.Texture>();
+  let count = 0;
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const m of mats) {
+      for (const value of Object.values(m as unknown as Record<string, unknown>)) {
+        const tex = value as THREE.Texture;
+        if (!tex || !(tex as THREE.Texture).isTexture || done.has(tex)) continue;
+        done.add(tex);
+        const img = tex.image as { width?: number; height?: number } | undefined;
+        const w = img?.width ?? 0;
+        const h = img?.height ?? 0;
+        if (!w || !h || Math.max(w, h) <= max) continue;
+        const k = max / Math.max(w, h);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(w * k));
+        canvas.height = Math.max(1, Math.round(h * k));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) continue;
+        try {
+          ctx.drawImage(tex.image as CanvasImageSource, 0, 0, canvas.width, canvas.height);
+        } catch {
+          continue;
+        }
+        (img as { close?: () => void }).close?.();
+        tex.image = canvas;
+        tex.needsUpdate = true;
+        count++;
+      }
+    }
+  });
+  return count;
 }
 
 const FADE_S = 0.35;
@@ -62,6 +105,7 @@ export class AvatarScene {
     this.renderer.domElement.style.width = "100%";
     this.renderer.domElement.style.height = "100%";
     container.appendChild(this.renderer.domElement);
+    this.renderer.domElement.addEventListener("webglcontextlost", this.onContextLost, false);
 
     this.scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x0b1220, 1.25));
     const key = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -85,6 +129,14 @@ export class AvatarScene {
     void this.loadModel();
   }
 
+  private onContextLost = (e: Event) => {
+    e.preventDefault();
+    console.warn("[Avatar3D] WebGL konteksti uzildi (GPU xotirasi)");
+    this.running = false;
+    cancelAnimationFrame(this.frame);
+    this.opts.onContextLost?.();
+  };
+
   // ─── Model ────────────────────────────────────────────────────────────
   private async loadModel() {
     const url = this.opts.modelUrl;
@@ -96,6 +148,7 @@ export class AvatarScene {
         const vrm = gltf.userData.vrm as VRM | undefined;
         if (!vrm || !vrm.humanoid) throw new Error("VRM emas");
         if (this.disposed) { VRMUtils.deepDispose(vrm.scene); return; }
+        downscaleTextures(vrm.scene);
         VRMUtils.removeUnnecessaryVertices(vrm.scene);
         VRMUtils.combineSkeletons(vrm.scene);
         VRMUtils.rotateVRM0(vrm);
@@ -149,6 +202,9 @@ export class AvatarScene {
     inv("chest", w, belly);
     scale("chest", w * 0.98, 1 + (w - 1) * 0.7);
     inv("neck", w * 0.98, 1 + (w - 1) * 0.7);
+    // Yelkalar: ko'krak masshtabi qo'llarni cho'zmasin (yelka orasi baribir kengayadi)
+    inv("leftShoulder", w * 0.98, 1 + (w - 1) * 0.7);
+    inv("rightShoulder", w * 0.98, 1 + (w - 1) * 0.7);
     for (const side of ["left", "right"] as const) {
       scale(`${side}UpperLeg` as HumanBone, 1 + (w - 1) * 0.8, 1 + (w - 1) * 0.8);
       inv(`${side}LowerLeg` as HumanBone, 1 + (w - 1) * 0.8, 1 + (w - 1) * 0.8);
@@ -289,6 +345,9 @@ export class AvatarScene {
       const mix = (i: number) => (from ? off(from, i) + (off(to, i) - off(from, i)) * s : off(to, i));
       hipsNode.position.set(this.restHips.x + mix(0), this.restHips.y + mix(1), this.restHips.z + mix(2));
     }
+    const grip = from ? (from.grip ?? 0) + ((to.grip ?? 0) - (from.grip ?? 0)) * s : to.grip ?? 0;
+    this.applyGrip(grip);
+
     const yaw = from ? (from.yaw ?? 0) + ((to.yaw ?? 0) - (from.yaw ?? 0)) * s : to.yaw ?? 0;
     this.holder.rotation.y = yaw * DEG;
 
@@ -302,6 +361,34 @@ export class AvatarScene {
       em.setValue("happy", f("happy"));
       em.setValue("relaxed", f("relaxed"));
       em.setValue("surprised", f("surprised"));
+    }
+  }
+
+  /**
+   * Barmoqlar (faqat VRM): T-pozada kaft pastga, barmoqlar +X (chap) / -X (o'ng).
+   * Bukish — kaft tomonga: chap qo'lda Z manfiy, o'ngda musbat.
+   */
+  private applyGrip(grip: number) {
+    const vrm = this.vrm;
+    if (!vrm) return;
+    const curl = 14 + grip * 70;
+    for (const side of ["left", "right"] as const) {
+      const sign = side === "left" ? -1 : 1;
+      for (const finger of ["Index", "Middle", "Ring", "Little"] as const) {
+        for (const [joint, k] of [["Proximal", 1], ["Intermediate", 1.1], ["Distal", 0.8]] as const) {
+          const node = vrm.humanoid.getNormalizedBoneNode(`${side}${finger}${joint}` as never);
+          if (!node) continue;
+          this.euler.set(0, 0, sign * curl * k * DEG, "XYZ");
+          node.quaternion.setFromEuler(this.euler);
+        }
+      }
+      // Bosh barmoq: kaft ustiga yopiladi
+      for (const [joint, k] of [["Metacarpal", 0.3], ["Proximal", 0.5], ["Distal", 0.6]] as const) {
+        const node = vrm.humanoid.getNormalizedBoneNode(`${side}Thumb${joint}` as never);
+        if (!node) continue;
+        this.euler.set(0, -sign * (10 + grip * 30) * k * DEG, sign * grip * 25 * k * DEG, "XYZ");
+        node.quaternion.setFromEuler(this.euler);
+      }
     }
   }
 
@@ -333,6 +420,7 @@ export class AvatarScene {
     this.running = false;
     cancelAnimationFrame(this.frame);
     document.removeEventListener("visibilitychange", this.sync);
+    this.renderer.domElement.removeEventListener("webglcontextlost", this.onContextLost, false);
     this.ro?.disconnect();
     this.io?.disconnect();
     if (this.vrm) VRMUtils.deepDispose(this.vrm.scene);

@@ -58,3 +58,11 @@ test("kontekst -> holat", () => {
   assert.equal(stateForContext("resting"), "rest");
   assert.equal(stateForContext("idle"), "idle");
 });
+
+test("faqat male.vrm / female.vrm build'ga kiradi; namunalar git'da yo'q", async () => {
+  const fs = await import("node:fs");
+  const src = fs.readFileSync(new URL("../src/features/avatar3d/avatarModels.ts", import.meta.url), "utf8");
+  assert.ok(src.includes('import.meta.glob<string>("../../assets/avatars/{male,female}.vrm"'), "glob faqat ikki nom");
+  const gi = fs.readFileSync(new URL("../.gitignore", import.meta.url), "utf8");
+  assert.ok(gi.includes("src/assets/avatars/AvatarSample_*.vrm"), "VRoid namunalari .gitignore da");
+});

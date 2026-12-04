@@ -12,3 +12,6 @@ dist
 *.keystore
 *.jks
 android/keystore.properties
+
+# VRoid namunaviy modellar (litsenziya: notijorat, qayta tarqatish taqiqlangan) — faqat lokal sinov uchun
+src/assets/avatars/AvatarSample_*.vrm
