@@ -301,9 +301,36 @@ Video personaj (`idle.mp4`) o'rniga kod bilan chiziladigan SVG personaj. To'liq 
   2. Telefonda sinash: ruxsat oynasi, ilova nomlari (ba'zi qurilmalarda paket nomi chiqishi mumkin — tanish ilovalar uchun JS nom qo'yadi), soatlar kesimi.
   3. Flaglar qurilmada hisoblanadi — qurilma ularni yubormasa server bilmaydi. Bu o'z-o'zini tahlil vositasi, mukofot bilan bog'liq emas.
 
+### 3.22. 3D avatar (VRM), kuchlar va soatlik skillar
+
+To'liq tavsif: `docs/AVATAR_3D.md`.
+- **Format.** Foydalanuvchi "o'yindagidek avatar" so'radi — 3D, anime, keyinchalik janglar. Shuning uchun format **VRM 1.0** tanlandi (VRoid Studio'da yaratiladi). Chizish: `three.js` 0.187 va `@pixiv/three-vrm` 3.5.5, versiyalar aniq qotirilgan.
+- **Dvigatel** (`src/features/avatar3d/`):
+  - `clips.ts` — kalit kadrli animatsiyalar: idle, stretch, rest, pushup, run, guard, celebrate, wave, punch, hit;
+  - `AvatarScene.ts` — sahna, silliq o'tish, VRM yuz ifodalari va ko'z qisish, BMI bo'yicha tana;
+  - `mannequin.ts` — VRM bo'lmaganda zaxira manekan, skeleti VRM bilan bir xil;
+  - `AvatarStage.tsx` — Bosh sahifa kartasi.
+  - `three.js` alohida chunk'da (~782 KB), ekrandan chiqsa to'xtaydi, WebGL bo'lmasa rasm ko'rinadi.
+- **Bosh sahifa.** Katta 3D sahna qaytdi:
+  - holat vaqt va navbatdagi odatga qarab;
+  - odat belgilansa — g'alaba;
+  - bosilsa — qo'l silkitish yoki zarba;
+  - pastda 4 kuch va Quvvat; bosilsa — Do'kon → Skillar.
+  - Profil va Mini-PIP hali jins + BMI rasmida.
+- **062 migratsiya:**
+  - `_habit_stat_kind` — odat nomidan kuch turi (mijozdagi nusxa `utils/characterStats.ts`, test ikkalasini solishtiradi);
+  - `_character_stats(uid)` — faqat server: odatlar (30 kun), daraja, kiyim bonusi va faol skillar;
+  - `get_character_stats()` va `purchase_skill(id)` — 12 ta skill, soatlik; har kuchga faol bonus ≤ +15 (`skill_cap`);
+  - `wearable_items.stat_bonus` qo'shildi.
+- **Do'kon → "Skillar".** Har kuch: asosiy, kiyim, skill bonusi, qolgan vaqt, sotib olish tugmalari.
+- **Hali qilinmagan:**
+  1. VRoid modellar (`src/assets/avatars/male.vrm`, `female.vrm`) — foydalanuvchi yaratadi. Shu paytgacha manekan ko'rinadi.
+  2. Telefonda sinalmagan: 3D tezligi, batareya, kuchsiz qurilmalar.
+  3. Kiyimlar 3D modelda yo'q, shuning uchun Kiyimlar bo'limi hali yashirin. Janglar keyingi bosqichda.
+
 ## 4. Joriy holat
 
-- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `f7aeae0`. Testlar **177/177**, typecheck 0 xato.
+- Kod: `main` = `idrok/refactor`, oxirgi kod commiti `f7aeae0`. Testlar **185/185**, typecheck 0 xato.
 - Vercel: deploy yana ishlaydi (`4e63a43` dan beri). `privacy.html` va `delete-account.html` ochiq, `/api/ai-analysis` javob beradi.
 - Prod baza: 002–061 qo'llangan va jurnalda (060 va 061 — CI `migrate` job, 2026-11-30; `get_my_wearables` va `report_audit_flags` mavjud, anon uchun yopiq). Ilova `kiwrqzetpyobaemrsquq` loyihasiga ulangan (`ccjtciguxjogeadmstnd` — boshqa, bo'sh loyiha, ishlatilmaydi).
 - Baza parollari almashtirilgan; yangi parol faqat GitHub secret'da va foydalanuvchida.
@@ -322,8 +349,8 @@ Video personaj (`idle.mp4`) o'rniga kod bilan chiziladigan SVG personaj. To'liq 
 4. **Tanga iqtisodi:** narxlar 150–600 ga tushirildi (057); foydalanuvchi kuniga qancha tanga ishlashini haqiqiy ma'lumotda o'lchab, kerak bo'lsa yana moslash.
 5. **Sinov (telefonda ko'rilmagan):** yangi vaqt tanlagich, AI closeup kadri, ekran vaqti va uyqu hisoblari (Samsung Digital Wellbeing bilan farq bo'lishi mumkin), 20 kunlik bezaklar va yangi narxlar, admin bildirishnomasi, Sozlamalardan akkauntni o'chirish, veb-versiyaga kirish va AI tahlil (Vercel tiklangandan keyin).
 6. **Texnik qarz (qolgan):** `social.ts` dagi "sizi kuzatishni boshladi" bildirishnoma matni boshqa foydalanuvchi uchun bazaga o'zbekcha yoziladi (qabul qiluvchi tili noma'lum); Kotlin metadata ogohlantirishi (`@capgo/capacitor-health`); admin `UsersTab` boshqalarning ramkasini `profiles` dan ko'rsatadi (faqat admin uchun).
-7. **Taklif tizimi:** soxta akkauntlar bilan tanga yig'ish kuzatilsa — taklif qiluvchi mukofotini do'st birinchi odatini bajargandan keyin berishga o'tkazish. `?ref` faqat veb havola orqali ishlaydi; Android App Links (havola ilovani ochishi) hali yo'q — ilova foydalanuvchisi kodni qo'lda kiritadi. `?pack` havolasi ham faqat vebda ochiladi; ilovada esa "Kod orqali olish" bor. Telefonda hali ko'rilmagan: odatlar to'plami oynalari (ulashish, qabul qilish, kod orqali olish), Documents/IDROK ga saqlash, Telegram havolasi.
-8. **Personaj tizimi:** jins + BMI rasmlari (3.19) va SVG kiyim dvigateli (3.18) tayyor; Kiyimlar bo'limi yashirin (`WARDROBE_ENABLED`), rasmga mos kiyim qatlamlari chizilgach yoqiladi. Keyin: rassom chizgan PNG/WebP qatlamlar (`docs/CHARACTER_2D.md` bo'yicha), darajaga qarab ochiladigan emotsiyalar, ommaviy profilda personajni ko'rsatish.
+7. **Taklif tizimi:** soxta akkauntlar bilan tanga yig'ish kuzatilsa — taklif qiluvchi mukofotini do'st birinchi odatini bajargandan keyin berishga o'tkazish. Android App Links `/p/KOD` uchun qo'shilgan (3.17), Play imzo barmoq izi `assetlinks.json` ga qo'shilgach to'liq ishlaydi. `?pack` havolasi ham faqat vebda ochiladi; ilovada esa "Kod orqali olish" bor. Telefonda hali ko'rilmagan: odatlar to'plami oynalari (ulashish, qabul qilish, kod orqali olish), Documents/IDROK ga saqlash, Telegram havolasi.
+8. **Personaj tizimi:** 3D VRM avatar dvigateli, kuchlar va soatlik skillar (3.22). Kutilmoqda: VRoid modellar, 3D kiyimlar, janglar. Kiyimlar bo'limi yashirin (`WARDROBE_ENABLED`). Keyin: rassom chizgan PNG/WebP qatlamlar (`docs/CHARACTER_2D.md` bo'yicha), darajaga qarab ochiladigan emotsiyalar, ommaviy profilda personajni ko'rsatish.
 9. **Maktablar:** Play'da 13+ (7–11-sinflar); 13 yoshdan kichiklar uchun Families siyosati talablari; shaxsiy ma'lumotlarni O'zbekistonda saqlash talabini huquqshunos bilan aniqlashtirish.
 10. **Mahsulot:** funksiyalar ko'p; yangi narsa qo'shishdan oldin yopiq beta va 7/30 kunlik qaytish (retention) ko'rsatkichini o'lchash tavsiya etilgan.
 
