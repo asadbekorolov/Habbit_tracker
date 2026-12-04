@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { WardrobeSection } from "../features/store/WardrobeSection";
 import { WARDROBE_ENABLED } from "../config/features";
+import { SkillsSection } from "../features/store/SkillsSection";
 import { PageHeader } from "../components/PageHeader";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -33,7 +34,7 @@ interface StoreProps {
   isModal?: boolean;
 }
 
-export type CategoryTab = "all" | "buffs" | "wearables" | "frames";
+export type CategoryTab = "all" | "buffs" | "skills" | "wearables" | "frames";
 
 export interface TopUpPackage {
   id: string;
@@ -110,7 +111,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
   const [activeTab, setActiveTab] = useState<CategoryTab>(() => {
     const tab = searchParams.get("tab");
     if (tab === "wearables") return WARDROBE_ENABLED ? "wearables" : "all";
-    return tab === "buffs" || tab === "frames" ? tab : "all";
+    return tab === "buffs" || tab === "skills" || tab === "frames" ? tab : "all";
   });
   const [currentCoins, setCurrentCoins] = useState<number>(profile?.coins ?? 0);
   const [ownedIds, setOwnedIds] = useState<Set<string>>(new Set());
@@ -482,6 +483,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
         {[
           { id: "all", label: t('store_tab_all') },
           { id: "buffs", label: t('store_tab_buffs') },
+          { id: "skills", label: t('store_tab_skills') },
           ...(WARDROBE_ENABLED ? [{ id: "wearables", label: t('store_tab_wearables') }] : []),
           { id: "frames", label: t('store_tab_frames') },
         ].map((tab) => (
@@ -558,6 +560,15 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
               })}
             </div>
           </div>
+        )}
+
+        {/* Skillar: soatlik kuch bonuslari (062) */}
+        {(activeTab === "all" || activeTab === "skills") && (
+          <SkillsSection
+            profile={profile}
+            confirmBuy={triggerBuyWithConfirmation}
+            onCoinsChange={(n) => { setCurrentCoins(n); updateCoins(n); }}
+          />
         )}
 
         {/* Kiyimlar (2D personaj) */}

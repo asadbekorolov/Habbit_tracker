@@ -62,6 +62,7 @@ export const queryKeys = {
   monthNotes: (uid: string, year: number, month: number) => ['notes', uid, year, month] as const,
   referral: (uid: string) => ['referral', uid] as const,
   wearables: (uid: string) => ['wearables', uid] as const,
+  characterStats: (uid: string) => ['character-stats', uid] as const,
 };
 
 // ─── ODAT BELGILARI → KESH ──────────────────────────────────────────────
