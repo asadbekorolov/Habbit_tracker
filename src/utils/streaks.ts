@@ -61,3 +61,70 @@ export function computeStreaks(params: {
   }
   return out;
 }
+
+// ─── Kunlik seriya (umumiy olov) ──────────────────────────────────────────
+// Kamida bitta odat bajarilgan ketma-ket kunlar — nishonlardagi "eng uzun
+// ketma-ketlik" (claim_badge_reward) bilan bir xil ta'rif, ustiga:
+//  - muzlatilgan kunlar zanjirni uzmaydi va sanaladi;
+//  - dam olish kuni (hech bir ijobiy odat rejalashtirilmagan) uzmaydi;
+//  - bugun hali tugamagan: bajarilmagan bo'lsa zanjir kechadan sanaladi;
+//  - kecha hali ochiq (09:00 gacha) va belgilanmagan bo'lsa — zanjir
+//    uzilgan emas, lekin kechani belgilash kerak (`needsYesterday`).
+
+export type DayMark = 'done' | 'freeze' | 'rest' | 'missed' | 'today';
+
+export interface DayStreak {
+  /** Joriy seriya (kunlar) */
+  current: number;
+  /** Bugun kamida 1 ta odat bajarilgan */
+  doneToday: boolean;
+  /** Kecha belgilanmagan, lekin hali ochiq — belgilansa seriya saqlanadi */
+  needsYesterday: boolean;
+  /** Oxirgi 7 kun (eng eskisidan bugungacha) */
+  week: { date: string; mark: DayMark }[];
+}
+
+export function computeDayStreak(params: {
+  activeDates: Iterable<string>;
+  today: string;
+  freezeDates?: Iterable<string>;
+  isRestDay?: (date: string) => boolean;
+  /** Kecha hali belgilash uchun ochiqmi (isTashkentDateOpen) */
+  yesterdayOpen?: boolean;
+  maxDays?: number;
+}): DayStreak {
+  const { today, isRestDay = () => false, yesterdayOpen = false, maxDays = 3650 } = params;
+  const active = new Set(params.activeDates);
+  const freeze = new Set(params.freezeDates ?? []);
+  const doneToday = active.has(today);
+
+  let current = 0;
+  let skippedAt = -1; // kecha o'tkazilganda shu paytgacha sanalganlar
+  for (let i = doneToday ? 0 : 1; i < maxDays; i++) {
+    const ds = addDays(today, -i);
+    if (active.has(ds) || freeze.has(ds)) { current++; continue; }
+    if (isRestDay(ds)) continue;
+    if (i === 1 && yesterdayOpen) { skippedAt = current; continue; }
+    break;
+  }
+  // Kechadan oldingi zanjir bo'lsagina "kechani belgilang" ma'noli.
+  const needsYesterday = skippedAt >= 0 && current > skippedAt;
+  if (skippedAt >= 0 && !needsYesterday) current = skippedAt;
+
+  const week: DayStreak['week'] = [];
+  for (let i = 6; i >= 0; i--) {
+    const date = addDays(today, -i);
+    const mark: DayMark = active.has(date) ? 'done'
+      : i === 0 ? 'today'
+      : freeze.has(date) ? 'freeze'
+      : isRestDay(date) ? 'rest'
+      : 'missed';
+    week.push({ date, mark });
+  }
+  return { current, doneToday, needsYesterday, week };
+}
+
+/** Alohida nishonlanadigan seriya marralari */
+export function isStreakMilestone(n: number): boolean {
+  return n === 3 || n === 7 || n === 14 || n === 21 || n === 30 || n === 50 || (n >= 100 && n % 50 === 0) || (n > 30 && n < 100 && n % 30 === 0);
+}

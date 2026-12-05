@@ -8,7 +8,7 @@ import {
   LayoutGrid, ClipboardList, ListChecks, Users, BarChart3, User as UserIcon,
   Heart, MoreHorizontal, Trophy, ShieldAlert, X as CloseIcon,
   Wallet, Settings, Sun, Moon, Activity as ActivityIcon, Globe, TrendingUp, Bell as BellIcon, Loader2, CheckCircle2, Flame, Zap,
-  Coins, Plus, Home, CheckSquare, BookOpen, ChevronRight
+  Coins, Plus, Home, CheckSquare, BookOpen
 } from "lucide-react";
 import { HabitIcon } from "./components/HabitIcon";
 import { soundService } from "./services/soundService";
@@ -43,6 +43,9 @@ import { OpenInAppBanner } from "./features/habits/OpenInAppBanner";
 import { nativeNotificationService } from "./services/nativeNotificationService";
 import { notificationService } from "./services/notificationService";
 import { useHaptics } from "./hooks/useHaptics";
+import { useStreakCelebration } from "./hooks/useStreakCelebration";
+import { StreakPill } from "./components/streak/StreakPill";
+import { StreakOverlay } from "./components/streak/StreakOverlay";
 
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -99,6 +102,8 @@ export default function App() {
   const { profile, setProfile, refreshUserProfile, loading: userLoading, isPasswordRecovery: isResettingPassword, setPasswordRecovery: setIsResettingPassword } = useUser();
   // Admin Panel — faqat asadbekorolov0@gmail.com (bazada ham: 051_admin_email_guard.sql)
   const isAdmin = useIsSiteAdmin();
+  // Kunlik seriya: tepa paneldagi olov va kunning birinchi odatidagi nishonlash
+  const streakCtl = useStreakCelebration(profile?.id);
 
   const [allDoneToast, setAllDoneToast] = useState(false);
   const [streakToast, setStreakToast] = useState<{ name: string; emoji: string; days: number } | null>(null);
@@ -477,7 +482,8 @@ export default function App() {
                       </div>
                     )}
                   </button>
-                  <div className="text-left min-w-0">
+                  {/* Tor ekranda (<400px) olov, tanga va daraja uchun joy bo'shatiladi */}
+                  <div className="text-left min-w-0 hidden min-[400px]:block">
                     <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground whitespace-nowrap truncate">
                       {greeting}
                     </p>
@@ -488,16 +494,18 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
+                  {/* Kunlik seriya — doim ko'rinib turadi */}
+                  <StreakPill streak={streakCtl.streak} onClick={streakCtl.openInfo} />
+
                   {/* Coins Pill */}
                   <button
                     type="button"
                     onClick={() => setActiveTab("store")}
                     aria-label={langVal.t("hdr_coins_aria").replace("{n}", String(profile.coins || 0))}
-                    className="flex items-center gap-1 pl-2.5 pr-1.5 h-9 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 hover:bg-amber-500/20 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                    className="flex items-center gap-1 px-2.5 h-9 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 hover:bg-amber-500/20 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                   >
                     <Coins size={14} className="fill-amber-500/20" />
                     <span className="text-xs font-black font-mono tracking-tight">{profile.coins || 0}</span>
-                    <ChevronRight size={12} className="opacity-60 -ml-0.5" />
                   </button>
 
                   {/* Level badge pill */}
@@ -507,14 +515,13 @@ export default function App() {
                       <button
                         onClick={() => setActiveTab("achievements")}
                         aria-label={langVal.t("hdr_level_aria").replace("{n}", String(lv.level))}
-                        className="flex items-center gap-1 pl-1 pr-1.5 h-9 rounded-full bg-primary/10 border border-primary/20 transition-all hover:bg-primary/20 active:scale-95 whitespace-nowrap"
+                        className="flex items-center gap-1 pl-1 pr-2.5 h-9 rounded-full bg-primary/10 border border-primary/20 transition-all hover:bg-primary/20 active:scale-95 whitespace-nowrap"
                         style={{ color: lv.color }}
                       >
                         <div className="w-5 h-5 rounded-full flex items-center justify-center bg-white/10 overflow-hidden">
                           <HabitIcon emoji={lv.icon} size={10} noWrapper />
                         </div>
                         <span className="text-[11px] font-black font-mono tracking-tight">LVL {lv.level}</span>
-                        <ChevronRight size={12} className="opacity-60 -ml-0.5" />
                       </button>
                     );
                   })()}
@@ -608,6 +615,12 @@ export default function App() {
               </div>
             </div>
           )}
+
+          <AnimatePresence>
+            {streakCtl.mode && (
+              <StreakOverlay key="streak-overlay" mode={streakCtl.mode} streak={streakCtl.streak} onClose={streakCtl.close} />
+            )}
+          </AnimatePresence>
 
           {streakToast && (
             <div
@@ -784,7 +797,7 @@ export default function App() {
         } />
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={renderLayout(<Dashboard completedToday={completedToday} totalHabits={totalHabits} onNavigate={setActiveTab} onCompletedChange={handleCompletedChange} onUserClick={handleUserClick} onProfileUpdate={handleProfileUpdate} />)} />
+          <Route path="/dashboard" element={renderLayout(<Dashboard completedToday={completedToday} totalHabits={totalHabits} onNavigate={setActiveTab} onCompletedChange={handleCompletedChange} onUserClick={handleUserClick} onProfileUpdate={handleProfileUpdate} onOpenStreak={streakCtl.openInfo} />)} />
           <Route path="/habits" element={renderLayout(<HabitsManager />)} />
           <Route path="/journal" element={renderLayout(
             <JournalPage

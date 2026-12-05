@@ -1572,6 +1572,21 @@ export const uz = {
   badge_rewards_ready: "{n} ta nishon mukofoti kutmoqda",
   badge_rewards_claim_all: "Hammasini olish",
   badge_rewards_left: "Nishonlarni ochib, yana {c} tanga olishingiz mumkin",
+  streak_pill_aria: "Kunlik seriya: {n} kun",
+  streak_info_title: "Kunlik seriya",
+  streak_title: "{n} kunlik seriya!",
+  streak_sub_new: "Olov yondi! Ertaga qaytib keling — zanjirni uzmang.",
+  streak_sub_keep: "Olov yonmoqda! Ertaga ham kamida 1 ta odat bajaring.",
+  streak_sub_milestone: "{n} kun ketma-ket! Bu haqiqiy intizom.",
+  streak_info_done: "Bugungi kun saqlandi. Ertaga yana qaytib keling!",
+  streak_info_pending: "Bugun kamida 1 ta odat bajaring — aks holda seriya 0 ga tushadi.",
+  streak_info_zero: "Bugun 1 ta odat bajaring va yangi seriyani boshlang.",
+  streak_needs_yesterday: "Kecha belgilanmagan! Soat 09:00 gacha kechagi odatlarni belgilang, aks holda seriya yo'qoladi.",
+  streak_yesterday_title: "Seriya yo'qolish arafasida",
+  streak_risk_title: "{n} kunlik seriya xavf ostida",
+  streak_risk_sub: "Yarim tungacha {h} soat qoldi — 1 ta odat bajaring.",
+  streak_continue: "Davom etish",
+  streak_close: "Tushunarli",
 }
 
 export type Dict = typeof uz

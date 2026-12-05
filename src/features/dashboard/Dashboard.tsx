@@ -19,6 +19,8 @@ import { cleanHabitName } from "../../components/HabitIcon";
 import { HabitItem } from "../habits/components/HabitItem";
 import { QuickLogModal } from "../../components/QuickLogModal";
 import { EmptyState } from "../../components/EmptyState";
+import { StreakRiskCard } from "../../components/streak/StreakRiskCard";
+import { useDayStreak } from "../../hooks/useDayStreak";
 // Modallar faqat kerak bo'lganda yuklanadi — asosiy bundle'dan chiqarilgan.
 const HabitDetailModal = lazy(() => import("../habits/HabitDetailModal").then((m) => ({ default: m.HabitDetailModal })));
 const AddHabitModal = lazy(() => import("../../components/AddHabitModal").then((m) => ({ default: m.AddHabitModal })));
@@ -30,13 +32,16 @@ export interface DashboardProps {
   onCompletedChange?: (completed: number, total: number) => void;
   onUserClick?: (userId: string) => void;
   onProfileUpdate?: (p: Profile) => void;
+  /** Seriya oynasini ochish (App'dagi umumiy oyna) */
+  onOpenStreak?: () => void;
 }
 
-export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate }: DashboardProps) {
+export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOpenStreak }: DashboardProps) {
   const profile = useProfile();
   const { t } = useLang();
   const today = getTashkentToday();
   const day = useHabitDay(profile.id, today);
+  const dayStreak = useDayStreak(profile.id);
   // X — sabab yozish va zanjirni saqlash oynasi (054)
   const failFlow = useFailReasonFlow(profile.id, today, day);
   const { create } = useHabitMutations(profile.id);
@@ -111,6 +116,9 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate }: Da
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-md h-80 bg-emerald-500/5 blur-[120px] pointer-events-none z-0" />
 
       <main className="relative z-10 max-w-md mx-auto px-4 pt-2 space-y-4">
+        {/* Seriya xavf ostida — bugun hali odat bajarilmagan */}
+        {dayStreak.ready && <StreakRiskCard streak={dayStreak} onOpen={() => onOpenStreak?.()} />}
+
         {/* 3D avatar: holat, harakatlar va kuchlar (to'liq — Profil shohsupasida rasm) */}
         <AvatarStage
           profile={profile}
