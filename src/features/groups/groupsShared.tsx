@@ -1,6 +1,23 @@
 // Guruh tafsilotlari — umumiy turlar, konstantalar va yordamchilar.
+import { MONTHS_FULL, MONTHS_SHORT, type Lang } from "../../utils/i18n";
 
-export const DATE_LOCALE: Record<string, string> = { uz: "uz-UZ", ru: "ru-RU", en: "en-US" };
+
+// Sanalar ilovaning o'z oy nomlari bilan: brauzerning uz-UZ ma'lumoti chala —
+// toLocaleDateString("uz-UZ") "2026 M12" / "M12 4" qaytaradi.
+function langOf(lang: string): Lang {
+  return lang === "ru" || lang === "en" ? lang : "uz";
+}
+
+/** "2026-12-04" -> "4 Dek" */
+export function shortDate(lang: string, dateStr: string): string {
+  const [, m, d] = dateStr.split("-").map(Number);
+  return `${d} ${MONTHS_SHORT[langOf(lang)][m - 1] || m}`;
+}
+
+/** Sana -> "Dekabr 2026" */
+export function monthYear(lang: string, date: Date): string {
+  return `${MONTHS_FULL[langOf(lang)][date.getMonth()]} ${date.getFullYear()}`;
+}
 
 
 export interface GroupsPageProps {
@@ -8,9 +25,15 @@ export interface GroupsPageProps {
 }
 
 
-export type View = "list" | "detail";
+// Guruh ichi yorliqlari: Bugun · (sardor) Tekshirish · Reyting · A'zolar
+export type DetailTab = "today" | "review" | "rating" | "members";
 
-export type DetailTab = "habits" | "members" | "leaderboard" | "approve" | "stats" | "teams";
+export const DETAIL_TABS: readonly DetailTab[] = ["today", "review", "rating", "members"];
+
+/** "?tab=review" -> "review"; noma'lum qiymat — null */
+export function parseDetailTab(raw: string | null | undefined): DetailTab | null {
+  return (DETAIL_TABS as readonly string[]).includes(raw || "") ? (raw as DetailTab) : null;
+}
 
 
 export type LogState = {

@@ -36,7 +36,7 @@ Supabase'da ishga tushirish kerak bo'ladi.
 - Tasdiqlash tugmasi ikki marta bosilishi mumkin (ikki Telegram xabar); jamoa a'zolarini saqlash qisman qo'llanishi mumkin.
 - `handleTransferOwnership` prop'ni o'zgartiradi; guruh qo'shilgandan/odat qo'shilgandan keyin shaxsiy odatlar ro'yxati darhol yangilanmaydi.
 
-## G3-to'lqin. Foydalanuvchi tajribasi (qayta qurish)
+## G3-to'lqin. Foydalanuvchi tajribasi (qayta qurish) — bajarildi
 
 - **Android "orqaga" guruhdan chiqib ketadi**: guruh ichi alohida sahifa (route) emas → `/groups/:id?tab=`. Bu taklif havolalari (deep link) uchun ham kerak.
 - **Bosh ekran "Bugun"**: bugungi odatlar katta "Bajardim" tugmalari bilan, haftalik o'rnim, admin uchun "N ta tekshirish kerak" banneri, guruh kichik bo'lsa — taklif kartasi.

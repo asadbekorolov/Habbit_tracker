@@ -2,11 +2,9 @@
 // Eski importlar uchun hammasi src/services/db.ts orqali qayta eksport qilinadi.
 
 import { supabase } from '../supabase'
-import { publicName } from '../../utils/publicName'
 import { tashkentTodayAnchor, toDateStr } from '../../utils/date'
 import { st } from '../../utils/serviceT'
 import { PUBLIC_PROFILE_COLUMNS } from './core'
-import { isStarActive } from './shop'
 
 // ─── GROUPS ────────────────────────────────────────────────
 // Yaratish va qo'shilish faqat server RPC orqali (064-migratsiya): guruh,
@@ -116,86 +114,19 @@ export async function getMemberGoals(groupId: string) {
   return data
 }
 
-// ─── GROUP LEADERBOARD ─────────────────────────────────────
-export async function getGroupLeaderboard(groupId: string) {
-  const members = await getGroupMembers(groupId)
-  const { data: logs } = await supabase
+// ─── GROUP RATING ──────────────────────────────────────────
+// Reyting uchun faqat tasdiqlangan (yoki avtomatik tasdiqlangan) bajarilishlar.
+// Ball mijozda hisoblanadi (utils/groupScore.ts): 1 bajarilish = 1 ball.
+// Eski loglarda approval_status bo'sh — ular tasdiqlangan hisoblanadi.
+export async function getGroupScoreLogs(groupId: string): Promise<{ user_id: string; log_date: string }[]> {
+  const { data, error } = await supabase
     .from('group_habit_logs')
-    .select('*, member_goals(current_target)')
+    .select('user_id, log_date')
     .eq('group_id', groupId)
-
-  const scores: Record<string, { name: string; color: string; avatarUrl: string | null; score: number; completed: number; hasStar: boolean }> = {}
-
-  for (const m of members) {
-    scores[m.user_id] = {
-      name: publicName(m.profiles),
-      color: m.profiles.avatar_color,
-      avatarUrl: m.profiles.avatar_url,
-      score: 0,
-      completed: 0,
-      hasStar: isStarActive(m.profiles),
-    }
-  }
-
-  for (const log of (logs || [])) {
-    if (!log.completed || !scores[log.user_id]) continue
-    if (log.approval_status && log.approval_status !== 'approved' && log.approval_status !== 'auto') continue
-    scores[log.user_id].completed++
-
-    // Adaptiv ball: bajargan / maqsad × 100
-    const target = log.member_goals?.current_target || 1
-    const points = Math.min(100, Math.round((log.reps / target) * 100))
-    scores[log.user_id].score += points
-  }
-
-  return Object.entries(scores)
-    .map(([userId, s]) => ({ userId, ...s }))
-    .sort((a, b) => b.score - a.score)
-}
-
-// Joriy hafta (Dushanba-Yakshanba) uchun jonli reyting — getGroupLeaderboard
-// bilan bir xil mantiq, faqat log_date shu haftaga cheklangan. Tanga
-// berilmaydi (faqat ko'rish uchun) — mukofot faqat settleGroupWeek() orqali,
-// hafta TUGAGANDA beriladi.
-export async function getGroupWeeklyLeaderboard(groupId: string) {
-  const now = tashkentTodayAnchor()
-  const day = (now.getDay() + 6) % 7 // 0=Dushanba
-  const weekStart = new Date(now)
-  weekStart.setDate(now.getDate() - day)
-  const weekStartStr = toDateStr(weekStart)
-
-  const members = await getGroupMembers(groupId)
-  const { data: logs } = await supabase
-    .from('group_habit_logs')
-    .select('*, member_goals(current_target)')
-    .eq('group_id', groupId)
-    .gte('log_date', weekStartStr)
-
-  const scores: Record<string, { name: string; color: string; avatarUrl: string | null; score: number; completed: number; hasStar: boolean }> = {}
-
-  for (const m of members) {
-    scores[m.user_id] = {
-      name: publicName(m.profiles),
-      color: m.profiles.avatar_color,
-      avatarUrl: m.profiles.avatar_url,
-      score: 0,
-      completed: 0,
-      hasStar: isStarActive(m.profiles),
-    }
-  }
-
-  for (const log of (logs || [])) {
-    if (!log.completed || !scores[log.user_id]) continue
-    if (log.approval_status && log.approval_status !== 'approved' && log.approval_status !== 'auto') continue
-    scores[log.user_id].completed++
-    const target = log.member_goals?.current_target || 1
-    const points = Math.min(100, Math.round((log.reps / target) * 100))
-    scores[log.user_id].score += points
-  }
-
-  return Object.entries(scores)
-    .map(([userId, s]) => ({ userId, ...s }))
-    .sort((a, b) => b.score - a.score)
+    .eq('completed', true)
+    .or('approval_status.is.null,approval_status.in.(approved,auto)')
+  if (error) throw error
+  return data || []
 }
 
 export type GroupWeekWinner = { user_id: string; display_name: string; score: number; reward: number; already_settled: boolean }
@@ -275,7 +206,7 @@ export async function getMyRecentGroupRejections(groupId: string, userId: string
 export async function getPendingGroupApprovals(groupId: string) {
   const { data, error } = await supabase
     .from('group_habit_logs')
-    .select('*, profiles!user_id(display_name, full_name, avatar_color, avatar_url, username), group_habits(name, emoji)')
+    .select('*, profiles!user_id(display_name, full_name, avatar_color, avatar_url, username), group_habits(name, emoji, target_value, unit)')
     .eq('group_id', groupId)
     .eq('approval_status', 'pending')
     .eq('completed', true)

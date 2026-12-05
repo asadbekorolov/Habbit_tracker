@@ -12,6 +12,7 @@ import { useLang } from "../../store/LangContext";
 import { parseIncomingUrl, parsePackFile } from "../../utils/incomingLink";
 import { setPendingPack } from "../../utils/habitPack";
 import { setPendingReferral } from "../../utils/referral";
+import { setPendingGroupInvite } from "../../utils/groupInvite";
 
 /** Ishga tushirish URL'i ham getLaunchUrl, ham appUrlOpen orqali kelishi mumkin */
 const DUPLICATE_WINDOW_MS = 3000;
@@ -41,6 +42,11 @@ export function IncomingPackLinks() {
 
       if (link.kind === "pack") {
         accept(link.code, link.ref);
+        return;
+      }
+      if (link.kind === "group") {
+        // GroupInviteGate tizimga kirgandan keyin guruhlar sahifasini ochadi
+        setPendingGroupInvite(link.code);
         return;
       }
       try {

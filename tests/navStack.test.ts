@@ -1,7 +1,7 @@
 // Ishga tushirish: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pushVisit, popBack, decideBack, normalizePath, EXIT_WINDOW_MS } from '../src/utils/navStack.ts';
+import { pushVisit, popBack, decideBack, normalizePath, isTracked, EXIT_WINDOW_MS } from '../src/utils/navStack.ts';
 
 const walk = (...paths: string[]) => paths.reduce<string[]>((s, p) => pushVisit(s, p), []);
 
@@ -44,4 +44,11 @@ test('Bosh sahifada: birinchi bosish — ogohlantirish, 2 soniya ichida ikkinchi
   assert.equal(decideBack({ ...base, now: 10_000, lastPressAt: 0 }).type, 'confirm-exit');
   assert.equal(decideBack({ ...base, now: 10_000 + EXIT_WINDOW_MS - 1, lastPressAt: 10_000 }).type, 'exit');
   assert.equal(decideBack({ ...base, now: 10_000 + EXIT_WINDOW_MS + 1, lastPressAt: 10_000 }).type, 'confirm-exit');
+});
+
+test("taklif havolasi /g/KOD tarixga yozilmaydi (Orqaga aylanib qolmasin)", () => {
+  assert.equal(isTracked('/g/AB12CD34'), false);
+  assert.equal(isTracked('/groups'), true);
+  assert.equal(isTracked('/groups/abc'), true);
+  assert.deepEqual(pushVisit(['/groups'], '/g/AB12CD34'), ['/groups']);
 });

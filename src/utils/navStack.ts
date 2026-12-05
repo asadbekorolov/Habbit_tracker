@@ -15,7 +15,11 @@ export function normalizePath(pathname: string, search = ''): string {
 }
 
 export function isTracked(path: string): boolean {
-  return !UNTRACKED.has(path.split('?')[0] || '/');
+  const p = path.split('?')[0] || '/';
+  // /g/KOD — taklif havolasi darhol /groups ga o'tadi; tarixda qolsa
+  // "Orqaga" uni qayta ochib, sahifadan chiqib bo'lmasdi
+  if (p.startsWith('/g/')) return false;
+  return !UNTRACKED.has(p);
 }
 
 /** Yangi sahifaga o'tish: ketma-ket bir xil sahifa ikki marta yozilmaydi. */

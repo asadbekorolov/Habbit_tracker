@@ -3,9 +3,15 @@ import { Check, X, ShieldCheck, MessageSquare, AlertTriangle, Loader2 } from "lu
 import type { GroupDetailState } from "../useGroupDetail";
 import { getHabitCategory, getCategoryTheme } from "../../../../utils/categoryTheme";
 import { publicName, nameInitials } from "../../../../utils/publicName";
+import { addDays, getTashkentToday } from "../../../../utils/date";
+import { shortDate } from "../../groupsShared";
 
 export function ApproveTab({ s }: { s: GroupDetailState }) {
-  const { t, pendingApprovals, approvingIds, error, rejectLogId, setRejectLogId, setRejectReason, handleApprove } = s;
+  const { t, lang, pendingApprovals, approvingIds, error, rejectLogId, setRejectLogId, setRejectReason, handleApprove, unitLabel } = s;
+  const today = getTashkentToday();
+  const dayLabel = (d: string) =>
+    d === today ? t('today') : d === addDays(today, -1) ? t('yesterday')
+      : shortDate(lang, d);
 
   return (
     <div className="flex flex-col gap-3">
@@ -43,8 +49,17 @@ export function ApproveTab({ s }: { s: GroupDetailState }) {
                       <habitTheme.icon size={13} color={habitTheme.color} className="shrink-0" />
                       <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>{h.name}</span>
                     </div>
-                    <p className="text-[11px] mt-0.5 font-mono" style={{ color: "var(--muted-foreground)" }}>
-                      {item.log_date}
+                    <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>
+                      {dayLabel(item.log_date)}
+                      {(h.target_value > 1 || h.unit) && (
+                        <>
+                          {" · "}
+                          <span className="font-mono" style={{ color: (item.reps || 0) >= (h.target_value || 1) ? "var(--color-emerald-400)" : "#FBBF24" }}>
+                            {item.reps || 0}/{h.target_value || 1}
+                          </span>
+                          {h.unit ? ` ${unitLabel(h.unit)}` : ""}
+                        </>
+                      )}
                     </p>
                   </div>
                   <div className="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0"

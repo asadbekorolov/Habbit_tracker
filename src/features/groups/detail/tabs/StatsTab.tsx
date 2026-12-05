@@ -3,7 +3,7 @@ import { ResponsiveContainer, ComposedChart, Area, XAxis, YAxis, CartesianGrid, 
 import { Users, Crown, Loader2, CheckCircle2, Clock, BarChart3, Download, UserCheck, Zap, Medal } from "lucide-react";
 import { getHabitCategory, getCategoryTheme } from "../../../../utils/categoryTheme";
 import { tashkentTodayAnchor } from "../../../../utils/date";
-import { DATE_LOCALE } from "../../groupsShared";
+import { monthYear } from "../../groupsShared";
 import type { GroupDetailState } from "../useGroupDetail";
 
 export function StatsTab({ s }: { s: GroupDetailState }) {
@@ -13,7 +13,7 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between px-1">
         <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-          {t('groups_month_all_stats').replace('{date}', tashkentTodayAnchor().toLocaleDateString(DATE_LOCALE[lang], { month: 'long', year: 'numeric' }))}
+          {t('groups_month_all_stats').replace('{date}', monthYear(lang, tashkentTodayAnchor()))}
         </p>
         {rankedMemberStats.length > 0 && (
           <button
@@ -38,7 +38,7 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
             <div>
               <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{group.name}</p>
               <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                {tashkentTodayAnchor().toLocaleDateString(DATE_LOCALE[lang], { month: 'long', year: 'numeric' })} {t('groups_month_report_suffix')}
+                {monthYear(lang, tashkentTodayAnchor())} {t('groups_month_report_suffix')}
               </p>
             </div>
           </div>
@@ -146,8 +146,8 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
             <p className="text-sm font-semibold px-1 mb-2" style={{ color: "var(--foreground)" }}>{t('groups_stats_members_title')}</p>
             <div className="flex flex-col gap-3">
               {rankedMemberStats.map(([uid, s], i) => {
-                const total = s.approved + s.pending + s.rejected || 1;
-                const approvedPct = Math.round((s.approved / total) * 100);
+                // Ball = tasdiqlangan bajarilishlar (Reyting bilan bir xil); chiziq — yetakchiga nisbatan
+                const barPct = Math.round((s.approved / Math.max(1, rankedMemberStats[0]?.[1].approved || 0)) * 100);
                 const isMe = uid === profile.id;
                 return (
                   <div key={uid} className="p-4 rounded-xl"
@@ -176,12 +176,13 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
                           {s.approved} {t('groups_approved')} · {s.pending} {t('pending')} · {s.rejected} {t('rejected')}
                         </p>
                       </div>
-                      <div className="ml-auto text-sm font-bold font-mono" style={{ color: "var(--color-emerald-400)" }}>
-                        {approvedPct}%
+                      <div className="ml-auto text-right">
+                        <p className="text-sm font-bold font-mono" style={{ color: "var(--color-emerald-400)" }}>{s.approved}</p>
+                        <p className="text-[10px]" style={{ color: "var(--muted-foreground)" }}>{t('groups_points')}</p>
                       </div>
                     </div>
                     <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.07)" }}>
-                      <div className="h-full rounded-full" style={{ width: `${approvedPct}%`, background: "var(--color-emerald-400)" }} />
+                      <div className="h-full rounded-full" style={{ width: `${barPct}%`, background: "var(--color-emerald-400)" }} />
                     </div>
                   </div>
                 );

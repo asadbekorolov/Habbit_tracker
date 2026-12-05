@@ -1,34 +1,33 @@
-// Guruh tafsilotlari.
-import { Plus, ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Pencil, Settings, LogOut, AlertTriangle, Target, RotateCw } from "lucide-react";
+// Guruh tafsilotlari — sarlavha, 4 yorliq va umumiy oynalar.
+import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield } from "lucide-react";
 import { addGroupHabit, updateGroupHabit } from "../../../services/db";
 import type { Profile } from "../../../services/supabase";
 import { AddGroupHabitModal } from "../../../components/AddGroupHabitModal";
 import { Sheet, sheetBtn } from "../../../components/Sheet";
 import { cleanHabitName } from "../../../components/HabitIcon";
 import { getHabitCategory, getCategoryTheme } from "../../../utils/categoryTheme";
+import { openExternal } from "../../../utils/share";
 import { useGroupDetail } from "./useGroupDetail";
 import { useConfirmTap } from "../../../hooks/useConfirmTap";
-import { HabitsTab } from "./tabs/HabitsTab";
+import type { DetailTab } from "../groupsShared";
+import { TodayTab } from "./tabs/TodayTab";
 import { MembersTab } from "./tabs/MembersTab";
-import { LeaderboardTab } from "./tabs/LeaderboardTab";
-import { StatsTab } from "./tabs/StatsTab";
-import { TeamsTab } from "./tabs/TeamsTab";
+import { RatingTab } from "./tabs/RatingTab";
 import { ApproveTab } from "./tabs/ApproveTab";
 
-// Kichik "chip" tugmalar ko'rinishda 28px, lekin bosish maydoni 40px
-// (ko'rinmas ::before qatlami yuqoriga/pastga 6px kengaytiradi).
-const CHIP_HIT = "relative h-7 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']";
+function tgHref(link: string): string {
+  if (link.startsWith("@")) return `https://t.me/${link.slice(1)}`;
+  return link.startsWith("http") ? link : `https://${link}`;
+}
 
-export function GroupDetail(props: { profile: Profile; group: any; onBack: () => void;
+export function GroupDetail(props: { profile: Profile; group: any; initialTab?: DetailTab | null; onBack: () => void;
   onGroupRemoved: (groupId: string) => void;
   inputStyle: React.CSSProperties;
   onUserClick?: (userId: string) => void;
 }) {
   const s = useGroupDetail(props);
   const leaveConfirm = useConfirmTap();
-  const { group, onBack, inputStyle, t, activeTab, setActiveTab, members, habits, setHabits, pendingApprovals, loading, error, setError, loadError, copied, tgLink, showTgEdit, setShowTgEdit, tgInput, setTgInput, savingTg, proofHabitId, setProofHabitId, proofNote, setProofNote, proofCount, setProofCount, submitting, rejectLogId, setRejectLogId, rejectReason, setRejectReason, rejecting, showAddHabit, setShowAddHabit, editingHabitId, setEditingHabitId, isOwner, isAdmin, showSettings, setShowSettings, leaveError, setLeaveError, leaving, confirmDelete, setConfirmDelete, deletingGroup, submitHabit, handleRejectSubmit, resetHabitForm, handleLeaveGroup, handleDeleteGroup, copyInviteCode, handleSaveTgLink, tabs } = s;
-
-  const [codePrefix, codeSuffix = ""] = t('groups_code_label').split('{code}');
+  const { group, onBack, inputStyle, t, activeTab, setActiveTab, members, habits, setHabits, loading, error, setError, loadError, copied, tgLink, showTgEdit, setShowTgEdit, tgInput, setTgInput, savingTg, proofHabitId, setProofHabitId, proofNote, setProofNote, proofCount, setProofCount, submitting, rejectLogId, setRejectLogId, rejectReason, setRejectReason, rejecting, showAddHabit, editingHabitId, isOwner, isAdmin, showSettings, setShowSettings, leaveError, setLeaveError, leaving, confirmDelete, setConfirmDelete, deletingGroup, submitHabit, handleRejectSubmit, resetHabitForm, handleLeaveGroup, handleDeleteGroup, handleSaveTgLink, tabs, showInvite, setShowInvite, inviteCode, inviteLink, shareInvite, copyInviteCode } = s;
 
   // Isbot oynasi uchun odat (oyna yopilayotganda undefined bo'lishi mumkin)
   const proofHabit = proofHabitId ? habits.find(h => h.id === proofHabitId) : undefined;
@@ -37,93 +36,66 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
   const closeProof = () => { setProofHabitId(null); setProofNote(""); setProofCount(1); };
   const closeReject = () => { setRejectLogId(null); setRejectReason(""); setError(""); };
   const closeTgEdit = () => { setShowTgEdit(false); setError(""); };
+  const roleLabel = isOwner ? t('groups_role_owner') : isAdmin ? t('groups_role_coadmin') : null;
 
   return (
     <div className="max-w-2xl">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-5">
+      {/* Sarlavha: 360px'da ham sig'adi — kod, havola va tahrirlash oynalarda */}
+      <div className="flex items-center gap-2 mb-3">
         <button type="button" onClick={onBack} aria-label={t('back')}
-          className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl"
-          style={{ background: "rgba(255,255,255,0.06)" }}>
+          className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl bg-white/[0.06]">
           <ArrowLeft size={16} style={{ color: "var(--foreground)" }} />
         </button>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold truncate" style={{ color: "var(--foreground)" }}>{group.name}</h2>
-            {isAdmin && <Crown size={14} style={{ color: "#FBBF24" }} />}
-          </div>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-xs" style={{ color: "var(--muted-foreground)" }}><span className="font-mono">{members.length}</span> {t('groups_member')}</span>
-            {isAdmin && group.invite_code && (
-              <button type="button" onClick={copyInviteCode}
-                className={`${CHIP_HIT} flex items-center gap-1 text-xs px-2 rounded-lg bg-emerald-400/10 text-emerald-400`}>
-                {copied ? <Check size={11} /> : <Copy size={11} />}
-                {copied ? t('copied') : <span>{codePrefix}<span className="font-mono">{group.invite_code}</span>{codeSuffix}</span>}
-              </button>
+          <h2 className="text-base font-semibold truncate" style={{ color: "var(--foreground)" }}>{group.name}</h2>
+          <p className="text-xs flex items-center gap-1.5 min-w-0" style={{ color: "var(--muted-foreground)" }}>
+            <span className="shrink-0"><span className="font-mono">{members.length}</span> {t('groups_member')}</span>
+            {roleLabel && (
+              <span className="flex items-center gap-1 truncate">
+                · {isOwner ? <Crown size={11} className="text-amber-400 shrink-0" /> : <Shield size={11} className="text-sky-400 shrink-0" />} {roleLabel}
+              </span>
             )}
-          </div>
-          {/* Telegram group link */}
-          <div className="flex items-center gap-1.5 mt-1.5">
-            {tgLink ? (
-              <a href={tgLink.startsWith("http") ? tgLink : `https://t.me/${tgLink.replace("@", "")}`}
-                target="_blank" rel="noopener noreferrer"
-                className={`${CHIP_HIT} flex items-center gap-1 text-[11px] px-2 rounded-lg`}
-                style={{ background: "rgba(56,189,248,0.12)", color: "#38BDF8", border: "1px solid rgba(56,189,248,0.25)" }}>
-                <Send size={10} /> {t('groups_open_tg_group')}
-              </a>
-            ) : isAdmin ? (
-              <button type="button" onClick={() => { setTgInput(""); setShowTgEdit(true); }}
-                className={`${CHIP_HIT} flex items-center gap-1 text-[11px] px-2 rounded-lg`}
-                style={{ background: "rgba(56,189,248,0.08)", color: "#38BDF8", border: "1px solid rgba(56,189,248,0.2)" }}>
-                <Plus size={10} /> {t('groups_add_tg_link')}
-              </button>
-            ) : null}
-            {isAdmin && tgLink && (
-              <button type="button" onClick={() => { setTgInput(tgLink); setShowTgEdit(true); }}
-                aria-label={t('edit')}
-                className="w-10 h-10 -my-1.5 flex items-center justify-center rounded-xl"
-                style={{ color: "var(--muted-foreground)" }}>
-                <Pencil size={11} />
-              </button>
-            )}
-          </div>
+          </p>
         </div>
-        {isAdmin && (
-          <button type="button" onClick={() => { setEditingHabitId(null); setShowAddHabit(true); setError(""); }}
-            className="flex items-center gap-1.5 px-3 h-10 rounded-xl text-xs font-medium"
-            style={{ background: "var(--neon-green)", color: "#0B0F17" }}>
-            <Plus size={13} /> {t('groups_add_habit_btn')}
-          </button>
-        )}
+        <button type="button" onClick={() => setShowInvite(true)}
+          aria-label={t('groups_invite')}
+          className="h-10 px-3 shrink-0 flex items-center gap-1.5 rounded-xl text-xs font-semibold bg-emerald-400/15 text-emerald-400 border border-emerald-400/25">
+          <UserPlus size={15} /> <span className="hidden min-[380px]:inline">{t('groups_invite')}</span>
+        </button>
         <button type="button" onClick={() => { setShowSettings(true); setLeaveError(""); setConfirmDelete(false); }}
           aria-label={t('groups_settings_title')}
-          className="w-10 h-10 flex items-center justify-center rounded-xl shrink-0"
-          style={{ background: "rgba(255,255,255,0.06)" }}>
+          className="w-10 h-10 flex items-center justify-center rounded-xl shrink-0 bg-white/[0.06]">
           <Settings size={16} style={{ color: "var(--foreground)" }} />
         </button>
       </div>
 
-      {/* Tabs — scrollable on mobile */}
-      <div className="flex gap-1 mb-5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-        {tabs.map((t) => (
-          <button key={t.id} onClick={() => setActiveTab(t.id)}
-            className="flex-shrink-0 flex items-center gap-1.5 px-3 h-10 rounded-xl text-xs font-medium transition-all"
-            style={{
-              background: activeTab === t.id
-                ? (t.id === "approve" ? "rgb(var(--brand-light-rgb) / 0.15)" : "rgba(255,255,255,0.12)")
-                : "transparent",
-              color: activeTab === t.id
-                ? (t.id === "approve" ? "var(--color-emerald-400)" : "var(--foreground)")
-                : "var(--muted-foreground)",
-              border: activeTab === t.id
-                ? (t.id === "approve" ? "1px solid rgb(var(--brand-light-rgb) / 0.3)" : `1px solid rgba(255,255,255,0.1)`)
-                : "1px solid transparent",
-              fontWeight: t.id === "approve" && pendingApprovals.length > 0 ? 700 : undefined,
-            }}>
-            <t.icon size={13} />
-            {t.label}
-          </button>
-        ))}
+      {tgLink && (
+        <button type="button" onClick={() => openExternal(tgHref(tgLink))}
+          className="mb-3 h-10 px-3 inline-flex items-center gap-1.5 rounded-xl text-xs font-medium"
+          style={{ background: "rgba(56,189,248,0.1)", color: "#38BDF8", border: "1px solid rgba(56,189,248,0.22)" }}>
+          <Send size={13} /> {t('groups_open_tg_group')}
+        </button>
+      )}
+
+      {/* Yorliqlar — teng kenglikda, tekshirish soni belgisi bilan */}
+      <div role="tablist" className="grid gap-1 mb-4 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.06]"
+        style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+        {tabs.map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button key={tab.id} type="button" role="tab" aria-selected={active} onClick={() => setActiveTab(tab.id)}
+              className={`relative flex items-center justify-center gap-1.5 h-10 px-1 rounded-xl text-xs font-medium transition-colors min-w-0 ${
+                active ? "bg-white/[0.1] text-[var(--foreground)]" : "text-[var(--muted-foreground)]"}`}>
+              <tab.icon size={14} className="shrink-0 hidden min-[380px]:block" />
+              <span className="truncate">{tab.label}</span>
+              {tab.badge > 0 && (
+                <span className="absolute -top-1 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold font-mono flex items-center justify-center shadow">
+                  {tab.badge > 99 ? "99+" : tab.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {loadError && !loading && (
@@ -138,13 +110,39 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
         </div>
       )}
 
-      {/* Proof note modal */}
+      {/* Taklif qilish */}
+      <Sheet
+        open={showInvite}
+        onClose={() => setShowInvite(false)}
+        title={t('groups_invite_title')}
+        description={t('groups_invite_desc')}
+        icon={<UserPlus className="w-5 h-5" />}
+        footer={
+          <button type="button" onClick={shareInvite} disabled={!inviteLink} className={sheetBtn.primary}>
+            <Share2 size={16} /> {t('groups_invite_share')}
+          </button>
+        }
+      >
+        <p className="text-[10px] font-black uppercase tracking-widest mb-2 text-slate-500">{t('groups_invite_code')}</p>
+        <button type="button" onClick={copyInviteCode} disabled={!inviteCode}
+          className="w-full flex items-center justify-between gap-3 px-4 h-14 rounded-2xl bg-white/[0.05] border border-white/10 active:scale-[0.99] transition-transform">
+          <span className="text-2xl font-black font-mono tracking-[0.2em]" style={{ color: "var(--foreground)" }}>{inviteCode || "—"}</span>
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400 shrink-0">
+            {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? t('copied') : t('copy')}
+          </span>
+        </button>
+        {inviteLink && (
+          <p className="mt-3 text-xs break-all font-mono" style={{ color: "var(--muted-foreground)" }}>{inviteLink}</p>
+        )}
+      </Sheet>
+
+      {/* Belgilash (isbot) oynasi */}
       <Sheet
         open={!!proofHabitId}
         onClose={closeProof}
         size="sm"
         title={proofHabit ? cleanHabitName(proofHabit.name) : undefined}
-        description={t('groups_proof_ph')}
+        description={isAdmin ? t('groups_proof_auto_note') : t('groups_proof_pending_note')}
         icon={<ProofIcon className="w-5 h-5" />}
         footer={
           <div className="flex gap-2">
@@ -164,7 +162,7 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
               {t('groups_how_many')} {proofHabit?.unit ? `(${s.unitLabel(proofHabit.unit)})` : ""}
             </label>
             <input
-              type="number" min={1} max={9999}
+              type="number" min={1} max={9999} inputMode="numeric"
               className="font-mono"
               style={{ ...inputStyle, textAlign: "center" }}
               value={proofCount === 0 ? "" : proofCount}
@@ -178,6 +176,7 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
             />
           </div>
         )}
+        <label className="text-xs font-medium mb-1.5 block" style={{ color: "var(--muted-foreground)" }}>{t('groups_proof_ph')}</label>
         <textarea
           style={{ ...inputStyle, resize: "none", minHeight: 72, lineHeight: 1.5, fontSize: 13 }}
           placeholder={t('groups_proof_hint')}
@@ -185,13 +184,12 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
           onChange={(e) => setProofNote(e.target.value)}
           maxLength={200}
           rows={3}
-          autoFocus
         />
         <p className="text-[11px] text-right font-mono" style={{ color: "var(--muted-foreground)" }}>{proofNote.length}/200</p>
         {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
       </Sheet>
 
-      {/* Guruh sozlamalari modal */}
+      {/* Guruh sozlamalari */}
       <Sheet
         open={showSettings}
         onClose={() => setShowSettings(false)}
@@ -202,6 +200,19 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
       >
         {leaveError && (
           <p className="text-xs mb-3" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{leaveError}</p>
+        )}
+
+        {isAdmin && (
+          <button type="button" onClick={() => { setShowSettings(false); setTgInput(tgLink); setShowTgEdit(true); setError(""); }}
+            className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
+            style={{ color: "var(--foreground)" }}>
+            <Send size={16} className="text-sky-400 shrink-0" />
+            <span className="flex-1 min-w-0">
+              {t('groups_tg_link')}
+              <span className="block text-[11px] truncate" style={{ color: "var(--muted-foreground)" }}>{tgLink || t('groups_tg_not_set')}</span>
+            </span>
+            <ChevronRight size={16} style={{ color: "var(--muted-foreground)" }} />
+          </button>
         )}
 
         <button type="button" onClick={() => leaveConfirm.tap("leave", handleLeaveGroup)} disabled={leaving || deletingGroup}
@@ -227,7 +238,7 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
         )}
       </Sheet>
 
-      {/* Reject modal */}
+      {/* Rad etish */}
       <Sheet
         open={!!rejectLogId}
         onClose={closeReject}
@@ -253,12 +264,13 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
           placeholder={t('groups_reject_ph')}
           value={rejectReason}
           onChange={(e) => setRejectReason(e.target.value)}
+          maxLength={500}
           rows={3} autoFocus
         />
         {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
       </Sheet>
 
-      {/* Telegram link edit modal */}
+      {/* Telegram havolasi */}
       <Sheet
         open={showTgEdit}
         onClose={closeTgEdit}
@@ -285,6 +297,7 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
           value={tgInput}
           onChange={(e) => setTgInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSaveTgLink()}
+          autoCapitalize="off" autoComplete="off" spellCheck={false}
           autoFocus
         />
         {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
@@ -319,23 +332,10 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
         </div>
       ) : (
         <>
-          {/* ── HABITS TAB ── */}
-          {activeTab === "habits" && <HabitsTab s={s} />}
-
-          {/* ── MEMBERS TAB ── */}
+          {activeTab === "today" && <TodayTab s={s} />}
+          {activeTab === "review" && isAdmin && <ApproveTab s={s} />}
+          {activeTab === "rating" && <RatingTab s={s} />}
           {activeTab === "members" && <MembersTab s={s} />}
-
-          {/* ── LEADERBOARD TAB ── */}
-          {activeTab === "leaderboard" && <LeaderboardTab s={s} />}
-
-          {/* ── STATS TAB ── */}
-          {activeTab === "stats" && <StatsTab s={s} />}
-
-          {/* ── TEAMS TAB ── */}
-          {activeTab === "teams" && <TeamsTab s={s} />}
-
-          {/* ── APPROVE TAB (admin only) ── */}
-          {activeTab === "approve" && isAdmin && <ApproveTab s={s} />}
         </>
       )}
     </div>

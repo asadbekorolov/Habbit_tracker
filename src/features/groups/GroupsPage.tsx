@@ -1,24 +1,27 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../../components/PageHeader";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMyGroupsQuery, queryKeys } from "../../hooks/queries";
 import { motion } from "framer-motion";
 import { useLang } from "../../store/LangContext";
-import { Users, Plus, LogIn, Copy, Crown, Loader2, ChevronRight, AlertTriangle, RotateCw } from "lucide-react";
-import { toast } from "sonner";
-import { copyText } from "../../utils/share";
+import { Users, Plus, LogIn, Crown, Loader2, ChevronRight, AlertTriangle, RotateCw, ArrowLeft } from "lucide-react";
 import { createGroup, joinGroup } from "../../services/db";
 import { trackEvent } from "../../utils/analytics";
 import { useProfile } from "../../store/UserContext";
 import { Sheet, sheetBtn } from "../../components/Sheet";
-import { GroupsPageProps, View } from "./groupsShared";
+import { GroupsPageProps, parseDetailTab } from "./groupsShared";
 import { GroupDetail } from "./detail/GroupDetail";
+import { navHistory } from "../../services/navHistory";
+import { popBack } from "../../utils/navStack";
+import { normalizeGroupCode, PENDING_GROUP_INVITE_EVENT, takePendingGroupInvite } from "../../utils/groupInvite";
 
 export function GroupsPage({ onUserClick }: GroupsPageProps) {
   const profile = useProfile();
   const { t } = useLang();
-  const [view, setView] = useState<View>("list");
-  const [selectedGroup, setSelectedGroup] = useState<any>(null);
+  const navigate = useNavigate();
+  const { groupId } = useParams();
+  const [searchParams] = useSearchParams();
   const [error, setError] = useState("");
 
   // Guruhlar ro'yxati — yagona React Query keshi. `setGroups` keshni darhol
@@ -39,18 +42,45 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
   const [joinCode, setJoinCode] = useState("");
   const [joining, setJoining] = useState(false);
 
+  const openGroup = (id: string) => navigate(`/groups/${id}`);
 
+  // Guruhdan ro'yxatga qaytish: tarixda oldingi sahifa ro'yxat bo'lsa —
+  // o'sha yozuvga qaytamiz (Android "Orqaga" tarixida takror qolmasin).
+  const backToList = () => {
+    const { stack, target } = popBack(navHistory.get());
+    if (target && target.split("?")[0] === "/groups") navHistory.set(stack);
+    navigate("/groups");
+  };
+
+  // Taklif havolasi (/g/KOD): a'zo bo'lsa — guruhga, bo'lmasa — kod bilan qo'shilish oynasi
+  useEffect(() => {
+    if (loading || groupId) return;
+    const check = () => {
+      const code = takePendingGroupInvite();
+      if (!code) return;
+      const existing = groups.find((g) => (g.invite_code || "").toUpperCase() === code);
+      if (existing) { openGroup(existing.id); return; }
+      setJoinCode(code);
+      setError("");
+      setShowJoin(true);
+    };
+    check();
+    window.addEventListener(PENDING_GROUP_INVITE_EVENT, check);
+    return () => window.removeEventListener(PENDING_GROUP_INVITE_EVENT, check);
+  }, [loading, groupId, groups.length]);
 
   async function handleCreate() {
-    if (!newGroupName.trim()) return;
+    if (!newGroupName.trim() || creating) return;
     setCreating(true);
     setError("");
     try {
       const group = await createGroup(newGroupName.trim(), profile.id);
       trackEvent('group_created', {}, profile.id);
-      setGroups((prev) => [group, ...prev]);
+      setGroups((prev) => [group, ...prev.filter((g) => g.id !== group.id)]);
       setNewGroupName("");
       setShowCreate(false);
+      // Darhol guruhga — "Bugun" yorlig'ida boshlash qadamlari kutadi
+      openGroup(group.id);
     } catch (e: any) {
       setError(e.message || t('groups_err_create'));
     } finally {
@@ -59,17 +89,19 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
   }
 
   async function handleJoin() {
-    if (!joinCode.trim()) return;
+    const code = normalizeGroupCode(joinCode);
+    if (!code || joining) return;
     setJoining(true);
     setError("");
     try {
-      const group = await joinGroup(joinCode.trim().toUpperCase(), profile.id);
+      const group = await joinGroup(code, profile.id);
       trackEvent('group_joined', {}, profile.id);
-      setGroups((prev) => [group, ...prev]);
+      setGroups((prev) => [group, ...prev.filter((g) => g.id !== group.id)]);
       // Guruh odatlari shaxsiy ro'yxatga qo'shildi — darhol ko'rinsin
       queryClient.invalidateQueries({ queryKey: queryKeys.habits(profile.id) });
       setJoinCode("");
       setShowJoin(false);
+      openGroup(group.id);
     } catch (e: any) {
       setError(e.message || t('groups_err_join'));
     } finally {
@@ -88,20 +120,56 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
     width: "100%",
   };
 
-  if (view === "detail" && selectedGroup) {
+  // ── Guruh ichi: /groups/:groupId ──
+  if (groupId) {
+    const group = groups.find((g) => g.id === groupId);
+    if (group) {
+      return (
+        <GroupDetail
+          key={group.id}
+          profile={profile}
+          group={group}
+          initialTab={parseDetailTab(searchParams.get("tab"))}
+          onBack={backToList}
+          onGroupRemoved={(id) => {
+            setGroups((prev) => prev.filter((g) => g.id !== id));
+            backToList();
+          }}
+          inputStyle={inputStyle}
+          onUserClick={onUserClick}
+        />
+      );
+    }
     return (
-      <GroupDetail
-        profile={profile}
-        group={selectedGroup}
-        onBack={() => { setView("list"); setSelectedGroup(null); }}
-        onGroupRemoved={(groupId) => {
-          setGroups((prev) => prev.filter((g) => g.id !== groupId));
-          setView("list");
-          setSelectedGroup(null);
-        }}
-        inputStyle={inputStyle}
-        onUserClick={onUserClick}
-      />
+      <div className="max-w-2xl">
+        <button type="button" onClick={backToList} aria-label={t('back')}
+          className="w-10 h-10 mb-4 flex items-center justify-center rounded-xl bg-white/[0.06]">
+          <ArrowLeft size={16} style={{ color: "var(--foreground)" }} />
+        </button>
+        {loading || groupsQ.isFetching ? (
+          <div className="flex items-center justify-center h-48">
+            <Loader2 size={22} className="animate-spin" style={{ color: "var(--neon-green)" }} />
+          </div>
+        ) : (
+          <div className="card-surface p-8 flex flex-col items-center gap-3">
+            <AlertTriangle size={28} style={{ color: groupsQ.isError ? "var(--coral-red)" : "var(--muted-foreground)" }} />
+            <p className="text-sm text-center" style={{ color: "var(--foreground)" }}>
+              {groupsQ.isError ? t('groups_err_load') : t('groups_not_found')}
+            </p>
+            {groupsQ.isError ? (
+              <button type="button" onClick={() => groupsQ.refetch()}
+                className="flex items-center gap-1.5 px-4 min-h-10 rounded-xl text-sm font-medium bg-white/5" style={{ color: "var(--foreground)" }}>
+                <RotateCw size={14} /> {t('retry')}
+              </button>
+            ) : (
+              <button type="button" onClick={backToList}
+                className="flex items-center gap-1.5 px-4 min-h-10 rounded-xl text-sm font-medium bg-white/5" style={{ color: "var(--foreground)" }}>
+                {t('groups_back_to_list')}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     );
   }
 
@@ -138,6 +206,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
         open={showCreate}
         onClose={() => setShowCreate(false)}
         title={t('groups_create_title')}
+        description={t('groups_create_hint')}
         icon={<Plus className="w-5 h-5" />}
         footer={
           <button
@@ -158,6 +227,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
               className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3.5 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-white transition-all"
               placeholder={t('groups_name_ph')}
               value={newGroupName}
+              maxLength={60}
               onChange={(e) => setNewGroupName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleCreate()} autoFocus
             />
@@ -176,7 +246,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
           <button
             type="button"
             onClick={handleJoin}
-            disabled={joining || joinCode.length < 6}
+            disabled={joining || !normalizeGroupCode(joinCode)}
             className={sheetBtn.primary}
           >
             {joining ? <Loader2 size={18} className="animate-spin" /> : <LogIn size={18} />}
@@ -237,7 +307,6 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
           {groups.map((group) => {
             const isOwner = group.admin_id === profile.id;
             const adminProfile = group.admin_profile;
-            const openGroup = () => { setSelectedGroup(group); setView("detail"); };
 
             return (
               <motion.div
@@ -245,12 +314,12 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
                 key={group.id}
                 role="button"
                 tabIndex={0}
-                onClick={openGroup}
-                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openGroup(); } }}
+                onClick={() => openGroup(group.id)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openGroup(group.id); } }}
                 className="card-surface cursor-pointer p-5 hover:border-white/[0.14] transition-all group relative overflow-hidden"
               >
                 <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl pointer-events-none" />
-                <div className="flex items-start gap-4">
+                <div className="flex items-center gap-4">
                   <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 glass border-white/10 shadow-lg relative overflow-hidden"
                     style={{ background: "linear-gradient(135deg, rgb(var(--brand-rgb)/0.1) 0%, rgba(6, 182, 212, 0.2) 100%)" }}>
                     <Users className="w-7 h-7 text-emerald-400" />
@@ -258,35 +327,22 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="font-bold text-lg text-white truncate">{group.name}</p>
-                      {isOwner && <Crown size={16} className="text-amber-400" />}
+                      {isOwner && <Crown size={16} className="text-amber-400 shrink-0" />}
                     </div>
-
-                    {/* Faqat haqiqiy ma'lumot — admin (guruhlar faqat taklif kodi
-                        bilan; "ochiq guruh" tushunchasi bazada yo'q) */}
-                    {!isOwner && adminProfile && (
-                      <p className="flex items-center gap-1 mt-1 text-xs text-slate-500 min-w-0">
-                        <Crown size={12} className="text-amber-500/80 shrink-0" />
-                        <span className="truncate">{adminProfile.display_name || adminProfile.username}</span>
-                      </p>
-                    )}
+                    <p className="flex items-center gap-1 mt-1 text-xs text-slate-500 min-w-0">
+                      <Crown size={12} className="text-amber-500/80 shrink-0" />
+                      <span className="truncate">
+                        {isOwner ? t('groups_you_leader') : (adminProfile?.display_name || adminProfile?.username || "")}
+                      </span>
+                    </p>
                   </div>
                   <span
                     aria-hidden="true"
-                    className="self-center w-10 h-10 rounded-2xl bg-slate-800/60 border border-slate-700/60 shrink-0 flex items-center justify-center text-emerald-400"
+                    className="w-10 h-10 rounded-2xl bg-slate-800/60 border border-slate-700/60 shrink-0 flex items-center justify-center text-emerald-400"
                   >
                     <ChevronRight className="w-5 h-5 stroke-[2.2]" />
                   </span>
                 </div>
-
-                {isOwner && group.invite_code && (
-                  <div className="mt-4 pt-4 border-t border-white/5 flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('groups_code')}</span>
-                    <button type="button" onClick={async (e) => { e.stopPropagation(); if (await copyText(group.invite_code)) toast.success(t('copied')); }} className="flex items-center gap-1.5 text-xs font-black h-10 px-3 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 active:scale-95 transition-all">
-                      <Copy size={12} />
-                      <span className="font-mono">{group.invite_code}</span>
-                    </button>
-                  </div>
-                )}
               </motion.div>
             );
           })}

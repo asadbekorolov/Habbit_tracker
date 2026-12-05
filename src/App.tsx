@@ -41,6 +41,7 @@ import { AppToaster } from "./components/AppToaster";
 import { useMobileLifecycle } from "./hooks/useMobileLifecycle";
 import { useReferralAutoApply } from "./hooks/useReferralAutoApply";
 import { HabitPackImportGate } from "./features/habits/HabitPackImportGate";
+import { GroupInviteGate, GroupInviteRoute } from "./features/groups/GroupInviteGate";
 import { IncomingPackLinks } from "./features/habits/IncomingPackLinks";
 import { OpenInAppBanner } from "./features/habits/OpenInAppBanner";
 import { nativeNotificationService } from "./services/nativeNotificationService";
@@ -256,7 +257,8 @@ export default function App() {
 
   const currentPath = location.pathname.substring(1);
 
-  const activeTab = currentPath || "dashboard";
+  // "groups/<id>" -> "groups" (pastki menyu va analitika uchun bo'lim nomi)
+  const activeTab = currentPath.split("/")[0] || "dashboard";
   const setActiveTab = (tabId: string) => {
     if (tabId !== activeTab) {
       soundService.play('tab_click');
@@ -759,6 +761,7 @@ export default function App() {
       <IncomingPackLinks />
       <OpenInAppBanner />
       {profile && <HabitPackImportGate />}
+      {profile && <GroupInviteGate />}
       <Routes>
         <Route path="/login" element={
           profile ? <Navigate to="/dashboard" replace /> : (
@@ -767,6 +770,7 @@ export default function App() {
             </Suspense>
           )
         } />
+        <Route path="/g/:code" element={<GroupInviteRoute />} />
         <Route path="/auth/callback" element={
           <Suspense fallback={<ScreenSkeleton />}>
             <AuthCallback />
@@ -787,6 +791,8 @@ export default function App() {
           {/* Lenta (boshqalarning kunlik odatlari) maxfiylik uchun olib tashlandi */}
           <Route path="/feed" element={<Navigate to="/dashboard" replace />} />
           <Route path="/groups" element={renderLayout(<GroupsPage onUserClick={handleUserClick} />)} />
+          {/* Guruh ichi — alohida sahifa: Android "Orqaga" ro'yxatga qaytaradi */}
+          <Route path="/groups/:groupId" element={renderLayout(<GroupsPage onUserClick={handleUserClick} />)} />
           <Route path="/achievements" element={renderLayout(<Achievements />)} />
           <Route path="/analytics" element={renderLayout(
             <div className="max-w-2xl">

@@ -44,12 +44,13 @@
                 <data android:scheme="com.idrok.app" />
             </intent-filter>
 
-            <!-- Odatlar to'plami: idrok://pack/KOD (veb-banner "IDROK ilovasida ochish") -->
+            <!-- Odatlar to'plami va guruh taklifi: idrok://pack/KOD, idrok://group/KOD (veb-banner "IDROK ilovasida ochish") -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="idrok" android:host="pack" />
+                <data android:scheme="idrok" android:host="group" />
             </intent-filter>
 
             <!-- Android App Links: https://<sayt>/p/KOD ilova o'rnatilgan bo'lsa ilovada
@@ -61,6 +62,8 @@
                 <data android:scheme="https" />
                 <data android:host="habit-tracker-asadbek.vercel.app" />
                 <data android:pathPrefix="/p/" />
+                <!-- Guruh taklifi: https://<sayt>/g/KOD -->
+                <data android:pathPrefix="/g/" />
             </intent-filter>
 
             <!-- .idrok fayl (Telegram va b.): fayl nomi yo'lda bo'lsa. Android pathPattern

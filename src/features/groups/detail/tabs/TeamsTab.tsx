@@ -16,10 +16,7 @@ export function TeamsTab({ s }: { s: GroupDetailState }) {
       {error && !showCreateTeam && !managingTeam && (
         <p className="text-xs px-1" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>
       )}
-      <div className="flex items-center justify-between px-1">
-        <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-          {t('groups_create_teams_desc')}
-        </p>
+      <div className="flex items-center justify-end px-1">
         {isAdmin && (
           <button
             type="button"

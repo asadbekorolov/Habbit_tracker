@@ -1,33 +1,38 @@
 // Guruh tafsilotlari — holat va mantiq (UI'dan ajratilgan).
 import { useState, useEffect, useRef } from "react";
 import { useLang } from "../../../store/LangContext";
-import { Users, Trophy, CheckCircle2, Clock, BarChart3, ShieldCheck, AlertCircle, UsersRound, Target, Zap, Sparkles, Flame, Rocket, Gem, Star, Crown, Shield, Heart, Mountain } from "lucide-react";
+import { Trophy, CheckCircle2, ShieldCheck, Users, Target, Zap, Sparkles, Flame, Rocket, Gem, Star, Crown, Shield, Heart, Mountain } from "lucide-react";
 import { tashkentTodayAnchor, toDateStr, getTashkentToday, diffDays } from "../../../utils/date";
-import { getGroupMembers, getGroupHabits, deleteGroupHabit, getGroupLeaderboard, logGroupHabit, getTodayGroupLogs, getMyRecentGroupRejections, getPendingGroupApprovals, approveGroupLog, rejectGroupLog, getGroupMembersMonthlyStats, updateGroupTelegramLink, getGroupSubteams, createSubteam, addSubteamMember, removeSubteamMember, deleteSubteam, leaveGroup, kickMember, deleteGroup, setGroupMemberRole, transferGroupOwnership } from "../../../services/db";
+import { getGroupMembers, getGroupHabits, deleteGroupHabit, getGroupScoreLogs, settleGroupWeek, logGroupHabit, getTodayGroupLogs, getMyRecentGroupRejections, getPendingGroupApprovals, approveGroupLog, rejectGroupLog, getGroupMembersMonthlyStats, updateGroupTelegramLink, getGroupSubteams, createSubteam, addSubteamMember, removeSubteamMember, deleteSubteam, leaveGroup, kickMember, deleteGroup, setGroupMemberRole, transferGroupOwnership, isStarActive, type GroupWeekWinner } from "../../../services/db";
 import { supabase } from "../../../services/supabase";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../hooks/queries";
 import { toast } from "sonner";
-import { copyText, shareImage } from "../../../utils/share";
+import { copyText, shareImage, shareLink } from "../../../utils/share";
 import { getPosterFontCSS } from "../../../utils/posterFonts";
 import type { Profile } from "../../../services/supabase";
 import { postApi } from "../../../services/apiClient";
-import { DetailTab, LogState, DATE_LOCALE } from "../groupsShared";
-import { publicName, nameInitials } from "../../../utils/publicName";
+import { DetailTab, LogState, monthYear } from "../groupsShared";
+import { publicName } from "../../../utils/publicName";
 import { unitLabel as formatUnit } from "../../../utils/habitUnit";
+import { groupInviteLink } from "../../../utils/groupInvite";
+import { periodStart, rankMembers, type RatingPeriod, type ScoreLog } from "../../../utils/groupScore";
 
-export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputStyle, onUserClick
-}: { profile: Profile; group: any; onBack: () => void;
+export type MemberConfirm = "kick" | "transfer" | null;
+
+export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemoved, inputStyle, onUserClick
+}: { profile: Profile; group: any; initialTab?: DetailTab | null; onBack: () => void;
   onGroupRemoved: (groupId: string) => void;
   inputStyle: React.CSSProperties;
   onUserClick?: (userId: string) => void;
 }) {
   const { t, lang } = useLang();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<DetailTab>("habits");
+  const [activeTab, setActiveTab] = useState<DetailTab>(initialTab || "today");
   const [members, setMembers] = useState<any[]>([]);
   const [habits, setHabits] = useState<any[]>([]);
-  const [leaderboard, setLeaderboard] = useState<any[]>([]);
+  const [scoreLogs, setScoreLogs] = useState<ScoreLog[]>([]);
+  const [weekWinner, setWeekWinner] = useState<GroupWeekWinner | null>(null);
   const [todayLogs, setTodayLogs] = useState<Record<string, LogState>>({});
   const [recentRejections, setRecentRejections] = useState<any[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
@@ -40,6 +45,21 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const statsRef = useRef<HTMLDivElement>(null);
+
+  // Reyting davri: hafta / oy / umumiy (bitta ball ta'rifi)
+  const [ratingPeriod, setRatingPeriod] = useState<RatingPeriod>("week");
+
+  // Taklif qilish oynasi
+  const [showInvite, setShowInvite] = useState(false);
+
+  // Sardor: odatlarni tahrirlash rejimi (tahrirlash/o'chirish tugmalari faqat shunda)
+  const [editMode, setEditMode] = useState(false);
+
+  // A'zo amallari oynasi
+  const [memberSheetId, setMemberSheetId] = useState<string | null>(null);
+  const [memberConfirm, setMemberConfirm] = useState<MemberConfirm>(null);
+  const [teamFilter, setTeamFilter] = useState<string | null>(null);
+  const [showTeams, setShowTeams] = useState(false);
 
   // Subteam state
   const [showCreateTeam, setShowCreateTeam] = useState(false);
@@ -84,15 +104,12 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deletingGroup, setDeletingGroup] = useState(false);
   const [memberActionId, setMemberActionId] = useState<string | null>(null);
-  const [transferTargetId, setTransferTargetId] = useState<string | null>(null);
 
   useEffect(() => { loadAll(); }, [group.id]);
 
   // Real-time sync: a'zo odat bajarganda/tasdiqlanganda yoki
   // qo'shilganda/chiqib ketganda barcha ochiq oynalarda darhol
-  // yangilanishi uchun — faqat ta'sirlangan qismlarni qayta yuklaymiz,
-  // to'liq loadAll() emas (yengilroq va boshqa mahalliy state'ni
-  // buzmaydi, masalan ochiq modallar).
+  // yangilanishi uchun — faqat ta'sirlangan qismlarni qayta yuklaymiz.
   useEffect(() => {
     const channel = supabase
       .channel('group:' + group.id)
@@ -100,7 +117,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
         'postgres_changes',
         { event: '*', schema: 'public', table: 'group_habit_logs', filter: `group_id=eq.${group.id}` },
         async () => {
-          getGroupLeaderboard(group.id).then((lb) => setLeaderboard(lb || [])).catch(() => {});
+          refreshScores();
           // A'zo o'z logi tasdiqlangani/rad etilganini darhol ko'radi
           getTodayGroupLogs(group.id, profile.id).then((logs) => setTodayLogs(toLogMap(logs || []))).catch(() => {});
           getMyRecentGroupRejections(group.id, profile.id).then((r) => setRecentRejections(r || [])).catch(() => {});
@@ -134,6 +151,11 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
     return logMap;
   }
 
+  function refreshScores() {
+    getGroupScoreLogs(group.id).then((l) => setScoreLogs(l || [])).catch(() => {});
+    getGroupMembersMonthlyStats(group.id).then((s) => setMonthlyStats(s || [])).catch(() => {});
+  }
+
   async function loadAll() {
     setLoading(true);
     setLoadError("");
@@ -141,10 +163,10 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
     // qolganlari (a'zolar, odatlar...) bo'sh holatga tushib qolmasin.
     // Texnik tafsilot faqat konsolda; foydalanuvchiga — tushunarli matn va
     // "Qayta urinish" tugmasi.
-    const [memR, habR, lbR, logsR, rejR, statsR, teamsR] = await Promise.allSettled([
+    const [memR, habR, scoreR, logsR, rejR, statsR, teamsR] = await Promise.allSettled([
       getGroupMembers(group.id),
       getGroupHabits(group.id),
-      getGroupLeaderboard(group.id),
+      getGroupScoreLogs(group.id),
       getTodayGroupLogs(group.id, profile.id),
       getMyRecentGroupRejections(group.id, profile.id),
       getGroupMembersMonthlyStats(group.id),
@@ -162,7 +184,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
     const mem = unwrap(memR, "members", [] as any[]);
     setMembers(mem);
     setHabits(unwrap(habR, "habits", []));
-    setLeaderboard(unwrap(lbR, "leaderboard", []));
+    setScoreLogs(unwrap(scoreR, "scores", [] as ScoreLog[]));
     setMonthlyStats(unwrap(statsR, "stats", []));
     setSubteams(unwrap(teamsR, "teams", []));
     setTodayLogs(toLogMap(unwrap(logsR, "logs", [] as any[])));
@@ -184,6 +206,10 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
 
     if (failed) setLoadError(t('groups_err_load_data'));
     setLoading(false);
+
+    // O'tgan hafta g'olibi — har bir a'zoga ko'rinadi (sovrin bir marta
+    // beriladi, kim birinchi ochsa ham). Sahifani kutdirmaymiz.
+    settleGroupWeek(group.id).then(setWeekWinner).catch(() => {});
   }
 
   // Server xato kodlari — tushunarli matnga
@@ -206,28 +232,32 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
     queryClient.invalidateQueries({ queryKey: queryKeys.habits(profile.id) });
   }
 
+  function openProof(habit: any) {
+    setProofHabitId(habit.id);
+    setProofCount(habit.target_value || 1);
+    setError("");
+  }
+
   async function submitHabit() {
-    if (!proofHabitId) return;
+    if (!proofHabitId || submitting) return;
     setSubmitting(true);
     try {
       const reps = Math.max(1, proofCount || 1);
       const log = await logGroupHabit(proofHabitId, group.id, profile.id, true, reps, proofNote);
+      const auto = log.approval_status === "auto";
       setTodayLogs((prev) => ({
         ...prev,
         // Sardor/co-admin logi serverda darhol tasdiqlanadi ('auto')
-        [proofHabitId]: { id: log.id, completed: true, status: log.approval_status === "auto" ? "auto" : "pending", proofNote, rejectReason: "" },
+        [proofHabitId]: { id: log.id, completed: true, status: auto ? "auto" : "pending", proofNote, rejectReason: "" },
       }));
-      if (log.approval_status === "auto") {
+      if (auto) {
         postApi('/api/notify-group', { log_id: log.id }).catch(() => {});
-        getGroupLeaderboard(group.id).then((lb) => setLeaderboard(lb || [])).catch(() => {});
+        refreshScores();
       }
+      toast.success(auto ? t('groups_marked_auto') : t('groups_marked_pending'));
       setProofHabitId(null);
       setProofNote("");
       setProofCount(1);
-      if (isAdmin) {
-        const updated = await getPendingGroupApprovals(group.id);
-        setPendingApprovals(updated || []);
-      }
     } catch (e: any) {
       setError(e.message || t('groups_err_generic'));
     } finally {
@@ -245,7 +275,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
       setPendingApprovals((prev) => prev.filter((p) => p.id !== logId));
       // Xabar matni serverda log bo'yicha tuziladi (bitta log — bitta xabar)
       postApi('/api/notify-group', { log_id: logId }).catch(() => {});
-      getGroupLeaderboard(group.id).then((lb) => setLeaderboard(lb || [])).catch(() => {});
+      refreshScores();
     } catch (e: any) {
       toast.error(errText(e));
     } finally {
@@ -316,12 +346,23 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
     }
   }
 
+  function openMemberSheet(userId: string) {
+    setMemberSheetId(userId);
+    setMemberConfirm(null);
+  }
+
+  function closeMemberSheet() {
+    setMemberSheetId(null);
+    setMemberConfirm(null);
+  }
+
   async function handleKickMember(userId: string) {
     setMemberActionId(userId);
     setError("");
     try {
       await kickMember(group.id, userId);
       setMembers((prev) => prev.filter((m: any) => m.user_id !== userId));
+      closeMemberSheet();
     } catch (e: any) {
       toast.error(errText(e));
     } finally {
@@ -335,6 +376,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
     try {
       await setGroupMemberRole(group.id, userId, nextRole);
       setMembers((prev) => prev.map((m: any) => m.user_id === userId ? { ...m, role: nextRole } : m));
+      toast.success(nextRole === "admin" ? t('groups_promoted') : t('groups_demoted'));
     } catch (e: any) {
       toast.error(errText(e));
     } finally {
@@ -349,7 +391,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
       await transferGroupOwnership(group.id, userId);
       setOwnerId(userId);
       setMembers((prev) => prev.map((m: any) => m.user_id === userId ? { ...m, role: "admin" } : m));
-      setTransferTargetId(null);
+      closeMemberSheet();
       // Serverdagi rollarni qayta o'qiymiz va ro'yxatdagi toj belgisini yangilaymiz
       getGroupMembers(group.id).then((mem) => setMembers(mem || [])).catch(() => {});
       queryClient.invalidateQueries({ queryKey: queryKeys.myGroups(profile.id) });
@@ -425,6 +467,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
     try {
       await deleteSubteam(teamId);
       setSubteams((prev) => prev.filter((t) => t.id !== teamId));
+      if (teamFilter === teamId) setTeamFilter(null);
     } catch (e: any) {
       toast.error(errText(e));
     } finally {
@@ -432,13 +475,24 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
     }
   }
 
+  // ── Taklif qilish ──
+  const inviteCode: string = group.invite_code || "";
+  const inviteLink = inviteCode ? groupInviteLink(inviteCode) : "";
+
   async function copyInviteCode() {
-    if (!(await copyText(group.invite_code || ""))) {
+    if (!(await copyText(inviteCode))) {
       toast.error(t('groups_copy_failed'));
       return;
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  }
+
+  async function shareInvite() {
+    const text = t('groups_invite_share_text').replace('{name}', group.name).replace('{code}', inviteCode);
+    const r = await shareLink({ title: group.name, text, url: inviteLink, dialogTitle: t('groups_invite') });
+    if (r === "copied") toast.success(t('copied'));
+    else if (r === "failed") toast.error(t('groups_copy_failed'));
   }
 
   // Statistika rasmi: html-to-image (oklch ranglarini brauzer o'zi chizadi;
@@ -460,7 +514,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
         }),
         new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 15000)),
       ]);
-      const monthLabel = tashkentTodayAnchor().toLocaleDateString(DATE_LOCALE[lang] || "uz-UZ", { month: "long", year: "numeric" });
+      const monthLabel = monthYear(lang, tashkentTodayAnchor());
       const safeName = `${group.name}-${monthLabel}`.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 60);
       const r = await shareImage(png, {
         fileName: `${safeName || "group-stats"}.png`,
@@ -493,14 +547,15 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
     }
   }
 
+  // 4 yorliq: Bugun · (sardor) Tekshirish · Reyting · A'zolar
   const tabs = [
-    { id: "habits" as DetailTab, label: t('groups_tab_habits'), icon: CheckCircle2 },
-    { id: "members" as DetailTab, label: t('groups_tab_members'), icon: Users },
-    { id: "leaderboard" as DetailTab, label: t('groups_tab_rating'), icon: Trophy },
-    { id: "teams" as DetailTab, label: t('groups_tab_teams'), icon: UsersRound },
-    { id: "stats" as DetailTab, label: t('groups_tab_analytics'), icon: BarChart3 },
-    ...(isAdmin ? [{ id: "approve" as DetailTab, label: `${t('groups_tab_approve')}${pendingApprovals.length > 0 ? ` (${pendingApprovals.length})` : ""}`, icon: ShieldCheck }] : []),
+    { id: "today" as DetailTab, label: t('groups_tab_today'), icon: CheckCircle2, badge: 0 },
+    ...(isAdmin ? [{ id: "review" as DetailTab, label: t('groups_tab_review'), icon: ShieldCheck, badge: pendingApprovals.length }] : []),
+    { id: "rating" as DetailTab, label: t('groups_tab_rating'), icon: Trophy, badge: 0 },
+    { id: "members" as DetailTab, label: t('groups_tab_members'), icon: Users, badge: 0 },
   ];
+  // Oddiy a'zo "review" bilan ochsa (havola) — Bugun'ga
+  const currentTab: DetailTab = activeTab === "review" && !isAdmin && !loading ? "today" : activeTab;
 
   // Jamoa belgisi: ikonka nomi. Eski jamoalarda bazada emoji saqlangan —
   // ular ham shu xarita orqali ikonkaga aylanadi (kalitlar unicode escape).
@@ -512,7 +567,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
     '\u{1F48E}': Gem,
     '\u{1F31F}': Star,
     '\u{1F3AF}': Target,
-    '\u26A1': Zap,
+    '⚡': Zap,
   };
   const TEAM_ICON_NAMES = ['Zap', 'Flame', 'Trophy', 'Rocket', 'Gem', 'Star', 'Target', 'Crown', 'Shield', 'Heart', 'Sparkles', 'Mountain'];
 
@@ -520,43 +575,41 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
   // ko'rsatishda tanlangan tilga o'giramiz; foydalanuvchi kiritgani o'zgarmaydi.
   const unitLabel = (unit?: string | null): string => formatUnit(t, unit);
 
-  function statusIcon(state?: LogState) {
-    if (!state || !state.completed) return null;
-    if (state.status === "approved" || state.status === "auto") return <CheckCircle2 size={22} style={{ color: "var(--color-emerald-400)" }} />;
-    if (state.status === "pending") return <Clock size={22} style={{ color: "#FBBF24" }} />;
-    if (state.status === "rejected") return <AlertCircle size={22} style={{ color: "#F87171" }} />;
-    return null;
-  }
-
-  function statusBg(state?: LogState): string {
-    if (!state || !state.completed) return "";
-    if (state.status === "approved" || state.status === "auto") return "rgb(var(--brand-light-rgb) / 0.06)";
-    if (state.status === "pending") return "rgba(251,191,36,0.06)";
-    if (state.status === "rejected") return "rgba(248,113,113,0.06)";
-    return "";
-  }
-
-  function statusBorder(state?: LogState): string {
-    if (!state || !state.completed) return "";
-    if (state.status === "approved" || state.status === "auto") return "1px solid rgb(var(--brand-light-rgb) / 0.3)";
-    if (state.status === "pending") return "1px solid rgba(251,191,36,0.3)";
-    if (state.status === "rejected") return "1px solid rgba(248,113,113,0.3)";
-    return "";
-  }
+  // ── Reyting (1 tasdiqlangan bajarilish = 1 ball) ──
+  const todayStr = getTashkentToday();
+  const memberById = new Map<string, any>(members.map((m: any) => [m.user_id, m]));
+  const memberIdList = members.map((m: any) => m.user_id);
+  const rankingFor = (period: RatingPeriod) =>
+    rankMembers(memberIdList, scoreLogs, periodStart(period, todayStr)).map((r) => {
+      const p = memberById.get(r.userId)?.profiles;
+      return {
+        ...r,
+        name: publicName(p),
+        color: p?.avatar_color || "var(--color-emerald-400)",
+        avatarUrl: p?.avatar_url || null,
+        hasStar: p ? isStarActive(p) : false,
+      };
+    });
+  const ranking = rankingFor(ratingPeriod);
+  const myWeek = rankingFor("week").find((r) => r.userId === profile.id) || null;
+  const weekWinnerName = weekWinner
+    ? publicName(memberById.get(weekWinner.user_id)?.profiles, weekWinner.display_name || t('groups_member_fallback'))
+    : "";
 
   // Statistika faqat hozirgi a'zolar bo'yicha (chiqarilganlar "5/4" qilmasin)
-  const memberIds = new Set(members.map((m: any) => m.user_id));
+  const memberIds = new Set(memberIdList);
   const statsRows = members.length > 0 ? monthlyStats.filter((r) => memberIds.has(r.user_id)) : monthlyStats;
 
-  // Monthly stats by member
+  // Oylik hisobot: a'zolar kesimida (ball = tasdiqlangan bajarilishlar)
   const memberStatsMap: Record<string, { name: string; color: string; avatarUrl: string | null; approved: number; pending: number; rejected: number; total: number }> = {};
   for (const row of statsRows) {
     if (!row.user_id) continue;
     if (!memberStatsMap[row.user_id]) {
+      const mp = memberById.get(row.user_id)?.profiles || row.profiles;
       memberStatsMap[row.user_id] = {
-        name: publicName(row.profiles),
-        color: row.profiles?.avatar_color || "var(--color-emerald-400)",
-        avatarUrl: row.profiles?.avatar_url || null,
+        name: publicName(mp),
+        color: mp?.avatar_color || "var(--color-emerald-400)",
+        avatarUrl: mp?.avatar_url || null,
         approved: 0, pending: 0, rejected: 0, total: 0,
       };
     }
@@ -617,7 +670,6 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
   // Guruh foizi: har (odat, a'zo) juftligi uchun faqat ikkalasi ham mavjud
   // bo'lgan kunlar hisoblanadi — oy o'rtasida qo'shilgan odat yoki a'zo
   // foizni nohaq tushirmasin. Surat — faqat hozirgi (arxivlanmagan) odatlar.
-  const todayStr = getTashkentToday();
   const monthStartStr = toDateStr(new Date(nowForStats.getFullYear(), nowForStats.getMonth(), 1));
   const startOf = (ts?: string | null) => {
     const d = ts ? getTashkentToday(new Date(ts)) : monthStartStr;
@@ -638,146 +690,56 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
     ? Math.min(100, Math.round((approvedForAvg / maxPossibleCompletions) * 100))
     : 0;
 
+  // Bugungi holat
+  const todayDoneCount = Object.values(todayLogs).filter((l) => l.completed && (l.status === "approved" || l.status === "auto")).length;
+  const todayPendingCount = Object.values(todayLogs).filter((l) => l.completed && l.status === "pending").length;
+
+  // Yangi guruh: sardor uchun boshlash qadamlari
+  const setupSteps = {
+    habit: habits.length > 0,
+    invite: members.length > 1,
+    mark: Object.values(todayLogs).some((l) => l.completed) || scoreLogs.length > 0,
+  };
+  const showSetup = isAdmin && !loading && !(setupSteps.habit && setupSteps.invite && setupSteps.mark);
+
+  // A'zolar ro'yxati — jamoa filtri
+  const teamMemberIds = teamFilter
+    ? new Set<string>((subteams.find((x: any) => x.id === teamFilter)?.group_subteam_members || []).map((m: any) => m.user_id))
+    : null;
+  const visibleMembers = teamMemberIds ? members.filter((m: any) => teamMemberIds.has(m.user_id)) : members;
+  const memberSheet = memberSheetId ? memberById.get(memberSheetId) || null : null;
+
   return {
-    profile,
-    group,
-    onBack,
-    onGroupRemoved,
-    inputStyle,
-    onUserClick,
-    t,
-    lang,
-    activeTab,
-    setActiveTab,
-    members,
-    setMembers,
-    habits,
-    setHabits,
-    leaderboard,
-    setLeaderboard,
-    todayLogs,
-    setTodayLogs,
-    pendingApprovals,
-    setPendingApprovals,
-    approvingIds,
-    recentRejections,
-    ownerId,
-    refreshPersonalHabits,
-    monthlyStats,
-    setMonthlyStats,
-    subteams,
-    setSubteams,
-    loading,
-    setLoading,
-    error,
-    setError,
-    loadError,
-    setLoadError,
-    copied,
-    setCopied,
-    downloading,
-    setDownloading,
-    statsRef,
-    showCreateTeam,
-    setShowCreateTeam,
-    newTeamName,
-    setNewTeamName,
-    newTeamEmoji,
-    setNewTeamEmoji,
-    creatingTeam,
-    setCreatingTeam,
-    managingTeam,
-    setManagingTeam,
-    managingSelected,
-    setManagingSelected,
-    savingTeamMembers,
-    setSavingTeamMembers,
-    deletingTeam,
-    setDeletingTeam,
-    tgLink,
-    setTgLink,
-    showTgEdit,
-    setShowTgEdit,
-    tgInput,
-    setTgInput,
-    savingTg,
-    setSavingTg,
-    proofHabitId,
-    setProofHabitId,
-    proofNote,
-    setProofNote,
-    proofCount,
-    setProofCount,
-    submitting,
-    setSubmitting,
-    rejectLogId,
-    setRejectLogId,
-    rejectReason,
-    setRejectReason,
-    rejecting,
-    setRejecting,
-    showAddHabit,
-    setShowAddHabit,
-    editingHabitId,
-    setEditingHabitId,
-    isOwner,
-    myMembership,
-    isAdmin,
-    showSettings,
-    setShowSettings,
-    leaveError,
-    setLeaveError,
-    leaving,
-    setLeaving,
-    confirmDelete,
-    setConfirmDelete,
-    deletingGroup,
-    setDeletingGroup,
+    profile, group, onBack, onGroupRemoved, inputStyle, onUserClick, t, lang,
+    activeTab: currentTab, setActiveTab,
+    members, setMembers, habits, setHabits,
+    scoreLogs, weekWinner, weekWinnerName, ranking, myWeek, ratingPeriod, setRatingPeriod,
+    todayLogs, setTodayLogs, recentRejections, todayDoneCount, todayPendingCount,
+    pendingApprovals, setPendingApprovals, approvingIds,
+    monthlyStats, subteams, setSubteams,
+    loading, error, setError, loadError,
+    copied, downloading, statsRef,
+    showInvite, setShowInvite, inviteCode, inviteLink, shareInvite, copyInviteCode,
+    editMode, setEditMode,
+    memberSheetId, memberSheet, openMemberSheet, closeMemberSheet, memberConfirm, setMemberConfirm,
+    teamFilter, setTeamFilter, visibleMembers, showTeams, setShowTeams,
+    showCreateTeam, setShowCreateTeam, newTeamName, setNewTeamName, newTeamEmoji, setNewTeamEmoji, creatingTeam,
+    managingTeam, setManagingTeam, managingSelected, setManagingSelected, savingTeamMembers, deletingTeam,
+    tgLink, showTgEdit, setShowTgEdit, tgInput, setTgInput, savingTg,
+    proofHabitId, setProofHabitId, proofNote, setProofNote, proofCount, setProofCount, submitting, openProof,
+    rejectLogId, setRejectLogId, rejectReason, setRejectReason, rejecting,
+    showAddHabit, setShowAddHabit, editingHabitId, setEditingHabitId,
+    ownerId, isOwner, myMembership, isAdmin,
+    showSettings, setShowSettings, leaveError, setLeaveError, leaving, confirmDelete, setConfirmDelete, deletingGroup,
     memberActionId,
-    setMemberActionId,
-    transferTargetId,
-    setTransferTargetId,
-    loadAll,
-    submitHabit,
-    handleApprove,
-    handleRejectSubmit,
-    resetHabitForm,
-    openEditHabit,
-    handleDeleteHabit,
-    handleLeaveGroup,
-    handleDeleteGroup,
-    handleKickMember,
-    handleToggleCoAdmin,
-    handleTransferOwnership,
-    handleCreateTeam,
-    openManageTeam,
-    handleSaveTeamMembers,
-    handleDeleteTeam,
-    copyInviteCode,
-    handleDownloadStats,
-    handleSaveTgLink,
-    tabs,
-    EMOJI_MAP,
-    TEAM_ICON_NAMES,
-    unitLabel,
-    statusIcon,
-    statusBg,
-    statusBorder,
-    memberStatsMap,
-    rankedMemberStats,
-    uzMonthsShort,
-    nowForStats,
-    daysElapsed,
-    dailyTrendMap,
-    dailyTrend,
-    habitStatsMap,
-    habitBreakdown,
-    maxHabitApproved,
-    totalApprovedMonth,
-    activeMembersCount,
-    pendingCount,
-    maxPossibleCompletions,
-    groupAvgPct,
+    showSetup, setupSteps,
+    loadAll, submitHabit, handleApprove, handleRejectSubmit, resetHabitForm, openEditHabit, handleDeleteHabit,
+    handleLeaveGroup, handleDeleteGroup, handleKickMember, handleToggleCoAdmin, handleTransferOwnership,
+    handleCreateTeam, openManageTeam, handleSaveTeamMembers, handleDeleteTeam,
+    handleDownloadStats, handleSaveTgLink, refreshPersonalHabits,
+    tabs, EMOJI_MAP, TEAM_ICON_NAMES, unitLabel,
+    memberStatsMap, rankedMemberStats, dailyTrend, habitBreakdown, maxHabitApproved,
+    totalApprovedMonth, activeMembersCount, pendingCount, groupAvgPct,
   };
 }
 

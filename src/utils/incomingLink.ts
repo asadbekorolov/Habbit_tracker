@@ -4,11 +4,13 @@
 //  - https://<sayt>/?pack=KOD     — eski havolalar
 //  - idrok://pack/KOD?ref=X       — maxsus sxema (veb-banner "Ilovada ochish" ishlatadi)
 //  - content://…/Toplam.idrok     — Telegram va boshqalardan kelgan fayl (ichida JSON)
+//  - https://<sayt>/g/KOD, idrok://group/KOD — guruh taklifi
 //
 // Fayl ichidagi odatlar ishlatilmaydi: faqat KOD olinadi va to'plam serverdan
 // (get_habit_pack) o'qiladi — fayl qo'lda o'zgartirilsa ham xavf yo'q.
 import { normalizePackCode, parsePackFromPath } from "./habitPack.ts";
 import { normalizeReferralCode } from "./referral.ts";
+import { normalizeGroupCode, parseGroupFromPath } from "./groupInvite.ts";
 
 export const APP_PACKAGE = "com.idrok.app";
 export const APP_SCHEME = "idrok";
@@ -20,6 +22,7 @@ const MAX_PACK_FILE_CHARS = 16_000;
 
 export type IncomingLink =
   | { kind: "pack"; code: string; ref: string | null }
+  | { kind: "group"; code: string }
   | { kind: "file"; uri: string };
 
 function refOf(params: URLSearchParams): string | null {
@@ -42,14 +45,22 @@ export function parseIncomingUrl(raw: string | null | undefined): IncomingLink |
 
   if (u.protocol === `${APP_SCHEME}:`) {
     // idrok://pack/KOD — URL'da "pack" host, KOD esa yo'l bo'ladi
-    if (u.hostname.toLowerCase() !== "pack") return null;
+    const host = u.hostname.toLowerCase();
     const segment = u.pathname.replace(/^\/+|\/+$/g, "");
+    if (host === "group") {
+      let gcode: string | null = null;
+      try { gcode = normalizeGroupCode(decodeURIComponent(segment)); } catch { gcode = null; }
+      return gcode ? { kind: "group", code: gcode } : null;
+    }
+    if (host !== "pack") return null;
     let code: string | null = null;
     try { code = normalizePackCode(decodeURIComponent(segment)); } catch { code = null; }
     return code ? { kind: "pack", code, ref: refOf(u.searchParams) } : null;
   }
 
   if (u.protocol === "https:") {
+    const group = parseGroupFromPath(u.pathname);
+    if (group) return { kind: "group", code: group };
     const fromPath = parsePackFromPath(u.pathname);
     const code = fromPath ?? (u.pathname === "/" || u.pathname === "" ? normalizePackCode(u.searchParams.get("pack")) : null);
     return code ? { kind: "pack", code, ref: refOf(u.searchParams) } : null;
