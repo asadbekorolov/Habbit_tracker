@@ -3,12 +3,14 @@
 //  - Holat: vaqt va navbatdagi odatga qarab (dam olish, kerilish, otjimaniye...)
 //  - Odat belgilansa — g'alaba; avatarni bossangiz — tasodifiy harakat
 //  - Pastda: 4 ta kuch va jami kuch (062), bosilsa — Do'kon → Skillar
+//    (CHARACTER_STATS_ENABLED o'chiq bo'lsa — ko'rsatilmaydi va so'ralmaydi)
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Activity, Dumbbell, Moon, Sunrise, Trophy, Zap, type LucideIcon } from "lucide-react";
 import type { Profile } from "../../services/supabase";
 import { useLang } from "../../store/LangContext";
 import { useCharacterAvatar } from "../../hooks/useCharacterAvatar";
 import { useCharacterStats } from "../../hooks/useCharacterStats";
+import { CHARACTER_STATS_ENABLED } from "../../config/features";
 import { CharacterSprite } from "../../components/character/CharacterSprite";
 import { STAT_KINDS, STAT_LABEL_KEY } from "../../utils/characterStats";
 import type { TKey } from "../../utils/i18n";
@@ -40,7 +42,7 @@ interface AvatarStageProps {
 export function AvatarStage({ profile, nextHabitName, celebrateKey = 0, footer, onOpenStats }: AvatarStageProps) {
   const { t } = useLang();
   const look = useCharacterAvatar({ profile, activeHabitName: nextHabitName });
-  const { stats } = useCharacterStats(profile.id);
+  const { stats } = useCharacterStats(CHARACTER_STATS_ENABLED ? profile.id : null);
   const state = stateForContext(look.contextState);
 
   const [use3d, setUse3d] = useState(true);
@@ -110,12 +112,15 @@ export function AvatarStage({ profile, nextHabitName, celebrateKey = 0, footer, 
           <Icon className="w-3.5 h-3.5 shrink-0" />
           {t(meta.label)}
         </span>
-        <span className="px-2.5 py-1 rounded-full bg-slate-950/70 border border-amber-500/30 text-[11px] font-mono font-bold text-amber-300">
-          {t("avatar_power")} {stats.power || "—"}
-        </span>
+        {CHARACTER_STATS_ENABLED && (
+          <span className="px-2.5 py-1 rounded-full bg-slate-950/70 border border-amber-500/30 text-[11px] font-mono font-bold text-amber-300">
+            {t("avatar_power")} {stats.power || "—"}
+          </span>
+        )}
       </div>
 
       {/* Kuchlar */}
+      {CHARACTER_STATS_ENABLED && (
       <button
         type="button"
         onClick={onOpenStats}
@@ -132,6 +137,7 @@ export function AvatarStage({ profile, nextHabitName, celebrateKey = 0, footer, 
           </span>
         ))}
       </button>
+      )}
 
       {footer && <div className="relative px-3 pb-3 -mt-1">{footer}</div>}
     </section>

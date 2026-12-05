@@ -8,3 +8,10 @@
  * kiyim qatlamlari rasmga moslab chizilguncha yashirin.
  */
 export const WARDROBE_ENABLED = false;
+
+/**
+ * Personaj kuchlari (Kuch, Tezlik, Chidam, Iroda, "Quvvat") va Do'kon →
+ * "Skillar" (062: get_character_stats, purchase_skill). Janglar tayyor
+ * bo'lguncha UI'dan yashirin; server hisobi va jadvallar saqlanadi.
+ */
+export const CHARACTER_STATS_ENABLED = false;

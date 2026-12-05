@@ -25,6 +25,31 @@ export interface SleepSampleLike {
 
 const ASLEEP = new Set(['asleep', 'deep', 'light', 'rem']);
 
+/** @capgo/capacitor-health namunasi: sessiya, bosqichlari alohida massivda. */
+export interface RawSleepSample {
+  startDate: string;
+  endDate: string;
+  sleepState?: string;
+  stages?: { startDate: string; endDate: string; stage: string }[];
+}
+
+/**
+ * Sessiyani bosqichlarga yoyadi: Samsung Health va boshqalar bosqich yozadi
+ * (chuqur/yengil/REM/uyg'oq) — butun sessiya sanalsa uyg'oq vaqt ham uyquga
+ * qo'shilib ketadi. Bosqichi yo'q sessiya o'zicha qoladi.
+ */
+export function flattenSleepSamples(samples: readonly RawSleepSample[]): SleepSampleLike[] {
+  const out: SleepSampleLike[] = [];
+  for (const s of samples) {
+    if (Array.isArray(s.stages) && s.stages.length > 0) {
+      for (const st of s.stages) out.push({ startDate: st.startDate, endDate: st.endDate, sleepState: st.stage });
+    } else {
+      out.push({ startDate: s.startDate, endDate: s.endDate, sleepState: s.sleepState });
+    }
+  }
+  return out;
+}
+
 /**
  * Uxlangan daqiqalar: oynadagi "uxlash" bosqichlari kesishmalari birlashtiriladi
  * (sessiya + bosqichlar ikki marta sanalmasin). Bosqichi yo'q namuna — uyqu sessiyasi;

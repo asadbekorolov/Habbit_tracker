@@ -2,7 +2,7 @@ import { Health } from '@capgo/capacitor-health';
 import { Capacitor } from '@capacitor/core';
 import { upsertHealthLog, getHabits, toggleHabitLog, getTodayLogs, computeHabitProgress } from './db';
 import { toDateStr, getTashkentToday } from '../utils/date';
-import { lastNightWindow, mergeSleepMinutes } from '../utils/autoMetrics';
+import { lastNightWindow, mergeSleepMinutes, flattenSleepSamples, type RawSleepSample } from '../utils/autoMetrics';
 
 export interface HealthSyncData {
   steps: number;
@@ -60,17 +60,44 @@ class HealthSyncService {
     }
   }
 
-  /** O'tgan tun uxlangan daqiqalar (kecha 18:00 — bugun 14:00, Toshkent); bosqichlar ikki marta sanalmaydi. */
-  async readLastNightSleepMinutes(): Promise<number> {
-    if (!Capacitor.isNativePlatform()) return 0;
+  /**
+   * Uyqu ruxsatini so'raydi (qadamlar ixtiyoriy). Natija — uyqu ruxsati
+   * berildimi. Health Connect yo'q bo'lsa xato emas, false.
+   */
+  async requestSleepAccess(): Promise<boolean> {
+    if (!Capacitor.isNativePlatform()) return false;
     try {
-      const window = lastNightWindow(getTashkentToday(), Date.now());
-      const { samples } = await Health.readSamples({
-        dataType: 'sleep',
-        startDate: new Date(window.startMs).toISOString(),
-        endDate: new Date(window.endMs).toISOString(),
-      });
-      return mergeSleepMinutes(samples || [], window);
+      const { readAuthorized } = await Health.requestAuthorization({ read: ['sleep', 'steps'], write: [] });
+      return readAuthorized.includes('sleep');
+    } catch (e) {
+      console.warn('Sleep permission request failed:', e);
+      return false;
+    }
+  }
+
+  /**
+   * O'tgan tun (kecha 18:00 — bugun 14:00, Toshkent): uxlangan daqiqalar va
+   * nechta sessiya topilgani. Sessiya 0 — Health Connect'ga hech kim uyqu
+   * yozmagan (masalan, Samsung Health sinxronlashi yoqilmagan).
+   * O'qish xatosi — throw.
+   */
+  async readLastNightSleep(): Promise<{ minutes: number; sessions: number }> {
+    if (!Capacitor.isNativePlatform()) return { minutes: 0, sessions: 0 };
+    const window = lastNightWindow(getTashkentToday(), Date.now());
+    const { samples } = await Health.readSamples({
+      dataType: 'sleep',
+      startDate: new Date(window.startMs).toISOString(),
+      endDate: new Date(window.endMs).toISOString(),
+      limit: 50,
+    });
+    const list = (samples || []) as unknown as RawSleepSample[];
+    return { minutes: mergeSleepMinutes(flattenSleepSamples(list), window), sessions: list.length };
+  }
+
+  /** O'tgan tun uxlangan daqiqalar; bosqichlar ikki marta sanalmaydi, uyg'oq vaqt chiqariladi. */
+  async readLastNightSleepMinutes(): Promise<number> {
+    try {
+      return (await this.readLastNightSleep()).minutes;
     } catch (e) {
       console.warn('Sleep read failed:', e);
       return 0;

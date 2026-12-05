@@ -22,20 +22,47 @@ interface IdrokScreenTimePlugin {
   getDailyAppUsage(options: { startMs: number; endMs?: number; limit?: number }): Promise<{ granted: boolean; apps: NativeAppUsage[] }>;
   isGranted(): Promise<{ granted: boolean }>;
   requestPermission(): Promise<{ granted: boolean }>;
+  openHealthConnectInstall(): Promise<void>;
 }
 
 const ScreenTime = registerPlugin<IdrokScreenTimePlugin>('IdrokScreenTime');
+
+/**
+ * Uyqu manbasi holati (Health Connect):
+ *  - unavailable — Health Connect o'rnatilmagan yoki yangilanishi kerak;
+ *  - denied      — IDROK'ga uyquni o'qish ruxsati berilmagan;
+ *  - nodata      — ruxsat bor, lekin o'tgan tun uchun hech kim uyqu yozmagan
+ *                  (Samsung Health → Health Connect sinxronlashi o'chiq);
+ *  - ok          — o'qildi.
+ */
+export type SleepStatus = 'unavailable' | 'denied' | 'nodata' | 'ok';
 
 export interface AutoMetrics {
   /** Android ilovasi (vebda — yo'q) */
   supported: boolean;
   screenGranted: boolean;
   screenMinutes: number | null;
+  sleepStatus: SleepStatus;
   sleepGranted: boolean;
   sleepMinutes: number | null;
 }
 
-const EMPTY: AutoMetrics = { supported: false, screenGranted: false, screenMinutes: null, sleepGranted: false, sleepMinutes: null };
+const EMPTY: AutoMetrics = {
+  supported: false, screenGranted: false, screenMinutes: null, sleepStatus: 'unavailable', sleepGranted: false, sleepMinutes: null,
+};
+
+/** Uyqu: Health Connect bormi → ruxsat → o'tgan tun ma'lumoti. */
+async function readSleep(): Promise<{ status: SleepStatus; minutes: number | null }> {
+  if (!(await healthSyncService.isAvailable())) return { status: 'unavailable', minutes: null };
+  if (!(await healthSyncService.checkSleepPermission())) return { status: 'denied', minutes: null };
+  try {
+    const r = await healthSyncService.readLastNightSleep();
+    return r.sessions > 0 ? { status: 'ok', minutes: r.minutes } : { status: 'nodata', minutes: null };
+  } catch (e) {
+    console.warn('Sleep read failed:', e);
+    return { status: 'nodata', minutes: null };
+  }
+}
 
 const isAndroid = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
@@ -43,17 +70,17 @@ const isAndroid = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() 
 export async function readAutoMetrics(): Promise<AutoMetrics> {
   if (!isAndroid()) return EMPTY;
   const today = getTashkentToday();
-  const [screen, sleepGranted] = await Promise.all([
+  const [screen, sleep] = await Promise.all([
     ScreenTime.getTodayScreenTime({ startMs: tashkentDayStartMs(today) }).catch(() => ({ granted: false, minutes: 0 })),
-    healthSyncService.checkSleepPermission(),
+    readSleep(),
   ]);
-  const sleepMinutes = sleepGranted ? await healthSyncService.readLastNightSleepMinutes() : null;
   return {
     supported: true,
     screenGranted: screen.granted,
     screenMinutes: screen.granted ? screen.minutes : null,
-    sleepGranted,
-    sleepMinutes,
+    sleepStatus: sleep.status,
+    sleepGranted: sleep.status === 'ok' || sleep.status === 'nodata',
+    sleepMinutes: sleep.minutes,
   };
 }
 
@@ -94,10 +121,22 @@ export async function requestScreenTimePermission(): Promise<void> {
   await ScreenTime.requestPermission().catch(() => {});
 }
 
-/** Health Connect uyqu ruxsati so'rovi. */
+/** Health Connect uyqu ruxsati so'rovi (tizim oynasi). Natija — uyqu ruxsati berildimi. */
 export async function requestSleepPermission(): Promise<boolean> {
   if (!isAndroid()) return false;
-  return healthSyncService.requestPermissions();
+  return healthSyncService.requestSleepAccess();
+}
+
+/** Health Connect sozlamalari (ruxsatlar, qaysi ilova ma'lumot yozadi). */
+export async function openHealthConnectSettings(): Promise<void> {
+  if (!isAndroid()) return;
+  await healthSyncService.openSettings().catch(() => {});
+}
+
+/** Play Store: Health Connect'ni o'rnatish / yangilash. */
+export async function openHealthConnectInstall(): Promise<void> {
+  if (!isAndroid()) return;
+  await ScreenTime.openHealthConnectInstall().catch(() => {});
 }
 
 /** Ekran vaqti ruxsati berilganmi (vebda / iOS da — false). */

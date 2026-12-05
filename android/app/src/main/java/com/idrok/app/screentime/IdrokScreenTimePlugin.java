@@ -32,6 +32,7 @@ import java.util.Map;
  *  - getTodayScreenTime({ startMs? })  -> { granted, minutes }
  *  - getScreenTime({ startMs, endMs }) -> { granted, minutes }
  *  - requestPermission()               -> "Foydalanish ma'lumotlariga ruxsat" sozlamasini ochadi
+ *  - openHealthConnectInstall()        -> Play Store: Health Connect (uyqu uchun kerak)
  *  - getDailyAppUsage({ startMs, endMs?, limit? })
  *        -> { granted, apps: [{ packageName, appName, totalMinutes, isGame, hourlyBreakdown[] }] }
  *        hourlyBreakdown[i] — startMs dan boshlab i-soatdagi daqiqalar (startMs = Toshkent 00:00
@@ -108,6 +109,35 @@ public class IdrokScreenTimePlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("granted", hasUsageAccess());
         call.resolve(ret);
+    }
+
+    /**
+     * Health Connect o'rnatilmagan yoki yangilanishi kerak bo'lsa (Android 13 va
+     * undan eski, ba'zi Samsung'lar) — Play Store'dagi sahifasini ochadi.
+     */
+    @PluginMethod
+    public void openHealthConnectInstall(PluginCall call) {
+        Context context = getContext();
+        String pkg = "com.google.android.apps.healthdata";
+        Intent market = new Intent(Intent.ACTION_VIEW,
+            Uri.parse("market://details?id=" + pkg + "&url=healthconnect%3A%2F%2Fonboarding"));
+        market.setPackage("com.android.vending");
+        market.putExtra("overlay", true);
+        market.putExtra("callerId", context.getPackageName());
+        market.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            context.startActivity(market);
+        } catch (Exception e) {
+            try {
+                Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg));
+                web.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(web);
+            } catch (Exception e2) {
+                call.reject("store_unavailable");
+                return;
+            }
+        }
+        call.resolve();
     }
 
     @PluginMethod
