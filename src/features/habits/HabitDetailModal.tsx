@@ -229,10 +229,10 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
         </div>
       </div>
       <div className="flex items-center gap-1 shrink-0">
-        <button type="button" onClick={() => setEditing(true)} aria-label={t("hd_edit")} className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">
+        <button type="button" onClick={() => setEditing(true)} aria-label={t("hd_edit")} className="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">
           <Edit3 className="w-4 h-4" />
         </button>
-        <button type="button" onClick={() => setConfirmDelete(true)} aria-label={t("hd_delete")} className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-slate-800 cursor-pointer">
+        <button type="button" onClick={() => setConfirmDelete(true)} aria-label={t("hd_delete")} className="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-400 hover:bg-slate-800 cursor-pointer">
           <Trash2 className="w-4 h-4" />
         </button>
       </div>
@@ -246,10 +246,10 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
           <div className="p-3 rounded-2xl border border-rose-500/30 bg-rose-950/30 space-y-2.5">
             <p className="text-xs text-rose-200">{t("hd_delete_confirm")}</p>
             <div className="flex gap-2">
-              <button type="button" onClick={handleDelete} className="flex-1 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold cursor-pointer">
+              <button type="button" onClick={handleDelete} className="flex-1 min-h-10 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold cursor-pointer">
                 {t("hd_delete_yes")}
               </button>
-              <button type="button" onClick={() => setConfirmDelete(false)} className="flex-1 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold cursor-pointer">
+              <button type="button" onClick={() => setConfirmDelete(false)} className="flex-1 min-h-10 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold cursor-pointer">
                 {t("hd_cancel")}
               </button>
             </div>
@@ -268,18 +268,18 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-slate-200">{t("hd_calendar")}</h3>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={() => shiftMonth(-1)} disabled={!canGoBack} aria-label="prev" className="p-1 rounded-lg bg-slate-800/70 text-slate-300 disabled:opacity-30 cursor-pointer">
+              <button type="button" onClick={() => shiftMonth(-1)} disabled={!canGoBack} aria-label={t("anl_prev_month")} className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/70 text-slate-300 disabled:opacity-30 cursor-pointer">
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="font-mono text-[11px] text-slate-200 w-24 text-center">{MONTHS_FULL[lang][ym.m - 1]} {ym.y}</span>
-              <button type="button" onClick={() => shiftMonth(1)} disabled={isCurrentMonth} aria-label="next" className="p-1 rounded-lg bg-slate-800/70 text-slate-300 disabled:opacity-30 cursor-pointer">
+              <span className="text-[11px] text-slate-200 w-24 text-center">{MONTHS_FULL[lang][ym.m - 1]} {ym.y}</span>
+              <button type="button" onClick={() => shiftMonth(1)} disabled={isCurrentMonth} aria-label={t("anl_next_month")} className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/70 text-slate-300 disabled:opacity-30 cursor-pointer">
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
           <div className="grid grid-cols-7 gap-1">
             {MON_FIRST.map((d) => (
-              <span key={d} className="text-center text-[10px] font-mono text-slate-500">{DAYS_SHORT[lang][d]}</span>
+              <span key={d} className="text-center text-[10px] text-slate-500">{DAYS_SHORT[lang][d]}</span>
             ))}
             {cells.map((c, i) =>
               c ? (
@@ -447,9 +447,11 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
               aria-checked={!!reminder}
               aria-label={t("hd_reminder")}
               onClick={() => saveReminder(reminder ? null : "09:00")}
-              className={`w-12 h-6 rounded-full relative transition-colors cursor-pointer shrink-0 ${reminder ? "bg-emerald-500" : "bg-slate-700"}`}
+              className="h-10 w-12 flex items-center cursor-pointer shrink-0"
             >
-              <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${reminder ? "left-7" : "left-1"}`} />
+              <span className={`w-12 h-6 rounded-full relative transition-colors ${reminder ? "bg-emerald-500" : "bg-slate-700"}`}>
+                <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${reminder ? "left-7" : "left-1"}`} />
+              </span>
             </button>
           </div>
           {reminder && (
@@ -490,7 +492,7 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
               return (
                 <span
                   key={d}
-                  className={`py-1.5 rounded-lg text-center text-[11px] font-mono font-bold border ${on ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-300" : "bg-slate-900/40 border-dashed border-slate-800 text-slate-600"}`}
+                  className={`py-1.5 rounded-lg text-center text-[11px] font-bold border ${on ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-300" : "bg-slate-900/40 border-dashed border-slate-800 text-slate-600"}`}
                 >
                   {DAYS_SHORT[lang][d]}
                 </span>

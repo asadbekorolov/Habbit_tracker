@@ -3,10 +3,10 @@ import { TrendingUp } from "lucide-react";
 import type { AnalyticsData } from "../useAnalyticsData";
 
 export function WeeklyChart({ s }: { s: AnalyticsData }) {
-  const { totalHabits, t, weeklyData, card } = s;
+  const { totalHabits, t, weeklyData } = s;
 
   return (
-    <div style={card}>
+    <div className="card-surface p-5">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-cyan-400/10">
@@ -24,12 +24,11 @@ export function WeeklyChart({ s }: { s: AnalyticsData }) {
         <span
           className="text-xs px-2.5 py-1 rounded-full font-medium"
           style={{
-            background: "rgba(74,222,128,0.12)",
+            background: "rgb(var(--brand-light-rgb) / 0.12)",
             color: "var(--neon-green)",
-            fontFamily: "'Geist Mono', monospace",
           }}
         >
-          {weeklyData.find((d) => d.isToday)?.pct ?? 0}% {t('analytics_today_label')}
+          <span className="font-mono">{weeklyData.find((d) => d.isToday)?.pct ?? 0}%</span> {t('analytics_today_label')}
         </span>
       </div>
 
@@ -43,10 +42,9 @@ export function WeeklyChart({ s }: { s: AnalyticsData }) {
             {weeklyData.map((d, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
                 <span
-                  className="text-[10px]"
+                  className="text-[10px] font-mono"
                   style={{
-                    color: d.isToday ? "#4ADE80" : "var(--muted-foreground)",
-                    fontFamily: "'Geist Mono', monospace",
+                    color: d.isToday ? "var(--color-emerald-400)" : "var(--muted-foreground)",
                     minHeight: 14,
                   }}
                 >
@@ -58,19 +56,18 @@ export function WeeklyChart({ s }: { s: AnalyticsData }) {
                     style={{
                       height: d.pct > 0 ? `${Math.max(d.pct, 6)}%` : "3px",
                       background: d.isToday
-                        ? "#4ADE80"
+                        ? "var(--color-emerald-400)"
                         : d.pct > 0
-                        ? "rgba(74,222,128,0.35)"
+                        ? "rgb(var(--brand-light-rgb) / 0.35)"
                         : "rgba(255,255,255,0.05)",
-                      boxShadow: d.isToday ? "0 0 10px rgba(74,222,128,0.4)" : "none",
+                      boxShadow: d.isToday ? "0 0 10px rgb(var(--brand-light-rgb) / 0.4)" : "none",
                     }}
                   />
                 </div>
                 <span
                   className="text-[11px] font-medium"
                   style={{
-                    color: d.isToday ? "#4ADE80" : "var(--muted-foreground)",
-                    fontFamily: "'Geist Mono', monospace",
+                    color: d.isToday ? "var(--color-emerald-400)" : "var(--muted-foreground)",
                   }}
                 >
                   {d.day}
@@ -80,8 +77,8 @@ export function WeeklyChart({ s }: { s: AnalyticsData }) {
           </div>
           {/* Target line label */}
           <div className="flex items-center justify-end mt-3 gap-1.5">
-            <div className="w-4 h-px border-t border-dashed" style={{ borderColor: "rgba(74,222,128,0.4)" }} />
-            <span className="text-[10px]" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
+            <div className="w-4 h-px border-t border-dashed" style={{ borderColor: "rgb(var(--brand-light-rgb) / 0.4)" }} />
+            <span className="text-[10px]" style={{ color: "var(--muted-foreground)" }}>
               {t('anl_target_line').replace('{n}', String(totalHabits))}
             </span>
           </div>

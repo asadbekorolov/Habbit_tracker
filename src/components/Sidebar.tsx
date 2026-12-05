@@ -55,9 +55,8 @@ export function Sidebar({ activeTab, onTabChange, profile, onProfileClick }: Sid
 
   return (
     <aside
-      className="hidden md:flex flex-col w-[220px] shrink-0 h-screen sticky top-0"
+      className="hidden md:flex flex-col w-[220px] shrink-0 h-screen sticky top-0 bg-app"
       style={{
-        background: "#0B0E14",
         borderRight: "1px solid var(--sidebar-border)",
       }}
     >
@@ -70,7 +69,7 @@ export function Sidebar({ activeTab, onTabChange, profile, onProfileClick }: Sid
           className="w-8 h-8 rounded-lg flex items-center justify-center"
           style={{ background: "var(--neon-green)" }}
         >
-          <Zap size={16} className="text-black" fill="black" />
+          <Zap size={16} className="text-slate-950" fill="currentColor" />
         </div>
         <div>
           <p
@@ -78,12 +77,7 @@ export function Sidebar({ activeTab, onTabChange, profile, onProfileClick }: Sid
           >
             IDROK
           </p>
-          <p
-            className="text-[10px] mt-0.5 text-slate-500 dark:text-muted-foreground"
-            style={{
-              fontFamily: "'Geist Mono', monospace",
-            }}
-          >
+          <p className="text-[10px] mt-0.5 font-mono text-slate-500 dark:text-muted-foreground">
             v2.1.0
           </p>
         </div>
@@ -149,10 +143,9 @@ export function Sidebar({ activeTab, onTabChange, profile, onProfileClick }: Sid
             />
           ) : (
             <div
-              className="w-9 h-9 rounded-2xl flex items-center justify-center text-sm font-bold shrink-0"
+              className="w-9 h-9 rounded-2xl flex items-center justify-center text-sm font-bold shrink-0 text-slate-950"
               style={{
-                background: profile.avatar_color || "linear-gradient(135deg, #4ADE80 0%, #22C55E 100%)",
-                color: "#0E1117",
+                background: profile.avatar_color || "linear-gradient(135deg, var(--color-emerald-400) 0%, var(--color-emerald-500) 100%)",
               }}
             >
               {initials}
@@ -163,12 +156,12 @@ export function Sidebar({ activeTab, onTabChange, profile, onProfileClick }: Sid
               {profile.display_name}
             </p>
             <div className="flex items-center gap-2 mt-0.5">
-              <p className="text-xs truncate text-slate-500 dark:text-muted-foreground" style={{ fontFamily: "'Geist Mono', monospace" }}>
+              <p className="text-xs truncate text-slate-500 dark:text-muted-foreground">
                 @{profile.username}
               </p>
-              <div className="flex items-center gap-1 text-xs" style={{ color: "#FBBF24" }}>
+              <div className="flex items-center gap-1 text-xs text-amber-400">
                 <StarIcon size={11} fill="currentColor" className="shrink-0" />
-                <span className="font-bold" style={{ fontFamily: "'Geist Mono', monospace" }}>
+                <span className="font-bold font-mono">
                   {profile.score ?? 0}
                 </span>
               </div>

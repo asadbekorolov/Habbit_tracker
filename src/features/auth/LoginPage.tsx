@@ -319,7 +319,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
         <div
           role="radiogroup"
           aria-label={t("settings_lang")}
-          className="absolute right-4 top-[calc(env(safe-area-inset-top)+12px)] z-20 flex items-center gap-0.5 p-1 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-xl"
+          className="absolute right-4 top-[calc(env(safe-area-inset-top)+12px)] z-20 flex items-center gap-0.5 p-0.5 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-xl"
         >
           <Languages size={14} className="text-slate-400 mx-1.5" aria-hidden="true" />
           {LANG_OPTIONS.map((o) => (
@@ -329,7 +329,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
               role="radio"
               aria-checked={lang === o.id}
               onClick={() => onLangChange(o.id)}
-              className={`h-8 px-2.5 rounded-xl text-xs font-semibold transition-colors ${
+              className={`h-10 min-w-10 px-2.5 rounded-xl text-xs font-semibold transition-colors ${
                 lang === o.id ? "bg-emerald-500/20 text-emerald-300" : "text-slate-400 hover:text-slate-200"
               }`}
             >
@@ -388,7 +388,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
             <button
               type="button"
               onClick={() => switchTab("login")}
-              className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-all relative z-10 ${
+              className={`flex-1 min-h-10 py-2.5 text-xs font-bold rounded-xl transition-all relative z-10 ${
                 tab === "login"
                   ? "text-white shadow-sm"
                   : "text-slate-400 hover:text-slate-200"
@@ -406,7 +406,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
             <button
               type="button"
               onClick={() => switchTab("register")}
-              className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-all relative z-10 ${
+              className={`flex-1 min-h-10 py-2.5 text-xs font-bold rounded-xl transition-all relative z-10 ${
                 tab === "register"
                   ? "text-white shadow-sm"
                   : "text-slate-400 hover:text-slate-200"
@@ -506,7 +506,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                   <button
                     type="button"
                     onClick={() => switchTab("forgot")}
-                    className="text-xs text-emerald-400 font-semibold hover:underline transition-all"
+                    className="min-h-10 inline-flex items-center text-xs text-emerald-400 font-semibold hover:underline transition-all"
                   >
                     {t('auth_forgot_password')}
                   </button>
@@ -568,7 +568,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                 <button
                   type="button"
                   onClick={() => switchTab("login")}
-                  className="flex items-center gap-2 text-xs text-slate-400 mb-4 hover:text-white transition-colors w-fit"
+                  className="flex items-center gap-2 min-h-10 text-xs text-slate-400 mb-2 hover:text-white transition-colors w-fit"
                 >
                   <ArrowLeft size={14} /> {t('login_go_back')}
                 </button>
@@ -603,7 +603,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                 <button
                   disabled={otpCountdown > 0 || loading}
                   onClick={handleResendOtp}
-                  className="text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors disabled:opacity-50"
+                  className="min-h-10 px-2 text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors disabled:opacity-50"
                 >
                   {otpCountdown > 0 ? t('login_resend_code').replace('{s}', String(otpCountdown)) : t('login_resend_plain')}
                 </button>
@@ -620,7 +620,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                     setGoogleUser(null);
                     switchTab("login");
                   }}
-                  className="flex items-center gap-2 text-xs text-slate-400 mb-4 hover:text-white transition-colors w-fit"
+                  className="flex items-center gap-2 min-h-10 text-xs text-slate-400 mb-2 hover:text-white transition-colors w-fit"
                 >
                   <ArrowLeft size={14} /> {t('cancel')}
                 </button>
@@ -663,7 +663,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                 <div className="flex-1">
                   <span>{error}</span>
                   {emailNotConfirmed && !resendSent && (
-                    <button onClick={handleResend} className="block w-full mt-2 text-[10px] font-black uppercase text-rose-200 hover:underline">
+                    <button onClick={handleResend} className="block w-full min-h-10 mt-1 text-[10px] font-black uppercase text-rose-200 hover:underline">
                       {t('auth_resend_confirm_btn')}
                     </button>
                   )}
@@ -713,14 +713,14 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
             {tab === "login" ? (
               <>
                 {t('login_no_account')}{" "}
-                <button onClick={() => switchTab("register")} className="text-emerald-400 font-bold hover:underline ml-1">
+                <button onClick={() => switchTab("register")} className="inline-flex items-center min-h-10 -my-3 px-1 text-emerald-400 font-bold hover:underline">
                   {t('login_sign_up_link')}
                 </button>
               </>
             ) : (
               <>
                 {t('login_have_account')}{" "}
-                <button onClick={() => switchTab("login")} className="text-emerald-400 font-bold hover:underline ml-1">
+                <button onClick={() => switchTab("login")} className="inline-flex items-center min-h-10 -my-3 px-1 text-emerald-400 font-bold hover:underline">
                   {t('auth_tab_login')}
                 </button>
               </>
@@ -730,7 +730,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
         <button
           type="button"
           onClick={() => openPublicPage(PRIVACY_PATH, lang)}
-          className="mt-3 text-[11px] text-slate-500 hover:text-slate-300 underline underline-offset-2 cursor-pointer"
+          className="mt-1 min-h-10 px-2 text-[11px] text-slate-500 hover:text-slate-300 underline underline-offset-2 cursor-pointer"
         >
           {t('login_privacy_link')}
         </button>

@@ -6,7 +6,7 @@ import type { GroupDetailState } from "../useGroupDetail";
 import { ConfirmIconButton } from "../../../../components/ConfirmIconButton";
 
 export function HabitsTab({ s }: { s: GroupDetailState }) {
-  const { card, t, habits, todayLogs, error, setError, proofHabitId, setProofHabitId, setProofCount, showAddHabit, isAdmin, openEditHabit, handleDeleteHabit, unitLabel, statusIcon, statusBg, statusBorder } = s;
+  const { t, habits, todayLogs, error, setError, proofHabitId, setProofHabitId, setProofCount, showAddHabit, isAdmin, openEditHabit, handleDeleteHabit, unitLabel, statusIcon, statusBg, statusBorder } = s;
 
   return (
     <div className="flex flex-col gap-3">
@@ -16,7 +16,7 @@ export function HabitsTab({ s }: { s: GroupDetailState }) {
       {/* Legend */}
       <div className="flex items-center gap-3 px-1 pb-1 flex-wrap">
         {[
-          { color: "#4ADE80", label: t('groups_approved') },
+          { color: "var(--color-emerald-400)", label: t('groups_approved') },
           { color: "#FBBF24", label: t('pending') },
           { color: "#F87171", label: t('rejected') },
         ].map((s) => (
@@ -28,7 +28,7 @@ export function HabitsTab({ s }: { s: GroupDetailState }) {
       </div>
 
       {habits.length === 0 ? (
-        <div style={card} className="p-8 flex flex-col items-center gap-2">
+        <div className="card-surface p-8 flex flex-col items-center gap-2">
           <ClipboardList size={28} style={{ color: "var(--muted-foreground)" }} />
           <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
             {isAdmin ? t('groups_first_habit') : t('groups_no_habits')}
@@ -43,12 +43,15 @@ export function HabitsTab({ s }: { s: GroupDetailState }) {
           const theme = getCategoryTheme(category);
 
           return (
-            <div key={habit.id} className="rounded-2xl overflow-hidden"
-              style={{ ...card, background: isMarked ? statusBg(logState) : card.background, border: statusBorder(logState) }}>
+            <div key={habit.id} className="card-surface overflow-hidden"
+              style={{ background: (isMarked && statusBg(logState)) || undefined, border: statusBorder(logState) || undefined }}>
               <div className="flex items-center gap-3 p-4">
                 <button
+                  type="button"
                   onClick={() => { if (canMark) { setProofHabitId(habit.id); setProofCount(habit.target_value || 1); setError(""); } }}
-                  className="shrink-0 transition-all"
+                  aria-label={t('done_mark')}
+                  aria-disabled={!canMark}
+                  className="w-10 h-10 -m-[9px] flex items-center justify-center rounded-xl shrink-0 transition-all"
                   style={{ cursor: canMark ? "pointer" : "default" }}
                 >
                   {isMarked ? statusIcon(logState) : <Circle size={22} style={{ color: "var(--muted-foreground)" }} />}
@@ -69,13 +72,13 @@ export function HabitsTab({ s }: { s: GroupDetailState }) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-sm font-medium"
-                      style={{ color: logState?.status === "approved" || logState?.status === "auto" ? "#4ADE80" : "var(--foreground)" }}>
+                      style={{ color: logState?.status === "approved" || logState?.status === "auto" ? "var(--color-emerald-400)" : "var(--foreground)" }}>
                       {cleanHabitName(habit.name)}
                     </p>
                     {habit.target_value > 1 && habit.unit && (
                       <span className="text-[11px] px-1.5 py-0.5 rounded-md font-medium"
-                        style={{ background: "rgba(255,255,255,0.07)", color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
-                        {habit.target_value} {unitLabel(habit.unit)}
+                        style={{ background: "rgba(255,255,255,0.07)", color: "var(--muted-foreground)" }}>
+                        <span className="font-mono">{habit.target_value}</span> {unitLabel(habit.unit)}
                       </span>
                     )}
                     {habit.type === "negative" && (

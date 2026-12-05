@@ -6,10 +6,9 @@ import { useLang } from "../../store/LangContext";
 interface GroupWeeklyCompetitionProps {
   groupId: string;
   myUserId: string;
-  card: React.CSSProperties;
 }
 
-export function GroupWeeklyCompetition({ groupId, myUserId, card }: GroupWeeklyCompetitionProps) {
+export function GroupWeeklyCompetition({ groupId, myUserId }: GroupWeeklyCompetitionProps) {
   const { t } = useLang();
   const [weekly, setWeekly] = useState<any[]>([]);
   const [winner, setWinner] = useState<GroupWeekWinner | null>(null);
@@ -46,13 +45,13 @@ export function GroupWeeklyCompetition({ groupId, myUserId, card }: GroupWeeklyC
               return (
                 <div
                   key={entry.userId}
-                  className="flex items-center gap-2.5 p-2 rounded-xl"
-                  style={{ ...card, background: isMe ? ("rgba(74,222,128,0.06)") : card.background }}
+                  className="flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.035] border border-white/[0.07]"
+                  style={isMe ? { background: "rgb(var(--brand-light-rgb) / 0.06)" } : undefined}
                 >
-                  <span className="text-xs w-5 text-center shrink-0" style={{ color: "var(--muted-foreground)" }}>{i + 1}</span>
+                  <span className="text-xs font-mono w-5 text-center shrink-0" style={{ color: "var(--muted-foreground)" }}>{i + 1}</span>
                   <div
                     className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 overflow-hidden"
-                    style={{ background: entry.color || "#4ADE80", color: "#0E1117" }}
+                    style={{ background: entry.color || "var(--color-emerald-400)", color: "#0B0F17" }}
                   >
                     {entry.avatarUrl ? (
                       <img src={entry.avatarUrl} alt="" className="w-7 h-7 object-cover" />
@@ -60,8 +59,8 @@ export function GroupWeeklyCompetition({ groupId, myUserId, card }: GroupWeeklyC
                       (entry.name || "?").split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
                     )}
                   </div>
-                  <p className="text-xs flex-1 truncate" style={{ color: isMe ? "#4ADE80" : "var(--foreground)" }}>{entry.name}</p>
-                  <span className="text-xs font-bold" style={{ color: "var(--foreground)", fontFamily: "'Geist Mono', monospace" }}>{entry.score}</span>
+                  <p className="text-xs flex-1 truncate" style={{ color: isMe ? "var(--color-emerald-400)" : "var(--foreground)" }}>{entry.name}</p>
+                  <span className="text-xs font-bold font-mono" style={{ color: "var(--foreground)" }}>{entry.score}</span>
                 </div>
               );
             })}

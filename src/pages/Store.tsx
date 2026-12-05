@@ -4,7 +4,6 @@ import { WardrobeSection } from "../features/store/WardrobeSection";
 import { WARDROBE_ENABLED, CHARACTER_STATS_ENABLED } from "../config/features";
 import { SkillsSection } from "../features/store/SkillsSection";
 import { PageHeader } from "../components/PageHeader";
-import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import {
   Coins, Plus, RotateCcw, Shield, ShieldCheck, Zap, Star,
@@ -25,7 +24,7 @@ import { Browser } from "@capacitor/browser";
 import { FRAMES, PREMIUM_AVATAR_COLORS, USERNAME_GLOW_ID, USERNAME_GLOW_PRICE, getUsernameGlowStyle, cosmeticState, cosmeticDaysLeft, cosmeticName } from "../utils/cosmetics";
 import { AvatarFrame } from "../components/AvatarFrame";
 import type { Profile } from "../services/supabase";
-import { useScrollLock } from "../hooks/useScrollLock";
+import { Sheet, sheetBtn } from "../components/Sheet";
 import { canBuyCoins, type Platform } from "../utils/platformPolicy";
 
 interface StoreProps {
@@ -135,7 +134,6 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
   // Confirmation dialog state
   const [confirmItem, setConfirmItem] = useState<{ item: ShopItem | any; action: () => Promise<void> } | null>(null);
 
-  useScrollLock(showTopUpModal || !!confirmItem);
 
   useEffect(() => {
     if (!profile) return;
@@ -450,7 +448,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
           <button
             type="button"
             onClick={() => setShowTopUpModal(true)}
-            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg shadow-amber-500/20 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            className="min-h-10 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg shadow-amber-500/20 hover:scale-105 active:scale-95 transition-all cursor-pointer"
           >
             <Plus size={16} strokeWidth={3} />
             <span>{t('store_get_coins')}</span>
@@ -460,7 +458,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
               type="button"
               onClick={() => setShowEarnInfo((v) => !v)}
               aria-expanded={showEarnInfo}
-              className="px-3.5 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+              className="min-h-10 px-3.5 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
             >
               <Info size={15} className="text-emerald-400" />
               <span>{t('store_earn_title')}</span>
@@ -491,7 +489,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as CategoryTab)}
-            className={`flex-1 min-w-[90px] py-2.5 px-3 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`flex-1 min-w-[90px] min-h-10 py-2.5 px-3 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
               activeTab === tab.id
                 ? "bg-slate-800 text-emerald-400 shadow-md border border-slate-700"
                 : "text-slate-400 hover:text-slate-200"
@@ -545,7 +543,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                           triggerBuyWithConfirmation(item, () => buyItemStandard(item));
                         }
                       }}
-                      className="w-full py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-95 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md disabled:opacity-50"
+                      className="w-full min-h-10 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-95 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md disabled:opacity-50"
                     >
                       {isBuying ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -623,7 +621,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                         </span>
                       )}
                       {isOwned ? (
-                        <p className="text-[11px] font-mono font-bold text-emerald-400 mt-0.5">{t('store_days_left').replace('{n}', String(daysLeft))}</p>
+                        <p className="text-[11px] font-bold text-emerald-400 mt-0.5">{t('store_days_left').replace('{n}', String(daysLeft))}</p>
                       ) : state === "expired" ? (
                         <p className="text-[11px] text-rose-300 mt-0.5">{t('store_expired')}</p>
                       ) : (
@@ -700,7 +698,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                       {profile.display_name || t('prf_glow_preview')}
                     </p>
                     {glowState === "active" ? (
-                      <p className="text-[11px] font-mono font-bold text-emerald-400 truncate mt-0.5">{t('store_days_left').replace('{n}', String(glowDaysLeft))}</p>
+                      <p className="text-[11px] font-bold text-emerald-400 truncate mt-0.5">{t('store_days_left').replace('{n}', String(glowDaysLeft))}</p>
                     ) : glowState === "expired" ? (
                       <p className="text-[11px] text-rose-300 truncate mt-0.5">{t('store_expired')}</p>
                     ) : (
@@ -718,7 +716,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                       aria-label={t('store_glow_name')}
                       disabled={equipping === USERNAME_GLOW_ID}
                       onClick={handleToggleGlow}
-                      className="flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                      className="min-h-10 flex items-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       <span className={`text-[11px] font-bold ${glowOn ? "text-emerald-400" : "text-slate-400"}`}>
                         {glowOn ? t('store_glow_on') : t('store_glow_off')}
@@ -736,7 +734,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                       type="button"
                       disabled={buying === USERNAME_GLOW_ID}
                       onClick={() => triggerBuyWithConfirmation({ id: USERNAME_GLOW_ID, name: t('store_glow_name'), price: USERNAME_GLOW_PRICE }, buyGlowName)}
-                      className="h-9 px-3.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer whitespace-nowrap"
+                      className="h-10 px-3.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer whitespace-nowrap"
                     >
                       {buying === USERNAME_GLOW_ID ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -762,7 +760,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                 return (
                   <div
                     key={tItem.id}
-                    className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 flex items-center justify-between gap-3 transition-all"
+                    className="card-surface p-4 flex items-center justify-between gap-3 transition-all"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">
@@ -780,7 +778,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                           type="button"
                           disabled={isEquipping}
                           onClick={() => handleEquipTitle(tItem.id)}
-                          className={`h-9 px-3.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                          className={`h-10 px-3.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                             isEquipped
                               ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
                               : "bg-slate-800 hover:bg-slate-700 text-white border border-slate-700"
@@ -802,14 +800,15 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                           type="button"
                           disabled={isBuying}
                           onClick={() => triggerBuyWithConfirmation({ ...tItem, name: tItem.id in TITLE_NAME_KEYS ? t(TITLE_NAME_KEYS[tItem.id as keyof typeof TITLE_NAME_KEYS]) : tItem.name }, () => buyCosmetic(tItem.id, tItem.price, false, true))}
-                          className="h-9 px-3.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer whitespace-nowrap"
+                          className="h-10 px-3.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer whitespace-nowrap"
                         >
                           {isBuying ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           ) : (
                             <>
                               <Coins className="w-3.5 h-3.5 fill-slate-950" />
-                              <span>{tItem.price} · {t('shop_buy')}</span>
+                              <span className="font-mono">{tItem.price}</span>
+                              <span>· {t('shop_buy')}</span>
                             </>
                           )}
                         </button>
@@ -825,211 +824,162 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
       </div>
 
       {/* Real Monetization Top-Up Modal */}
-      <AnimatePresence>
-        {coinPurchase && showTopUpModal && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            onClick={() => setShowTopUpModal(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md overscroll-contain touch-none"
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-3xl p-6 shadow-2xl relative overflow-hidden max-h-[85vh] overflow-y-auto overscroll-contain touch-pan-y"
-            >
+      <Sheet
+        open={!!(coinPurchase && showTopUpModal)}
+        onClose={() => setShowTopUpModal(false)}
+        title={t('store_coin_packs')}
+        description={t('store_coin_packs_sub')}
+        icon={<Coins className="w-5 h-5" />}
+        tone="warning"
+        footer={selectedPack ? (
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-slate-400">{t('store_choose_payment')}</p>
+            <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                data-modal-close-trigger
-                aria-label={t('close')}
-                onClick={() => setShowTopUpModal(false)}
-                className="absolute top-4 right-4 p-2 rounded-full bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+                disabled={topUpProcessing}
+                onClick={() => executeTopUp(selectedPack, 'click')}
+                className="h-11 px-4 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                style={{ background: "#00A1F1" }}
               >
-                <X size={16} />
+                {topUpProcessing ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                ) : (
+                  <>
+                    <CreditCard size={16} className="text-white" />
+                    <span>Click</span>
+                  </>
+                )}
               </button>
 
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-400">
-                  <Coins size={24} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-extrabold text-white">{t('store_coin_packs')}</h3>
-                  <p className="text-xs text-slate-400">{t('store_coin_packs_sub')}</p>
-                </div>
-              </div>
+              <button
+                type="button"
+                disabled={topUpProcessing}
+                onClick={() => executeTopUp(selectedPack, 'payme')}
+                className="h-11 px-4 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                style={{ background: "#17C1C4" }}
+              >
+                {topUpProcessing ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                ) : (
+                  <>
+                    <CreditCard size={16} className="text-white" />
+                    <span>Payme</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-center text-slate-400 py-1">{t('store_choose_pack_hint')}</p>
+        )}
+      >
+        <div className="space-y-4 pt-3">
+          {TOP_UP_PACKAGES.map((pack) => {
+            const isSelected = selectedPack?.id === pack.id;
+            const totalCoins = pack.coins + pack.bonus;
 
-              <div className="space-y-4 mb-6">
-                {TOP_UP_PACKAGES.map((pack) => {
-                  const isSelected = selectedPack?.id === pack.id;
-                  const totalCoins = pack.coins + pack.bonus;
+            return (
+              <div
+                key={pack.id}
+                onClick={() => setSelectedPack(pack)}
+                className={`p-5 rounded-2xl border text-left transition-all relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer ${
+                  isSelected
+                    ? "bg-amber-500/15 border-amber-500 shadow-xl shadow-amber-500/10 ring-1 ring-amber-500/50"
+                    : "bg-slate-800/80 border-slate-700/80 hover:border-slate-600 hover:bg-slate-800"
+                }`}
+              >
+                {pack.popular && (
+                  <span className="absolute -top-2.5 right-4 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-emerald-400 text-slate-950 shadow-md flex items-center gap-1">
+                    <Flame size={12} className="fill-slate-950 text-slate-950 shrink-0" />
+                    <span>{t('store_popular')}</span>
+                  </span>
+                )}
 
-                  return (
-                    <div
-                      key={pack.id}
-                      onClick={() => setSelectedPack(pack)}
-                      className={`p-5 rounded-2xl border text-left transition-all relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer ${
-                        isSelected
-                          ? "bg-amber-500/15 border-amber-500 shadow-xl shadow-amber-500/10 ring-1 ring-amber-500/50"
-                          : "bg-slate-800/80 border-slate-700/80 hover:border-slate-600 hover:bg-slate-800"
-                      }`}
-                    >
-                      {pack.popular && (
-                        <span className="absolute -top-2.5 right-4 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-emerald-400 text-slate-950 shadow-md flex items-center gap-1">
-                          <Flame size={12} className="fill-slate-950 text-slate-950 shrink-0" />
-                          <span>{t('store_popular')}</span>
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0 text-amber-400 shadow-inner">
+                    <Coins size={24} className="fill-amber-400/20" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-base font-bold text-white">{pack.id in PACK_NAME_KEYS ? t(PACK_NAME_KEYS[pack.id as keyof typeof PACK_NAME_KEYS]) : pack.name}</p>
+                      {pack.bonus > 0 && (
+                        <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-400 border border-amber-500/20">
+                          +{pack.bonus} {t('store_bonus')}
                         </span>
                       )}
-
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0 text-amber-400 shadow-inner">
-                          <Coins size={24} className="fill-amber-400/20" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-base font-bold text-white">{pack.id in PACK_NAME_KEYS ? t(PACK_NAME_KEYS[pack.id as keyof typeof PACK_NAME_KEYS]) : pack.name}</p>
-                            {pack.bonus > 0 && (
-                              <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-400 border border-amber-500/20">
-                                +{pack.bonus} {t('store_bonus')}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-baseline gap-1.5 mt-1">
-                            <span className="text-lg font-black text-amber-400 font-mono tracking-tight">{totalCoins.toLocaleString()}</span>
-                            <span className="text-xs font-semibold text-slate-400">{t('store_coin_unit')}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between sm:flex-col sm:items-end gap-3 shrink-0 border-t sm:border-t-0 border-slate-700/50 pt-3 sm:pt-0">
-                        <span className="text-base font-semibold text-white/90 font-mono">
-                          {pack.priceSom} {t('prf_currency_som')}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedPack(pack);
-                          }}
-                          className={`h-10 px-5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md ${
-                            isSelected
-                              ? "bg-amber-500 hover:bg-amber-400 text-slate-950"
-                              : "bg-slate-700 hover:bg-slate-600 text-white border border-slate-600"
-                          }`}
-                        >
-                          <ShoppingBag size={14} />
-                          <span>{t('shop_buy')}</span>
-                        </button>
-                      </div>
                     </div>
-                  );
-                })}
-              </div>
-
-              {selectedPack ? (
-                <div className="space-y-3">
-                  <p className="text-xs font-semibold text-slate-400">{t('store_choose_payment')}</p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      disabled={topUpProcessing}
-                      onClick={() => executeTopUp(selectedPack, 'click')}
-                      className="h-11 px-4 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg hover:opacity-90 active:scale-95 transition-all cursor-pointer"
-                      style={{ background: "#00A1F1" }}
-                    >
-                      {topUpProcessing ? (
-                        <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      ) : (
-                        <>
-                          <CreditCard size={16} className="text-white" />
-                          <span>Click</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={topUpProcessing}
-                      onClick={() => executeTopUp(selectedPack, 'payme')}
-                      className="h-11 px-4 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg hover:opacity-90 active:scale-95 transition-all cursor-pointer"
-                      style={{ background: "#17C1C4" }}
-                    >
-                      {topUpProcessing ? (
-                        <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      ) : (
-                        <>
-                          <CreditCard size={16} className="text-white" />
-                          <span>Payme</span>
-                        </>
-                      )}
-                    </button>
+                    <div className="flex items-baseline gap-1.5 mt-1">
+                      <span className="text-lg font-black text-amber-400 font-mono tracking-tight">{totalCoins.toLocaleString()}</span>
+                      <span className="text-xs font-semibold text-slate-400">{t('store_coin_unit')}</span>
+                    </div>
                   </div>
                 </div>
-              ) : (
-                <p className="text-xs text-center text-slate-400 py-1">{t('store_choose_pack_hint')}</p>
-              )}
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+
+                <div className="flex items-center justify-between sm:flex-col sm:items-end gap-3 shrink-0 border-t sm:border-t-0 border-slate-700/50 pt-3 sm:pt-0">
+                  <span className="text-base font-semibold text-white/90 font-mono">
+                    {pack.priceSom} {t('prf_currency_som')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedPack(pack);
+                    }}
+                    className={`h-10 px-5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md ${
+                      isSelected
+                        ? "bg-amber-500 hover:bg-amber-400 text-slate-950"
+                        : "bg-slate-700 hover:bg-slate-600 text-white border border-slate-600"
+                    }`}
+                  >
+                    <ShoppingBag size={14} />
+                    <span>{t('shop_buy')}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+      </Sheet>
 
       {/* Confirmation Dialog Modal */}
-      <AnimatePresence>
-        {confirmItem && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            onClick={() => setConfirmItem(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overscroll-contain touch-none"
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl text-center max-h-[85vh] overflow-y-auto overscroll-contain touch-pan-y"
-            >
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto mb-3">
-                <AlertCircle className="w-6 h-6" />
-              </div>
-
-              <h3 className="text-base font-bold text-white mb-2">{t('store_confirm_title')}</h3>
-              <p className="text-xs text-slate-300 leading-relaxed mb-4">
-                {t('store_confirm_before')} <span className="font-bold text-amber-400 font-mono">{confirmItem.item.price} {t('store_confirm_price_unit')}</span> {t('store_confirm_after')}
-              </p>
-
-              <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 mb-6 flex items-center gap-3 text-left">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold">
-                  <Coins className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white">{confirmItem.item.name}</p>
-                  <p className="text-[10px] text-amber-400 font-mono font-bold">{confirmItem.item.price} {t('store_coin_unit')}</p>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setConfirmItem(null)}
-                  data-modal-close-trigger
-                  className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-all"
-                >
-                  {t('cancel')}
-                </button>
-                <button
-                  type="button"
-                  onClick={processConfirmedPurchase}
-                  className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg transition-all"
-                >
-                  {t('store_confirm_btn')}
-                </button>
-              </div>
-            </motion.div>
+      <Sheet
+        open={!!confirmItem}
+        onClose={() => setConfirmItem(null)}
+        variant="dialog"
+        title={t('store_confirm_title')}
+        icon={<AlertCircle className="w-5 h-5" />}
+        tone="warning"
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" onClick={() => setConfirmItem(null)} className={sheetBtn.secondary}>
+              {t('cancel')}
+            </button>
+            <button type="button" onClick={processConfirmedPurchase} className={sheetBtn.primary}>
+              {t('store_confirm_btn')}
+            </button>
           </div>
+        }
+      >
+        {confirmItem && (
+          <>
+            <p className="text-xs text-slate-300 leading-relaxed mb-4">
+              {t('store_confirm_before')} <span className="font-bold text-amber-400"><span className="font-mono">{confirmItem.item.price}</span> {t('store_confirm_price_unit')}</span> {t('store_confirm_after')}
+            </p>
+
+            <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center gap-3 text-left">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold">
+                <Coins className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-white">{confirmItem.item.name}</p>
+                <p className="text-[10px] text-amber-400 font-bold"><span className="font-mono">{confirmItem.item.price}</span> {t('store_coin_unit')}</p>
+              </div>
+            </div>
+          </>
         )}
-      </AnimatePresence>
+      </Sheet>
     </div>
   );
 }

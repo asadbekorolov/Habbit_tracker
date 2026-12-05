@@ -153,8 +153,8 @@ export function AvatarStage({ profile, nextHabitName, nextHabitIcon, nextHabitSt
           {t(meta.label)}
         </span>
         {CHARACTER_STATS_ENABLED && (
-          <span className="px-2.5 py-1 rounded-full bg-slate-950/70 border border-amber-500/30 text-[11px] font-mono font-bold text-amber-300">
-            {t("avatar_power")} {stats.power || "—"}
+          <span className="px-2.5 py-1 rounded-full bg-slate-950/70 border border-amber-500/30 text-[11px] font-bold text-amber-300">
+            {t("avatar_power")} <span className="font-mono">{stats.power || "—"}</span>
           </span>
         )}
       </div>

@@ -52,16 +52,18 @@ function Switch({ on, onToggle, label, disabled }: { on: boolean; onToggle: () =
       aria-label={label}
       disabled={disabled}
       onClick={onToggle}
-      className={`relative w-12 h-6 rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40 ${on ? "bg-emerald-500" : "bg-slate-700"}`}
+      className="h-10 w-12 flex items-center shrink-0 cursor-pointer disabled:opacity-40"
     >
-      <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${on ? "left-7" : "left-1"}`} />
+      <span className={`relative w-12 h-6 rounded-full transition-colors ${on ? "bg-emerald-500" : "bg-slate-700"}`}>
+        <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${on ? "left-7" : "left-1"}`} />
+      </span>
     </button>
   );
 }
 
 function Section({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-3xl bg-slate-900/50 border border-slate-800/80 p-4 space-y-3">
+    <section className="card-surface p-4 space-y-3">
       <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-slate-400">
         <Icon className="w-4 h-4 text-emerald-400" /> {title}
       </h3>
@@ -305,7 +307,7 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
           </span>
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-white truncate">{name}</span>
-            <span className="block text-[11px] font-mono text-slate-400 truncate">{email}</span>
+            <span className="block text-[11px] text-slate-400 truncate">{email}</span>
           </span>
         </div>
         <Row
@@ -325,9 +327,9 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
                 value={newPassword}
                 onChange={(e) => { setNewPassword(e.target.value); setPassError(""); }}
                 placeholder={t("settings_new_pass")}
-                className="w-full rounded-xl bg-slate-950/60 border border-slate-800 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500/50"
+                className="w-full rounded-xl bg-slate-950/60 border border-slate-800 pl-3 pr-11 py-2.5 text-sm text-white outline-none focus:border-emerald-500/50"
               />
-              <button type="button" onClick={() => setShowPass((v) => !v)} aria-label={t("prf_show_password")} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 cursor-pointer">
+              <button type="button" onClick={() => setShowPass((v) => !v)} aria-label={t("prf_show_password")} className="absolute right-0.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-slate-400 cursor-pointer">
                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
@@ -362,7 +364,7 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
               role="radio"
               aria-checked={lang === l.id}
               onClick={() => onLangChange(l.id)}
-              className={`py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+              className={`min-h-10 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
                 lang === l.id ? "bg-emerald-500 text-slate-950" : "text-slate-300 hover:bg-slate-800/60"
               }`}
             >
@@ -423,7 +425,7 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
             <button
               type="button"
               onClick={async () => { await notificationService.sendTestNotificationNow(); toast.success(t("st_notif_test_sent")); }}
-              className="w-full py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-10 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 flex items-center justify-center gap-2 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" /> {t("st_notif_test")}
             </button>
@@ -431,7 +433,7 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
         )}
         <div className="flex items-center justify-between px-2.5 text-[11px]">
           <span className="text-slate-400">{t("st_timezone")}</span>
-          <span className="font-mono text-slate-200">Asia/Tashkent • UTC+5</span>
+          <span className="text-slate-200">Asia/Tashkent • <span className="font-mono">UTC+5</span></span>
         </div>
       </Section>
 

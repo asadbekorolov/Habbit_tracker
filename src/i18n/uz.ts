@@ -1925,6 +1925,8 @@ export const uz = {
   perm_screen_sub: "Keyingi oynada IDROK'ga ruxsatni yoqing",
   perm_allow: "Ruxsat berish",
   perm_later: "Keyinroq",
+  groups_team_icon_n: "Jamoa belgisi {n}",
+  ep_avatar_color_n: "Avatar rangi {n}",
 }
 
 export type Dict = typeof uz

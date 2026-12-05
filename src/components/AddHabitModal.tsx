@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Sparkles, WandSparkles, X, Loader2,
+  Sparkles, WandSparkles, Loader2,
   ChevronDown, ChevronUp, Bell, BellOff, Plus, Clock,
   AlertTriangle
 } from 'lucide-react';
 import { useLang } from '../store/LangContext';
-import { useScrollLock } from '../hooks/useScrollLock';
+import { Sheet, sheetBtn } from './Sheet';
 import { WeekdayPicker } from "./WeekdayPicker";
 import { normalizeDays } from "../utils/weekdays";
 import { CustomTimePickerModal } from './CustomTimePickerModal';
@@ -24,7 +24,6 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
   isOpen, onClose, onAdd, initialData
 }) => {
   const { t } = useLang();
-  useScrollLock(isOpen);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -66,18 +65,6 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
     }
   }, [initialData, isOpen]);
 
-  // Keyboard Escape listener for Android hardware back button
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
   const handleAdd = async () => {
     if (!newName.trim()) return;
     setSaving(true);
@@ -108,34 +95,24 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md overscroll-contain touch-none"
-          onClick={onClose}
-        >
-          <motion.div
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="w-full sm:max-w-md max-h-[85vh] overflow-y-auto overscroll-contain touch-pan-y rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 bg-slate-900 border border-slate-800/90 text-white shadow-2xl space-y-6"
-            onClick={(e) => e.stopPropagation()}
+    <>
+      <Sheet
+        open={isOpen}
+        onClose={onClose}
+        icon={<Sparkles className="w-5 h-5" />}
+        title={initialData ? t('groups_edit_habit') : t('habits_new')}
+        footer={
+          <button
+            type="button"
+            onClick={handleAdd}
+            disabled={saving || !newName.trim()}
+            className={sheetBtn.primary}
           >
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-                  <Sparkles size={16} className="text-emerald-600 dark:text-emerald-500" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">{initialData ? t('groups_edit_habit') : t('habits_new')}</h3>
-              </div>
-              <button onClick={onClose} data-modal-close-trigger className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-                <X size={20} className="text-slate-400" />
-              </button>
-            </div>
-
+            {saving ? <Loader2 size={18} className="animate-spin" /> : (initialData ? <Check size={18} /> : <Plus size={18} />)}
+            {initialData ? t('save') : t('add')}
+          </button>
+        }
+      >
             <div className="space-y-6">
               {/* Type Switcher */}
               <div className="flex p-1 bg-slate-100 dark:bg-white/5 rounded-2xl border border-slate-200 dark:border-white/5">
@@ -189,22 +166,22 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setTimePickerTarget('start')}
-                        className="flex-1 py-2 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-between text-slate-900 dark:text-white text-xs font-mono font-bold transition-all hover:border-emerald-500/50"
+                        className="flex-1 min-h-10 py-2 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-between text-slate-900 dark:text-white text-xs font-bold transition-all hover:border-emerald-500/50"
                       >
                         <span className="flex items-center gap-1.5 truncate">
                           <Clock className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                          <span>{newStartTime || t('habits_start_time')}</span>
+                          <span className={newStartTime ? 'font-mono' : undefined}>{newStartTime || t('habits_start_time')}</span>
                         </span>
                         <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setTimePickerTarget('end')}
-                        className="flex-1 py-2 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-between text-slate-900 dark:text-white text-xs font-mono font-bold transition-all hover:border-emerald-500/50"
+                        className="flex-1 min-h-10 py-2 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-between text-slate-900 dark:text-white text-xs font-bold transition-all hover:border-emerald-500/50"
                       >
                         <span className="flex items-center gap-1.5 truncate">
                           <Clock className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                          <span>{newEndTime || t('habits_end_time')}</span>
+                          <span className={newEndTime ? 'font-mono' : undefined}>{newEndTime || t('habits_end_time')}</span>
                         </span>
                         <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       </button>
@@ -218,7 +195,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                         { key: 'count' as const, label: t('hab_metric_count') },
                         { key: 'time' as const, label: t('hab_metric_time') },
                       ].map(({ key, label }) => (
-                        <button key={key} type="button" onClick={() => setMetricType(key)} className={`flex-1 py-2 rounded-lg text-[10px] font-bold uppercase transition-all ${metricType === key ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
+                        <button key={key} type="button" onClick={() => setMetricType(key)} className={`flex-1 min-h-10 py-2 rounded-lg text-[10px] font-bold uppercase transition-all ${metricType === key ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
                           {label}
                         </button>
                       ))}
@@ -243,13 +220,18 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                     </div>
                     <button
                       type="button"
+                      role="switch"
+                      aria-checked={newReminderEnabled}
+                      aria-label={t('habits_reminder')}
                       onClick={() => setNewReminderEnabled(!newReminderEnabled)}
-                      className={`w-12 h-6 rounded-full relative transition-colors ${newReminderEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`}
+                      className="shrink-0 h-10 w-12 flex items-center"
                     >
-                      <motion.div
-                        animate={{ x: newReminderEnabled ? 26 : 4 }}
-                        className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-sm"
-                      />
+                      <span className={`w-12 h-6 rounded-full relative transition-colors ${newReminderEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`}>
+                        <motion.span
+                          animate={{ x: newReminderEnabled ? 26 : 4 }}
+                          className="absolute top-1 left-0 w-4 h-4 rounded-full bg-white shadow-sm"
+                        />
+                      </span>
                     </button>
                   </div>
 
@@ -265,7 +247,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setTimePickerTarget('reminder')}
-                          className="py-1.5 px-3 rounded-xl bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 flex items-center gap-2 text-xs font-mono font-bold text-slate-900 dark:text-white hover:border-emerald-500/50 transition-all"
+                          className="min-h-10 py-1.5 px-3 rounded-xl bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 flex items-center gap-2 text-xs font-mono font-bold text-slate-900 dark:text-white hover:border-emerald-500/50 transition-all"
                         >
                           <Clock className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
                           <span>{newReminderTime || "09:00"}</span>
@@ -289,6 +271,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setNewTarget(prev => Math.max(metricType === 'time' ? 5 : 1, prev - (metricType === 'time' ? 5 : 1)))}
+                        aria-label={t('tp_down')}
                         className="shrink-0 w-12 h-12 flex items-center justify-center rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-white active:scale-95 transition-all shadow-sm dark:shadow-none"
                       >
                         <ChevronDown size={20} />
@@ -297,7 +280,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                       <div className="flex-1 min-w-0 flex items-center gap-2 px-2">
                         <input
                           type="number"
-                          className="min-w-0 flex-1 text-center font-bold text-xl bg-white dark:bg-black/30 rounded-xl py-2.5 px-3 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white outline-none focus:border-emerald-500 transition-all shadow-inner dark:shadow-none"
+                          className="min-w-0 flex-1 text-center font-mono font-bold text-xl bg-white dark:bg-black/30 rounded-xl py-2.5 px-3 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white outline-none focus:border-emerald-500 transition-all shadow-inner dark:shadow-none"
                           value={newTarget === 0 ? "" : newTarget}
                           onFocus={(e) => e.target.select()}
                           onChange={(e) => setNewTarget(e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)))}
@@ -316,6 +299,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setNewTarget(prev => prev + (metricType === 'time' ? 5 : 1))}
+                        aria-label={t('tp_up')}
                         className="shrink-0 w-12 h-12 flex items-center justify-center rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-white active:scale-95 transition-all shadow-sm dark:shadow-none"
                       >
                         <ChevronUp size={20} />
@@ -326,21 +310,8 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
               </div>
 
               {error && <p className="text-xs text-rose-500 text-center"><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
-
-              <div className="pt-2">
-                <button
-                  onClick={handleAdd}
-                  disabled={saving || !newName.trim()}
-                  className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  {saving ? <Loader2 size={18} className="animate-spin" /> : (initialData ? <Check size={18} /> : <Plus size={18} />)}
-                  {initialData ? t('save') : t('add')}
-                </button>
-              </div>
             </div>
-          </motion.div>
-        </div>
-      )}
+      </Sheet>
 
       <CustomTimePickerModal
         isOpen={timePickerTarget !== null}
@@ -362,7 +333,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
         }
         onClose={() => setTimePickerTarget(null)}
       />
-    </AnimatePresence>
+    </>
   );
 };
 

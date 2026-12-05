@@ -1,8 +1,11 @@
 // Guruh tafsilotlari.
-import { Plus, ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, Send, Pencil, Settings, LogOut, AlertTriangle } from "lucide-react";
+import { Plus, ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Pencil, Settings, LogOut, AlertTriangle, Target } from "lucide-react";
 import { addGroupHabit, updateGroupHabit } from "../../../services/db";
 import type { Profile } from "../../../services/supabase";
 import { AddGroupHabitModal } from "../../../components/AddGroupHabitModal";
+import { Sheet, sheetBtn } from "../../../components/Sheet";
+import { cleanHabitName } from "../../../components/HabitIcon";
+import { getHabitCategory, getCategoryTheme } from "../../../utils/categoryTheme";
 import { useGroupDetail } from "./useGroupDetail";
 import { useConfirmTap } from "../../../hooks/useConfirmTap";
 import { HabitsTab } from "./tabs/HabitsTab";
@@ -12,21 +15,35 @@ import { StatsTab } from "./tabs/StatsTab";
 import { TeamsTab } from "./tabs/TeamsTab";
 import { ApproveTab } from "./tabs/ApproveTab";
 
+// Kichik "chip" tugmalar ko'rinishda 28px, lekin bosish maydoni 40px
+// (ko'rinmas ::before qatlami yuqoriga/pastga 6px kengaytiradi).
+const CHIP_HIT = "relative h-7 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']";
+
 export function GroupDetail(props: { profile: Profile; group: any; onBack: () => void;
   onGroupRemoved: (groupId: string) => void;
-  card: React.CSSProperties; inputStyle: React.CSSProperties;
+  inputStyle: React.CSSProperties;
   onUserClick?: (userId: string) => void;
 }) {
   const s = useGroupDetail(props);
   const leaveConfirm = useConfirmTap();
   const { group, onBack, inputStyle, t, activeTab, setActiveTab, members, habits, setHabits, pendingApprovals, loading, error, setError, loadError, copied, tgLink, showTgEdit, setShowTgEdit, tgInput, setTgInput, savingTg, proofHabitId, setProofHabitId, proofNote, setProofNote, proofCount, setProofCount, submitting, rejectLogId, setRejectLogId, rejectReason, setRejectReason, rejecting, showAddHabit, setShowAddHabit, editingHabitId, setEditingHabitId, isOwner, isAdmin, showSettings, setShowSettings, leaveError, setLeaveError, leaving, confirmDelete, setConfirmDelete, deletingGroup, submitHabit, handleRejectSubmit, resetHabitForm, handleLeaveGroup, handleDeleteGroup, copyInviteCode, handleSaveTgLink, tabs } = s;
 
+  const [codePrefix, codeSuffix = ""] = t('groups_code_label').split('{code}');
+
+  // Isbot oynasi uchun odat (oyna yopilayotganda undefined bo'lishi mumkin)
+  const proofHabit = proofHabitId ? habits.find(h => h.id === proofHabitId) : undefined;
+  const needsCount = !!proofHabit && (proofHabit.target_value > 1 || !!proofHabit.unit);
+  const ProofIcon = proofHabit ? getCategoryTheme(getHabitCategory(proofHabit.name, proofHabit.emoji)).icon : Target;
+  const closeProof = () => { setProofHabitId(null); setProofNote(""); setProofCount(1); };
+  const closeReject = () => { setRejectLogId(null); setRejectReason(""); setError(""); };
+  const closeTgEdit = () => { setShowTgEdit(false); setError(""); };
 
   return (
     <div className="max-w-2xl">
       {/* Header */}
       <div className="flex items-center gap-3 mb-5">
-        <button onClick={onBack} className="p-2 rounded-xl"
+        <button type="button" onClick={onBack} aria-label={t('back')}
+          className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl"
           style={{ background: "rgba(255,255,255,0.06)" }}>
           <ArrowLeft size={16} style={{ color: "var(--foreground)" }} />
         </button>
@@ -36,35 +53,35 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
             {isAdmin && <Crown size={14} style={{ color: "#FBBF24" }} />}
           </div>
           <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>{members.length} {t('groups_member')}</span>
+            <span className="text-xs" style={{ color: "var(--muted-foreground)" }}><span className="font-mono">{members.length}</span> {t('groups_member')}</span>
             {isAdmin && group.invite_code && (
-              <button onClick={copyInviteCode}
-                className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg"
-                style={{ background: "rgba(74,222,128,0.1)", color: "#4ADE80", fontFamily: "'Geist Mono', monospace" }}>
+              <button type="button" onClick={copyInviteCode}
+                className={`${CHIP_HIT} flex items-center gap-1 text-xs px-2 rounded-lg bg-emerald-400/10 text-emerald-400`}>
                 {copied ? <Check size={11} /> : <Copy size={11} />}
-                {copied ? t('copied') : t('groups_code_label').replace('{code}', group.invite_code)}
+                {copied ? t('copied') : <span>{codePrefix}<span className="font-mono">{group.invite_code}</span>{codeSuffix}</span>}
               </button>
             )}
           </div>
           {/* Telegram group link */}
-          <div className="flex items-center gap-1.5 mt-0.5">
+          <div className="flex items-center gap-1.5 mt-1.5">
             {tgLink ? (
               <a href={tgLink.startsWith("http") ? tgLink : `https://t.me/${tgLink.replace("@", "")}`}
                 target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-lg"
+                className={`${CHIP_HIT} flex items-center gap-1 text-[11px] px-2 rounded-lg`}
                 style={{ background: "rgba(56,189,248,0.12)", color: "#38BDF8", border: "1px solid rgba(56,189,248,0.25)" }}>
                 <Send size={10} /> {t('groups_open_tg_group')}
               </a>
             ) : isAdmin ? (
               <button type="button" onClick={() => { setTgInput(""); setShowTgEdit(true); }}
-                className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-lg"
+                className={`${CHIP_HIT} flex items-center gap-1 text-[11px] px-2 rounded-lg`}
                 style={{ background: "rgba(56,189,248,0.08)", color: "#38BDF8", border: "1px solid rgba(56,189,248,0.2)" }}>
                 <Plus size={10} /> {t('groups_add_tg_link')}
               </button>
             ) : null}
             {isAdmin && tgLink && (
               <button type="button" onClick={() => { setTgInput(tgLink); setShowTgEdit(true); }}
-                className="flex items-center p-0.5 rounded"
+                aria-label={t('edit')}
+                className="w-10 h-10 -my-1.5 flex items-center justify-center rounded-xl"
                 style={{ color: "var(--muted-foreground)" }}>
                 <Pencil size={11} />
               </button>
@@ -72,14 +89,15 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
           </div>
         </div>
         {isAdmin && (
-          <button onClick={() => { setEditingHabitId(null); setShowAddHabit(true); setError(""); }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium"
-            style={{ background: "var(--neon-green)", color: "#0E1117" }}>
+          <button type="button" onClick={() => { setEditingHabitId(null); setShowAddHabit(true); setError(""); }}
+            className="flex items-center gap-1.5 px-3 h-10 rounded-xl text-xs font-medium"
+            style={{ background: "var(--neon-green)", color: "#0B0F17" }}>
             <Plus size={13} /> {t('groups_add_habit_btn')}
           </button>
         )}
-        <button onClick={() => { setShowSettings(true); setLeaveError(""); setConfirmDelete(false); }}
-          className="p-2 rounded-xl shrink-0"
+        <button type="button" onClick={() => { setShowSettings(true); setLeaveError(""); setConfirmDelete(false); }}
+          aria-label={t('groups_settings_title')}
+          className="w-10 h-10 flex items-center justify-center rounded-xl shrink-0"
           style={{ background: "rgba(255,255,255,0.06)" }}>
           <Settings size={16} style={{ color: "var(--foreground)" }} />
         </button>
@@ -89,16 +107,16 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
       <div className="flex gap-1 mb-5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
         {tabs.map((t) => (
           <button key={t.id} onClick={() => setActiveTab(t.id)}
-            className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all"
+            className="flex-shrink-0 flex items-center gap-1.5 px-3 h-10 rounded-xl text-xs font-medium transition-all"
             style={{
               background: activeTab === t.id
-                ? (t.id === "approve" ? "rgba(74,222,128,0.15)" : "rgba(255,255,255,0.12)")
+                ? (t.id === "approve" ? "rgb(var(--brand-light-rgb) / 0.15)" : "rgba(255,255,255,0.12)")
                 : "transparent",
               color: activeTab === t.id
-                ? (t.id === "approve" ? "#4ADE80" : "var(--foreground)")
+                ? (t.id === "approve" ? "var(--color-emerald-400)" : "var(--foreground)")
                 : "var(--muted-foreground)",
               border: activeTab === t.id
-                ? (t.id === "approve" ? "1px solid rgba(74,222,128,0.3)" : `1px solid rgba(255,255,255,0.1)`)
+                ? (t.id === "approve" ? "1px solid rgb(var(--brand-light-rgb) / 0.3)" : `1px solid rgba(255,255,255,0.1)`)
                 : "1px solid transparent",
               fontWeight: t.id === "approve" && pendingApprovals.length > 0 ? 700 : undefined,
             }}>
@@ -113,192 +131,156 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
       )}
 
       {/* Proof note modal */}
-      {proofHabitId && (() => {
-        const proofHabit = habits.find(h => h.id === proofHabitId);
-        const needsCount = !!proofHabit && (proofHabit.target_value > 1 || !!proofHabit.unit);
-        return (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4"
-          style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)" }}
-          onClick={() => { setProofHabitId(null); setProofNote(""); setProofCount(1); }}>
-          <div className="w-full max-w-sm p-5 rounded-2xl"
-            style={{ background: "#161B22", border: `1px solid rgba(255,255,255,0.1)` }}
-            onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-sm font-semibold mb-1" style={{ color: "var(--foreground)" }}>
-              {proofHabit?.emoji} {proofHabit?.name}
-            </h3>
-            <p className="text-xs mb-3" style={{ color: "var(--muted-foreground)" }}>
-              {t('groups_proof_ph')}
-            </p>
-            {needsCount && (
-              <div className="mb-3">
-                <label className="text-xs font-medium mb-1.5 block" style={{ color: "var(--muted-foreground)" }}>
-                  {t('groups_how_many')} {proofHabit?.unit ? `(${s.unitLabel(proofHabit.unit)})` : ""}
-                </label>
-                <input
-                  type="number" min={1} max={9999}
-                  style={{ ...inputStyle, textAlign: "center", fontFamily: "'Geist Mono', monospace" }}
-                  value={proofCount === 0 ? "" : proofCount}
-                  onFocus={(e) => e.target.select()}
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    if (raw === "") { setProofCount(0); return; }
-                    setProofCount(Math.max(0, Math.min(9999, parseInt(raw) || 0)));
-                  }}
-                  onBlur={() => setProofCount((v) => Math.max(1, v))}
-                />
-              </div>
-            )}
-            <textarea
-              style={{ ...inputStyle, resize: "none", minHeight: 72, lineHeight: 1.5, fontSize: 13 }}
-              placeholder={t('groups_proof_hint')}
-              value={proofNote}
-              onChange={(e) => setProofNote(e.target.value)}
-              maxLength={200}
-              rows={3}
-              autoFocus
-            />
-            <p className="text-[11px] text-right mb-3" style={{ color: "var(--muted-foreground)" }}>{proofNote.length}/200</p>
-            {error && <p className="text-xs mb-3" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
-            <div className="flex gap-2">
-              <button onClick={() => { setProofHabitId(null); setProofNote(""); setProofCount(1); }}
-                data-modal-close-trigger
-                className="flex-1 py-2.5 rounded-xl text-sm font-medium"
-                style={{ background: "rgba(255,255,255,0.06)", color: "var(--muted-foreground)" }}>
-                {t('cancel_short')}
-              </button>
-              <button onClick={submitHabit} disabled={submitting}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold"
-                style={{ background: "var(--neon-green)", color: "#0E1117", opacity: submitting ? 0.6 : 1 }}>
-                {submitting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
-                {t('done_mark')}
-              </button>
-            </div>
+      <Sheet
+        open={!!proofHabitId}
+        onClose={closeProof}
+        size="sm"
+        title={proofHabit ? cleanHabitName(proofHabit.name) : undefined}
+        description={t('groups_proof_ph')}
+        icon={<ProofIcon className="w-5 h-5" />}
+        footer={
+          <div className="flex gap-2">
+            <button type="button" onClick={closeProof} className={sheetBtn.secondary}>
+              {t('cancel_short')}
+            </button>
+            <button type="button" onClick={submitHabit} disabled={submitting} className={sheetBtn.primary}>
+              {submitting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+              {t('done_mark')}
+            </button>
           </div>
-        </div>
-        );
-      })()}
+        }
+      >
+        {needsCount && (
+          <div className="mb-3">
+            <label className="text-xs font-medium mb-1.5 block" style={{ color: "var(--muted-foreground)" }}>
+              {t('groups_how_many')} {proofHabit?.unit ? `(${s.unitLabel(proofHabit.unit)})` : ""}
+            </label>
+            <input
+              type="number" min={1} max={9999}
+              className="font-mono"
+              style={{ ...inputStyle, textAlign: "center" }}
+              value={proofCount === 0 ? "" : proofCount}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === "") { setProofCount(0); return; }
+                setProofCount(Math.max(0, Math.min(9999, parseInt(raw) || 0)));
+              }}
+              onBlur={() => setProofCount((v) => Math.max(1, v))}
+            />
+          </div>
+        )}
+        <textarea
+          style={{ ...inputStyle, resize: "none", minHeight: 72, lineHeight: 1.5, fontSize: 13 }}
+          placeholder={t('groups_proof_hint')}
+          value={proofNote}
+          onChange={(e) => setProofNote(e.target.value)}
+          maxLength={200}
+          rows={3}
+          autoFocus
+        />
+        <p className="text-[11px] text-right font-mono" style={{ color: "var(--muted-foreground)" }}>{proofNote.length}/200</p>
+        {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
+      </Sheet>
+
+      {/* Guruh sozlamalari modal */}
+      <Sheet
+        open={showSettings}
+        onClose={() => setShowSettings(false)}
+        variant="dialog"
+        title={t('groups_settings_title')}
+        icon={<Settings className="w-5 h-5" />}
+        tone="neutral"
+      >
+        {leaveError && (
+          <p className="text-xs mb-3" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{leaveError}</p>
+        )}
+
+        <button type="button" onClick={() => leaveConfirm.tap("leave", handleLeaveGroup)} disabled={leaving || deletingGroup}
+          className={`w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 border transition-colors ${
+            leaveConfirm.isArmed("leave") ? "bg-rose-500/15 text-rose-400 border-rose-500/40" : "bg-white/5 border-transparent"
+          }`}
+          style={{ color: leaveConfirm.isArmed("leave") ? undefined : "var(--foreground)", opacity: leaving ? 0.6 : 1 }}>
+          {leaving ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
+          {leaveConfirm.isArmed("leave") ? t('groups_leave_confirm') : t('groups_leave')}
+        </button>
+
+        {isOwner && (
+          <button type="button" onClick={handleDeleteGroup} disabled={leaving || deletingGroup}
+            className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium"
+            style={{
+              background: confirmDelete ? "rgba(248,113,113,0.15)" : "rgba(248,113,113,0.08)",
+              color: "#F87171", border: `1px solid rgba(248,113,113,${confirmDelete ? 0.4 : 0.2})`,
+              opacity: deletingGroup ? 0.6 : 1,
+            }}>
+            {deletingGroup ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+            {confirmDelete ? t('groups_delete_confirm') : t('groups_delete')}
+          </button>
+        )}
+      </Sheet>
 
       {/* Reject modal */}
-      {/* Guruh sozlamalari modal */}
-      {showSettings && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)" }}
-          onClick={() => setShowSettings(false)}>
-          <div className="w-full max-w-sm p-5 rounded-2xl"
-            style={{ background: "#161B22", border: `1px solid rgba(255,255,255,0.1)` }}
-            onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-sm font-semibold mb-3" style={{ color: "var(--foreground)" }}>{t('groups_settings_title')}</h3>
-
-            {leaveError && (
-              <p className="text-xs mb-3" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{leaveError}</p>
-            )}
-
-            <button type="button" onClick={() => leaveConfirm.tap("leave", handleLeaveGroup)} disabled={leaving || deletingGroup}
-              className={`w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 border transition-colors ${
-                leaveConfirm.isArmed("leave") ? "bg-rose-500/15 text-rose-400 border-rose-500/40" : "bg-white/5 border-transparent"
-              }`}
-              style={{ color: leaveConfirm.isArmed("leave") ? undefined : "var(--foreground)", opacity: leaving ? 0.6 : 1 }}>
-              {leaving ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
-              {leaveConfirm.isArmed("leave") ? t('groups_leave_confirm') : t('groups_leave')}
+      <Sheet
+        open={!!rejectLogId}
+        onClose={closeReject}
+        variant="dialog"
+        title={t('groups_reject_reason')}
+        description={t('groups_reject_hint')}
+        icon={<XCircle className="w-5 h-5" />}
+        tone="danger"
+        footer={
+          <div className="flex gap-2">
+            <button type="button" onClick={closeReject} className={sheetBtn.secondary}>
+              {t('cancel_short')}
             </button>
-
-            {isOwner && (
-              <button type="button" onClick={handleDeleteGroup} disabled={leaving || deletingGroup}
-                className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium"
-                style={{
-                  background: confirmDelete ? "rgba(248,113,113,0.15)" : "rgba(248,113,113,0.08)",
-                  color: "#F87171", border: `1px solid rgba(248,113,113,${confirmDelete ? 0.4 : 0.2})`,
-                  opacity: deletingGroup ? 0.6 : 1,
-                }}>
-                {deletingGroup ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                {confirmDelete ? t('groups_delete_confirm') : t('groups_delete')}
-              </button>
-            )}
-
-            <button type="button" onClick={() => setShowSettings(false)}
-              data-modal-close-trigger
-              className="w-full py-2.5 rounded-xl text-sm font-medium mt-3"
-              style={{ color: "var(--muted-foreground)" }}>
-              {t('close')}
+            <button type="button" onClick={handleRejectSubmit} disabled={rejecting || !rejectReason.trim()} className={sheetBtn.danger}>
+              {rejecting ? <Loader2 size={15} className="animate-spin" /> : <X size={15} />}
+              {t('reject')}
             </button>
           </div>
-        </div>
-      )}
-
-      {rejectLogId && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)" }}
-          onClick={() => { setRejectLogId(null); setRejectReason(""); }}>
-          <div className="w-full max-w-sm p-5 rounded-2xl"
-            style={{ background: "#161B22", border: `1px solid rgba(248,113,113,0.3)` }}
-            onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-sm font-semibold mb-1" style={{ color: "var(--foreground)" }}>{t('groups_reject_reason')}</h3>
-            <p className="text-xs mb-3" style={{ color: "var(--muted-foreground)" }}>{t('groups_reject_hint')}</p>
-            <textarea
-              style={{ ...inputStyle, resize: "none", minHeight: 72, fontSize: 13 }}
-              placeholder={t('groups_reject_ph')}
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              rows={3} autoFocus
-            />
-            {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
-            <div className="flex gap-2 mt-3">
-              <button onClick={() => { setRejectLogId(null); setRejectReason(""); setError(""); }}
-                data-modal-close-trigger
-                className="flex-1 py-2.5 rounded-xl text-sm font-medium"
-                style={{ background: "rgba(255,255,255,0.06)", color: "var(--muted-foreground)" }}>
-                {t('cancel_short')}
-              </button>
-              <button onClick={handleRejectSubmit} disabled={rejecting || !rejectReason.trim()}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold"
-                style={{ background: "rgba(248,113,113,0.15)", color: "#F87171", opacity: rejecting ? 0.6 : 1 }}>
-                {rejecting ? <Loader2 size={15} className="animate-spin" /> : <X size={15} />}
-                {t('reject')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        }
+      >
+        <textarea
+          style={{ ...inputStyle, resize: "none", minHeight: 72, fontSize: 13 }}
+          placeholder={t('groups_reject_ph')}
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+          rows={3} autoFocus
+        />
+        {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
+      </Sheet>
 
       {/* Telegram link edit modal */}
-      {showTgEdit && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)" }}
-          onClick={() => setShowTgEdit(false)}>
-          <div className="w-full max-w-sm p-5 rounded-2xl"
-            style={{ background: "#161B22", border: `1px solid rgba(255,255,255,0.1)` }}
-            onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-2 mb-1">
-              <Send size={15} style={{ color: "#38BDF8" }} />
-              <h3 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{t('groups_tg_link')}</h3>
-            </div>
-            <p className="text-xs mb-3" style={{ color: "var(--muted-foreground)" }}>{t('groups_tg_hint')}</p>
-            <input
-              style={inputStyle}
-              placeholder={t('groups_tg_ph')}
-              value={tgInput}
-              onChange={(e) => setTgInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSaveTgLink()}
-              autoFocus
-            />
-            {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
-            <div className="flex gap-2 mt-4">
-              <button type="button" onClick={() => { setShowTgEdit(false); setError(""); }}
-                data-modal-close-trigger
-                className="flex-1 py-2.5 rounded-xl text-sm font-medium"
-                style={{ background: "rgba(255,255,255,0.06)", color: "var(--muted-foreground)" }}>
-                {t('cancel_short')}
-              </button>
-              <button type="button" onClick={handleSaveTgLink} disabled={savingTg}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold"
-                style={{ background: "rgba(56,189,248,0.15)", color: "#38BDF8", border: "1px solid rgba(56,189,248,0.3)", opacity: savingTg ? 0.6 : 1 }}>
-                {savingTg ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
-                {t('save')}
-              </button>
-            </div>
+      <Sheet
+        open={showTgEdit}
+        onClose={closeTgEdit}
+        variant="dialog"
+        title={t('groups_tg_link')}
+        description={t('groups_tg_hint')}
+        icon={<Send className="w-5 h-5 text-sky-400" />}
+        tone="neutral"
+        footer={
+          <div className="flex gap-2">
+            <button type="button" onClick={closeTgEdit} className={sheetBtn.secondary}>
+              {t('cancel_short')}
+            </button>
+            <button type="button" onClick={handleSaveTgLink} disabled={savingTg} className={sheetBtn.primary}>
+              {savingTg ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+              {t('save')}
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <input
+          style={inputStyle}
+          placeholder={t('groups_tg_ph')}
+          value={tgInput}
+          onChange={(e) => setTgInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSaveTgLink()}
+          autoFocus
+        />
+        {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
+      </Sheet>
 
       <AddGroupHabitModal
         isOpen={showAddHabit}

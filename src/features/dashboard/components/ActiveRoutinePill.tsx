@@ -44,7 +44,7 @@ export function ActiveRoutinePill({ userId, onNavigate }: ActiveRoutinePillProps
       <button
         type="button"
         onClick={() => onNavigate?.("habits?section=routines")}
-        className="w-full flex items-center gap-3 rounded-2xl bg-slate-900/50 border border-dashed border-slate-700/80 p-3 text-left cursor-pointer active:scale-[0.99] transition-all"
+        className="w-full flex items-center gap-3 rounded-[22px] bg-white/[0.035] border border-dashed border-white/[0.12] p-3 text-left cursor-pointer active:scale-[0.99] transition-all"
       >
         <span className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center shrink-0">
           <CalendarPlus className="w-4 h-4 text-emerald-400" />
@@ -66,7 +66,7 @@ export function ActiveRoutinePill({ userId, onNavigate }: ActiveRoutinePillProps
     : { text: t("rt_done"), cls: "bg-slate-800/60 border-slate-600/40 text-slate-400" };
 
   return (
-    <section className="rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-xl p-3.5 transition-all shadow-lg">
+    <section className="card-surface p-3.5 transition-all">
       <div
         onClick={() => setIsExpanded((prev) => !prev)}
         className="flex items-center justify-between gap-2 cursor-pointer select-none"
@@ -84,13 +84,13 @@ export function ActiveRoutinePill({ userId, onNavigate }: ActiveRoutinePillProps
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border font-medium tracking-wide uppercase ${badge.cls}`}>
+          <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold tracking-wide uppercase ${badge.cls}`}>
             {badge.text}
           </span>
           <button
             type="button"
             aria-label={t("rt_toggle_aria")}
-            className="p-0.5 rounded-lg text-slate-400 hover:text-slate-200 transition-colors"
+            className="w-10 h-10 -my-2.5 -mr-2 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-200 transition-colors"
           >
             {isExpanded ? <ChevronUp className="w-4 h-4 stroke-[2]" /> : <ChevronDown className="w-4 h-4 stroke-[2]" />}
           </button>
@@ -140,7 +140,7 @@ export function ActiveRoutinePill({ userId, onNavigate }: ActiveRoutinePillProps
               <button
                 type="button"
                 onClick={() => onNavigate("habits?section=routines")}
-                className="w-full text-center text-[11px] font-semibold text-emerald-400/90 pt-1 cursor-pointer"
+                className="w-full min-h-10 text-center text-[11px] font-semibold text-emerald-400/90 cursor-pointer"
               >
                 {t("rt_edit")}
               </button>

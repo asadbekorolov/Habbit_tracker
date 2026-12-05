@@ -5,18 +5,18 @@ import { GroupWeeklyCompetition } from "../../GroupWeeklyCompetition";
 import type { GroupDetailState } from "../useGroupDetail";
 
 export function LeaderboardTab({ s }: { s: GroupDetailState }) {
-  const { profile, group, card, t, leaderboard } = s;
+  const { profile, group, t, leaderboard } = s;
 
   return (
     <div className="flex flex-col gap-3">
-      <GroupWeeklyCompetition groupId={group.id} myUserId={profile.id} card={card} />
+      <GroupWeeklyCompetition groupId={group.id} myUserId={profile.id} />
       <div className="px-1 pb-1">
         <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
           {t('groups_only_approved_counted')}
         </p>
       </div>
       {leaderboard.length === 0 ? (
-        <div style={card} className="p-8 flex flex-col items-center gap-2">
+        <div className="card-surface p-8 flex flex-col items-center gap-2">
           <Trophy size={28} style={{ color: "var(--muted-foreground)" }} />
           <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t('groups_no_approved')}</p>
         </div>
@@ -25,21 +25,20 @@ export function LeaderboardTab({ s }: { s: GroupDetailState }) {
           const isMe = entry.userId === profile.id;
           const medalColors = ["#FBBF24", "#94A3B8", "#B45309"];
           return (
-            <div key={entry.userId} className="flex items-center gap-3 p-3.5 rounded-2xl"
-              style={{
-                ...card,
-                background: isMe ? ("rgba(74,222,128,0.06)") : card.background,
-                border: isMe ? "1px solid rgba(74,222,128,0.25)" : card.border,
-              }}>
+            <div key={entry.userId} className="card-surface flex items-center gap-3 p-3.5"
+              style={isMe ? {
+                background: "rgb(var(--brand-light-rgb) / 0.06)",
+                border: "1px solid rgb(var(--brand-light-rgb) / 0.25)",
+              } : undefined}>
               <div className="w-8 flex justify-center shrink-0">
                 {i < 3 ? (
                   <Trophy size={18} style={{ color: medalColors[i] }} strokeWidth={2.5} />
                 ) : (
-                  <span className="text-xs font-bold opacity-40" style={{ fontFamily: "'Geist Mono', monospace" }}>{i + 1}</span>
+                  <span className="text-xs font-bold font-mono opacity-40">{i + 1}</span>
                 )}
               </div>
               <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold shrink-0 overflow-hidden"
-                style={{ background: entry.color || "#4ADE80", color: "#0E1117" }}>
+                style={{ background: entry.color || "var(--color-emerald-400)", color: "#0B0F17" }}>
                 {entry.avatarUrl ? (
                   <img src={entry.avatarUrl} alt="" className="w-9 h-9 object-cover" />
                 ) : (
@@ -47,7 +46,7 @@ export function LeaderboardTab({ s }: { s: GroupDetailState }) {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium flex items-center gap-1.5" style={{ color: isMe ? "#4ADE80" : "var(--foreground)" }}>
+                <p className="text-sm font-medium flex items-center gap-1.5" style={{ color: isMe ? "var(--color-emerald-400)" : "var(--foreground)" }}>
                   {entry.name} {isMe && t('lb_you')}
                   <UserBadge active={entry.hasStar} size={12} />
                 </p>
@@ -56,14 +55,14 @@ export function LeaderboardTab({ s }: { s: GroupDetailState }) {
                     style={{
                       width: `${Math.min((entry.score / (leaderboard[0]?.score || 1)) * 100, 100)}%`,
                       maxWidth: 100,
-                      background: isMe ? "#4ADE80" : "rgba(255,255,255,0.15)",
+                      background: isMe ? "var(--color-emerald-400)" : "rgba(255,255,255,0.15)",
                     }} />
-                  <span className="text-xs" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
+                  <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
                     {t('grp_count_times').replace('{n}', String(entry.completed))}
                   </span>
                 </div>
               </div>
-              <span className="text-sm font-bold" style={{ color: isMe ? "#4ADE80" : "var(--foreground)", fontFamily: "'Geist Mono', monospace" }}>
+              <span className="text-sm font-bold font-mono" style={{ color: isMe ? "var(--color-emerald-400)" : "var(--foreground)" }}>
                 {entry.score}
               </span>
             </div>

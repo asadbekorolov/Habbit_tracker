@@ -260,7 +260,7 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
           body: diff > 0
             ? t('ai_mood_high').replace('{n}', String(diff))
             : t('ai_mood_low').replace('{n}', String(Math.abs(diff))),
-          color: "#4ADE80", bg: "rgba(74,222,128,0.07)", border: "rgba(74,222,128,0.2)",
+          color: "var(--color-emerald-400)", bg: "rgb(var(--brand-light-rgb) / 0.07)", border: "rgb(var(--brand-light-rgb) / 0.2)",
         });
       }
     }
@@ -665,14 +665,6 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
     });
   }, [heatmapByDate, totalHabits, lang]);
 
-  // Ilovadagi boshqa kartalar bilan bir xil: slate-900/50 fon, slate-800 chegara, 24px squircle
-  const card = {
-    background: "rgba(15,23,42,0.5)",
-    border: `1px solid rgba(30,41,59,0.8)`,
-    borderRadius: 24,
-    padding: 20,
-  };
-
   const getHeatColor = (score: number) => {
     if (score === 0) return "#1f2937"; // gray-800 or gray-200
     if (score === 1) return "#064e3b"; // emerald-950
@@ -786,7 +778,6 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
     weeklyData,
     weeklyComparison,
     trendData,
-    card,
     getHeatColor,
     kpis,
     lv,

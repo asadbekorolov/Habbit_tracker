@@ -2,12 +2,11 @@
 // ulashish / Telegram / saqlash; yoki "Matn" — raqamlar oddiy matn bo'lib.
 // Rasm asosiy yo'l (u ilovani ham ko'rsatadi), matn — chat va izohlar uchun.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { toPng } from "html-to-image";
 import { Capacitor } from "@capacitor/core";
-import { X, Share2, Send, Download, Loader2, Smartphone, Square, Info, AlignLeft, Copy, Check, ImageIcon } from "lucide-react";
-import { useScrollLock } from "../../../hooks/useScrollLock";
+import { Share2, Send, Download, Loader2, Smartphone, Square, Info, AlignLeft, Copy, Check, ImageIcon } from "lucide-react";
+import { Sheet } from "../../../components/Sheet";
 import { useReferralInfoQuery } from "../../../hooks/queries";
 import { getPosterFontCSS } from "../../../utils/posterFonts";
 import { PUBLIC_SITE_URL } from "../../../config/site";
@@ -41,7 +40,6 @@ async function waitImages(node: HTMLElement) {
 
 export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalProps) {
   const { t, lang, profile, bestStreak, totalMonth, avgPercent, totalHabits, heatmapData, getHeatColor, lv, coachNote, periodLabel } = s;
-  useScrollLock(isOpen);
   const [mode, setMode] = useState<PosterFormat | "text">("story");
   const isText = mode === "text";
   const format: PosterFormat = isText ? "story" : mode;
@@ -206,39 +204,15 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
   const scale = PREVIEW_SCALE[format];
   const { w, h } = POSTER_SIZE[format];
 
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain touch-none"
-      style={{ background: "rgba(0,0,0,0.78)", backdropFilter: "blur(4px)" }}
-      onClick={() => !busy && onClose()}
+  return (
+    <Sheet
+      open={isOpen}
+      onClose={onClose}
+      dismissible={!busy}
+      icon={<Share2 className="w-5 h-5" />}
+      title={t("share_modal_title")}
     >
-      <div
-        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden max-h-[92vh] overflow-y-auto overscroll-contain touch-pan-y border border-slate-800/80"
-        style={{ background: "#0d121c", paddingBottom: "env(safe-area-inset-bottom)" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-500/10 border border-emerald-500/20">
-                <Share2 size={16} className="text-emerald-400" />
-              </div>
-              <h3 className="text-sm font-bold text-white">{t("share_modal_title")}</h3>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              data-modal-close-trigger
-              disabled={!!busy}
-              aria-label={t("ref_close")}
-              className="p-1.5 rounded-lg bg-white/[0.07]"
-            >
-              <X size={15} className="text-slate-400" />
-            </button>
-          </div>
-
+        <div className="space-y-4">
           {/* Format tanlovi */}
           <div className="grid grid-cols-3 gap-2">
             {([
@@ -281,7 +255,7 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
                 <button
                   type="button"
                   onClick={handleShareText}
-                  className="flex flex-col items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[11px] leading-tight text-center font-semibold bg-emerald-500 text-[#05210f] active:scale-[0.98]"
+                  className="flex flex-col items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[11px] leading-tight text-center font-semibold bg-emerald-500 text-slate-950 active:scale-[0.98]"
                 >
                   <Share2 size={17} /> {t("share_btn_share")}
                 </button>
@@ -331,7 +305,7 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
               type="button"
               onClick={handleShare}
               disabled={!!busy}
-              className="flex flex-col items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[11px] leading-tight text-center font-semibold bg-emerald-500 text-[#05210f] active:scale-[0.98] disabled:opacity-60"
+              className="flex flex-col items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[11px] leading-tight text-center font-semibold bg-emerald-500 text-slate-950 active:scale-[0.98] disabled:opacity-60"
             >
               {busy === "share" ? <Loader2 size={17} className="animate-spin" /> : <Share2 size={17} />} {t("share_btn_share")}
             </button>
@@ -351,8 +325,6 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
           </>
           )}
         </div>
-      </div>
-    </div>,
-    document.body,
+    </Sheet>
   );
 }

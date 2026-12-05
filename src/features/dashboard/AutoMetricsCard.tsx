@@ -90,7 +90,7 @@ export function AutoMetricsCard({ userId, isToday, storedSleepHours, storedScree
   }
 
   return (
-    <div className="rounded-2xl border border-white/[0.06] bg-[rgba(22,27,34,0.85)] p-4 space-y-3">
+    <div className="card-surface p-4 space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">{t("auto_metrics_title")}</p>
         {live?.supported && (live.screenGranted || live.sleepStatus === "ok") && (

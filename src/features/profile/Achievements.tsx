@@ -54,6 +54,7 @@ export function Achievements({}: AchievementsProps) {
           <button
             type="button"
             onClick={() => setShowSchool21Modal(true)}
+            aria-label={`${t('sec_badges')} ${unlockedTieredCount}/${badgesTotal}`}
             className="h-10 px-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-bold font-mono flex items-center gap-1.5 active:scale-95 cursor-pointer"
           >
             <Award size={14} /> {unlockedTieredCount}/{badgesTotal}
@@ -63,10 +64,9 @@ export function Achievements({}: AchievementsProps) {
 
       {/* Level card */}
       <div
-        className="p-5 rounded-2xl mb-6"
+        className="card-surface p-5 mb-6"
         style={{
-          background: "rgba(22,27,34,0.85)",
-          border: `1px solid ${lv.color}33`,
+          borderColor: `${lv.color}33`,
           boxShadow: `0 0 24px ${lv.color}12`,
         }}
       >
@@ -83,10 +83,10 @@ export function Achievements({}: AchievementsProps) {
                 {t('ach_current_level')}
               </p>
               <p className="text-xl font-bold leading-none" style={{ color: lv.color }}>
-                LVL {lv.level} — {levelName(t, lv.level)}
+                LVL <span className="font-mono">{lv.level}</span> — {levelName(t, lv.level)}
               </p>
-              <p className="text-xs mt-1" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
-                {score} {t('pp_points')}
+              <p className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>
+                <span className="font-mono">{score}</span> {t('pp_points')}
               </p>
             </div>
           </div>
@@ -105,7 +105,7 @@ export function Achievements({}: AchievementsProps) {
                   <div style={{ opacity: active ? 1 : 0.25 }}>
                     <HabitIcon emoji={iconNames[lvNum - 1]} size={18} noWrapper color={active ? lv.color : "var(--muted-foreground)"} />
                   </div>
-                  <span className="text-[9px]" style={{ color: active ? lv.color : "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
+                  <span className="text-[9px] font-mono" style={{ color: active ? lv.color : "var(--muted-foreground)" }}>
                     {lvNum}
                   </span>
                 </div>
@@ -120,7 +120,7 @@ export function Achievements({}: AchievementsProps) {
               <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
                 {t('ach_next_level').replace('{n}', String(lv.level + 1)).replace('{name}', levelName(t, lv.level + 1))}
               </span>
-              <span className="text-xs font-bold" style={{ color: lv.color, fontFamily: "'Geist Mono', monospace" }}>
+              <span className="text-xs font-bold font-mono" style={{ color: lv.color }}>
                 {score} / {lv.next}
               </span>
             </div>
@@ -160,8 +160,7 @@ export function Achievements({}: AchievementsProps) {
               key={badge.id}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setShowSchool21Modal(true); }}
               onClick={() => setShowSchool21Modal(true)}
-              className={`p-5 rounded-2xl flex flex-col items-center text-center transition-all cursor-pointer ${badge.isUnlocked ? "opacity-100" : "opacity-70"}`}
-              style={{ background: "rgba(22,27,34,0.85)", border: "1px solid rgba(255,255,255,0.06)" }}
+              className={`card-surface p-5 flex flex-col items-center text-center transition-all cursor-pointer ${badge.isUnlocked ? "opacity-100" : "opacity-70"}`}
             >
               <div className="w-14 h-14 rounded-full flex items-center justify-center mb-3 transition-colors" style={{ background: badge.isUnlocked ? `${badge.color}25` : "#30363D", border: `2px solid ${badge.isUnlocked ? badge.color : "transparent"}` }}>
                 <Icon size={24} style={{ color: badge.isUnlocked ? badge.color : "#8B949E" }} />

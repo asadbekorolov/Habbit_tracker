@@ -34,7 +34,7 @@ export function WeekdayPicker({ value, onChange }: { value: number[]; onChange: 
             key={p.id}
             type="button"
             onClick={() => onChange([...p.days])}
-            className={`flex-1 py-1.5 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer ${
+            className={`flex-1 min-h-10 py-1.5 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer ${
               preset === p.id
                 ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
                 : "bg-transparent border-slate-700 text-slate-400"
@@ -53,7 +53,7 @@ export function WeekdayPicker({ value, onChange }: { value: number[]; onChange: 
               type="button"
               aria-pressed={on}
               onClick={() => onChange(toggleDay(value, d))}
-              className={`py-2 rounded-xl text-xs font-mono font-bold border transition-all active:scale-95 cursor-pointer ${
+              className={`min-h-10 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 cursor-pointer ${
                 on
                   ? "bg-emerald-500 border-emerald-400 text-slate-950"
                   : "bg-slate-800/50 border-slate-700 text-slate-400"

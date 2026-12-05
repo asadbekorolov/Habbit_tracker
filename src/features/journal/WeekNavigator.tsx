@@ -76,26 +76,26 @@ export function WeekNavigator({ userId, selectedDate, onSelectDate, onOpenDay }:
   };
 
   return (
-    <section className="rounded-3xl bg-slate-900/50 border border-slate-800/80 p-4 space-y-3">
+    <section className="card-surface p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => shiftWeek(-1)}
           aria-label={t("journal_prev_week")}
-          className="p-2 rounded-xl bg-slate-800/70 text-slate-300 active:scale-95 cursor-pointer"
+          className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl bg-slate-800/70 text-slate-300 active:scale-95 cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
         <div className="text-center min-w-0">
           <p className="text-sm font-semibold text-slate-100 truncate">{title}</p>
-          <p className="text-[11px] font-mono text-slate-400">{subtitle}</p>
+          <p className="text-[11px] text-slate-400">{subtitle}</p>
         </div>
         <button
           type="button"
           onClick={() => shiftWeek(1)}
           disabled={isCurrentWeek}
           aria-label={t("journal_next_week")}
-          className="p-2 rounded-xl bg-slate-800/70 text-slate-300 active:scale-95 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+          className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl bg-slate-800/70 text-slate-300 active:scale-95 cursor-pointer disabled:opacity-30 disabled:cursor-default"
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -130,7 +130,7 @@ export function WeekNavigator({ userId, selectedDate, onSelectDate, onOpenDay }:
                 isSelected ? "bg-emerald-500 border-emerald-400 text-slate-950 shadow-[0_0_12px_rgb(var(--brand-rgb)/0.35)]" : tone
               } ${d === today && !isSelected ? "ring-1 ring-emerald-400/70" : ""}`}
             >
-              <span className="text-[10px] font-mono opacity-80">{DAYS_SHORT[lang][parseDateStr(d).getDay()]}</span>
+              <span className="text-[10px] opacity-80">{DAYS_SHORT[lang][parseDateStr(d).getDay()]}</span>
               <span className="text-sm font-mono font-bold leading-none">{+d.slice(8)}</span>
               <span className="text-[9px] font-mono opacity-80">{isFuture || free ? "—" : `${pct}%`}</span>
             </button>
@@ -151,7 +151,7 @@ export function WeekNavigator({ userId, selectedDate, onSelectDate, onOpenDay }:
             <span className="flex-1 min-w-0 text-sm font-semibold text-slate-200 truncate">{t("journal_view_day")}</span>
             <span className="text-xs text-slate-400 shrink-0">
               {st && st.total > 0
-                ? <span className="font-mono">{t("journal_day_done").replace("{d}", String(st.done)).replace("{n}", String(st.total))}</span>
+                ? <span className="tabular-nums">{t("journal_day_done").replace("{d}", String(st.done)).replace("{n}", String(st.total))}</span>
                 : st ? t("journal_day_free") : null}
             </span>
             <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />

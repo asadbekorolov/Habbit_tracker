@@ -32,7 +32,8 @@ import { useProfile } from "../../store/UserContext";
 import { ShareHabitsModal } from "./ShareHabitsModal";
 import { EnterPackCodeModal } from "./EnterPackCodeModal";
 import { ImportHabitPackModal } from "./ImportHabitPackModal";
-import { Share2, KeyRound } from "lucide-react";
+import { Share2, KeyRound, ChevronLeft } from "lucide-react";
+import { Sheet, sheetBtn } from "../../components/Sheet";
 import { unitLabel } from "../../utils/habitUnit";
 
 interface HabitsManagerProps {
@@ -124,14 +125,6 @@ export function HabitsManager({}: HabitsManagerProps) {
   // shuning uchun har qatorda yuqoriga/pastga tugmalari chiqadi.
   const [reorderMode, setReorderMode] = useState(false);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
-
-  const card = {
-    background: "rgba(22,27,34,0.95)",
-    border: `1px solid rgba(255,255,255,0.08)`,
-    borderRadius: 24,
-    boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
-    padding: 24,
-  };
 
   useEffect(() => {
     if (habitsData) {
@@ -289,7 +282,7 @@ export function HabitsManager({}: HabitsManagerProps) {
       type="button"
       onClick={() => setReorderMode((v) => !v)}
       aria-pressed={reorderMode}
-      className={`h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+      className={`h-10 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
         reorderMode ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" : "bg-white/5 text-slate-400 border border-white/10"
       }`}
     >
@@ -419,130 +412,102 @@ export function HabitsManager({}: HabitsManagerProps) {
       )}
 
       {/* Goal Pack Modal */}
-      {showGoalPack && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)" }}
-          onClick={() => { setShowGoalPack(false); setSelectedGoal(null); }}>
-          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl overflow-hidden"
-            style={{ background: "#161B22", maxHeight: "85vh", overflowY: "auto", paddingBottom: "env(safe-area-inset-bottom)" }}
-            onClick={(e) => e.stopPropagation()}>
-            <div className="p-5">
-              <div className="flex items-center gap-2 mb-4">
-                {selectedGoal && (
-                  <button type="button" onClick={() => setSelectedGoal(null)}
-                    className="p-1.5 rounded-lg mr-1"
-                    style={{ background: "rgba(255,255,255,0.07)" }}>
-                    <X size={15} style={{ color: "var(--foreground)" }} />
-                  </button>
-                )}
-                <div className="flex-1">
-                  <h3 className="text-sm font-bold" style={{ color: "var(--foreground)" }}>
-                    {selectedGoal ? t(GOAL_PACKS.find((g) => g.id === selectedGoal)?.labelKey as any) : t('habits_bundle_title')}
-                  </h3>
-                  <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-                    {selectedGoal ? t(GOAL_PACKS.find((g) => g.id === selectedGoal)?.descKey as any) : t('habits_bundle_sub')}
+      <Sheet
+        open={showGoalPack}
+        onClose={() => { setShowGoalPack(false); setSelectedGoal(null); }}
+        title={selectedGoal ? t(GOAL_PACKS.find((g) => g.id === selectedGoal)?.labelKey as any) : t('habits_bundle_title')}
+        description={selectedGoal ? t(GOAL_PACKS.find((g) => g.id === selectedGoal)?.descKey as any) : t('habits_bundle_sub')}
+        icon={<Sparkles className="w-5 h-5" />}
+        footer={selectedGoal ? (
+          <div className="space-y-2">
+            {addError && <p className="text-xs px-3 py-2 rounded-lg" style={{ background: "rgba(248,113,113,0.1)", color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{addError}</p>}
+            <button type="button"
+              onClick={handleBulkAdd}
+              disabled={bulkAdding || checkedPack.size === 0}
+              className={sheetBtn.primary}>
+              {bulkAdding ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
+              {bulkAdding ? t('habits_bulk_adding') : <><span className="font-mono">{checkedPack.size}</span> {t('habits_bulk_add_btn')}</>}
+            </button>
+          </div>
+        ) : undefined}
+      >
+        {!selectedGoal ? (
+          <div className="grid grid-cols-2 gap-3">
+            {GOAL_PACKS.map((g) => (
+              <button key={g.id} type="button"
+                onClick={() => {
+                  setSelectedGoal(g.id);
+                  setCheckedPack(new Set(g.habits.map((_, i) => i)));
+                }}
+                className="flex flex-col items-start gap-2 p-4 rounded-2xl text-left transition-all"
+                style={{
+                  background: `${g.color}12`,
+                  border: `1px solid ${g.color}30`,
+                }}>
+                <HabitIcon emoji={g.emoji} size={28} noWrapper color={g.color} />
+                <div>
+                  <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{t(g.labelKey as any)}</p>
+                  <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{t(g.descKey as any)}</p>
+                  <p className="text-[10px] mt-1.5 font-semibold" style={{ color: g.color }}>
+                    {t('hab_n_habits').replace('{n}', String(g.habits.length))}
                   </p>
                 </div>
-                <button type="button" onClick={() => { setShowGoalPack(false); setSelectedGoal(null); }}
-                  data-modal-close-trigger aria-label={t('close')}
-                  className="w-10 h-10 flex items-center justify-center rounded-xl"
-                  style={{ background: "rgba(255,255,255,0.07)" }}>
-                  <X size={15} style={{ color: "var(--muted-foreground)" }} />
-                </button>
-              </div>
-
-              {!selectedGoal ? (
-                <div className="grid grid-cols-2 gap-3">
-                  {GOAL_PACKS.map((g) => (
-                    <button key={g.id} type="button"
-                      onClick={() => {
-                        setSelectedGoal(g.id);
-                        setCheckedPack(new Set(g.habits.map((_, i) => i)));
-                      }}
-                      className="flex flex-col items-start gap-2 p-4 rounded-2xl text-left transition-all"
-                      style={{
-                        background: `${g.color}12`,
-                        border: `1px solid ${g.color}30`,
-                      }}>
-                      <HabitIcon emoji={g.emoji} size={28} noWrapper color={g.color} />
-                      <div>
-                        <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{t(g.labelKey as any)}</p>
-                        <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{t(g.descKey as any)}</p>
-                        <p className="text-[10px] mt-1.5 font-semibold" style={{ color: g.color }}>
-                          {t('hab_n_habits').replace('{n}', String(g.habits.length))}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <>
-                  {(() => {
-                    const goal = GOAL_PACKS.find((g) => g.id === selectedGoal)!;
-                    return (
-                      <div className="flex flex-col gap-2">
-                        {goal.habits.map((h, i) => {
-                          const checked = checkedPack.has(i);
-                          return (
-                            <button key={i} type="button"
-                              onClick={() => setCheckedPack((prev) => {
-                                const next = new Set(prev);
-                                checked ? next.delete(i) : next.add(i);
-                                return next;
-                              })}
-                              className="flex items-center gap-3 p-3 rounded-xl text-left transition-all"
-                              style={{
-                                background: checked
-                                  ? `${goal.color}12`
-                                  : "rgba(255,255,255,0.03)",
-                                border: `1px solid ${checked ? `${goal.color}35` : "rgba(255,255,255,0.06)"}`,
-                              }}>
-                              <div className="w-5 h-5 rounded-md flex items-center justify-center shrink-0"
-                                style={{ background: checked ? goal.color : "rgba(255,255,255,0.1)" }}>
-                                {checked && <Check size={12} style={{ color: "#0E1117" }} />}
-                              </div>
-                              <HabitIcon emoji={h.emoji} size={20} />
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{h.name}</p>
-                                <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
-                                  {h.metric === "check" ? t('habits_yesno_label')
-                                    : h.metric === "time" ? `${h.target} ${t('minutes')}`
-                                    : `${h.target} ${unitLabel(t, h.unit)}`}
-                                  {h.type === "negative" && <span className="ml-1.5 px-1 rounded text-[10px]" style={{ background: "rgba(248,113,113,0.15)", color: "#F87171" }}>{t('habits_restriction_badge')}</span>}
-                                </p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                        {addError && <p className="text-xs px-3 py-2 rounded-lg" style={{ background: "rgba(248,113,113,0.1)", color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{addError}</p>}
-                        <button type="button"
-                          onClick={handleBulkAdd}
-                          disabled={bulkAdding || checkedPack.size === 0}
-                          className="mt-2 w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all"
-                          style={{
-                            background: checkedPack.size === 0 ? "rgba(74,222,128,0.3)" : "var(--neon-green)",
-                            color: "#0E1117",
-                            opacity: bulkAdding ? 0.7 : 1,
-                          }}>
-                          {bulkAdding ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
-                          {bulkAdding ? t('habits_bulk_adding') : `${checkedPack.size} ${t('habits_bulk_add_btn')}`}
-                        </button>
-                      </div>
-                    );
-                  })()}
-                </>
-              )}
-            </div>
+              </button>
+            ))}
           </div>
-        </div>
-      )}
+        ) : (() => {
+          const goal = GOAL_PACKS.find((g) => g.id === selectedGoal)!;
+          return (
+            <div className="flex flex-col gap-2">
+              <button type="button" onClick={() => setSelectedGoal(null)}
+                className="self-start min-h-10 -ml-2 px-2 flex items-center gap-1 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition-colors">
+                <ChevronLeft size={16} />
+                {t('back')}
+              </button>
+              {goal.habits.map((h, i) => {
+                const checked = checkedPack.has(i);
+                return (
+                  <button key={i} type="button"
+                    onClick={() => setCheckedPack((prev) => {
+                      const next = new Set(prev);
+                      checked ? next.delete(i) : next.add(i);
+                      return next;
+                    })}
+                    className="flex items-center gap-3 p-3 rounded-xl text-left transition-all"
+                    style={{
+                      background: checked
+                        ? `${goal.color}12`
+                        : "rgba(255,255,255,0.03)",
+                      border: `1px solid ${checked ? `${goal.color}35` : "rgba(255,255,255,0.06)"}`,
+                    }}>
+                    <div className="w-5 h-5 rounded-md flex items-center justify-center shrink-0"
+                      style={{ background: checked ? goal.color : "rgba(255,255,255,0.1)" }}>
+                      {checked && <Check size={12} className="text-slate-950" />}
+                    </div>
+                    <HabitIcon emoji={h.emoji} size={20} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{h.name}</p>
+                      <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
+                        {h.metric === "check" ? t('habits_yesno_label')
+                          : h.metric === "time" ? `${h.target} ${t('minutes')}`
+                          : `${h.target} ${unitLabel(t, h.unit)}`}
+                        {h.type === "negative" && <span className="ml-1.5 px-1 rounded text-[10px]" style={{ background: "rgba(248,113,113,0.15)", color: "#F87171" }}>{t('habits_restriction_badge')}</span>}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
+      </Sheet>
 
       {/* Positive habits */}
-      <div style={card}>
+      <div className="card-surface p-6">
         <div className="flex items-center gap-2 mb-4">
           <CheckCircle2 size={16} style={{ color: "var(--neon-green)" }} />
           <h3 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{t('habits_positive_section')}</h3>
-          <span className="ml-auto text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: "rgba(74,222,128,0.1)", color: "var(--neon-green)" }}>
+          <span className="ml-auto text-xs px-2 py-0.5 rounded-full font-medium bg-emerald-400/10 text-emerald-400">
             {t('hab_count_n').replace('{n}', String(positiveHabits.length))}
           </span>
           {reorderToggle(positiveHabits.length)}
@@ -555,7 +520,7 @@ export function HabitsManager({}: HabitsManagerProps) {
                 <HabitRow key={h.id} habit={h} isFirst={i === 0} isLast={i === positiveHabits.length - 1}
                   onStartEdit={startEditing} onDelete={handleDelete}
                   onSelectAnalytics={setAnalyticsHabit}
-                  accentColor="rgba(74,222,128" rowBg={"rgba(74,222,128,0.04)"} rowBorder="rgba(74,222,128,0.1)"
+                  accentColor="rgb(var(--brand-light-rgb)" rowBg="rgb(var(--brand-light-rgb) / 0.04)" rowBorder="rgb(var(--brand-light-rgb) / 0.1)"
                   {...dragProps} />
               ))}
             </div>
@@ -564,7 +529,7 @@ export function HabitsManager({}: HabitsManagerProps) {
       </div>
 
       {/* Negative habits */}
-      <div style={{ ...card, border: `1px solid rgba(248,113,113,0.12)` }}>
+      <div className="card-surface p-6" style={{ borderColor: "rgba(248,113,113,0.12)" }}>
         <div className="flex items-center gap-2 mb-4">
           <XCircle size={16} style={{ color: "var(--coral-red)" }} />
           <h3 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{t('habits_negative_section')}</h3>
@@ -581,7 +546,7 @@ export function HabitsManager({}: HabitsManagerProps) {
                 <HabitRow key={h.id} habit={h} isFirst={i === 0} isLast={i === negativeHabits.length - 1}
                   onStartEdit={startEditing} onDelete={handleDelete}
                   onSelectAnalytics={setAnalyticsHabit}
-                  accentColor="rgba(248,113,113" rowBg={"rgba(248,113,113,0.04)"} rowBorder="rgba(248,113,113,0.1)"
+                  accentColor="rgb(248 113 113" rowBg="rgb(248 113 113 / 0.04)" rowBorder="rgb(248 113 113 / 0.1)"
                   {...dragProps} />
               ))}
             </div>
@@ -654,10 +619,10 @@ function HabitRow({
       className={`flex items-center gap-2 px-3 py-2.5 rounded-xl group transition-all relative overflow-hidden ${reorder ? "" : "cursor-pointer active:scale-[0.99]"}`}
       style={{
         background: rowBg,
-        border: `1px solid ${isDragOver ? `${accentColor},0.5)` : rowBorder}`,
+        border: `1px solid ${isDragOver ? `${accentColor} / 0.5)` : rowBorder}`,
         opacity: isDragging ? 0.4 : 1,
         transform: isDragOver ? "scale(1.01)" : "scale(1)",
-        boxShadow: isDragOver ? `0 0 0 2px ${accentColor},0.3)` : "none",
+        boxShadow: isDragOver ? `0 0 0 2px ${accentColor} / 0.3)` : "none",
       }}
     >
       {/* Card Accent Glow */}

@@ -442,13 +442,6 @@ export function useAdminPanelState({ profile }: AdminPanelProps) {
     }
   }
 
-  const cardStyle: React.CSSProperties = {
-    background: "rgba(22,27,34,0.85)",
-    border: `1px solid rgba(255,255,255,0.06)`,
-    borderRadius: 14,
-    padding: 20,
-  };
-
   const tabs: { id: AdminTab; label: string; icon: any; badge?: number }[] = [
     { id: "overview", label: t('admin_tab_stats'), icon: ShieldAlert },
     { id: "users", label: t('admin_tab_users'), icon: Users },
@@ -587,7 +580,6 @@ export function useAdminPanelState({ profile }: AdminPanelProps) {
     openDetailsModal,
     handleResetData,
     handleSendGlobalPush,
-    cardStyle,
     tabs,
   };
 }

@@ -4,10 +4,10 @@ import { DATE_LOCALE } from "../adminShared";
 import type { AdminPanelState } from "../useAdminPanelState";
 
 export function HealthTab({ s }: { s: AdminPanelState }) {
-  const { t, lang, inactiveGroups, healthLoading, deletingGroupId, handleDeleteGroup, cardStyle } = s;
+  const { t, lang, inactiveGroups, healthLoading, deletingGroupId, handleDeleteGroup } = s;
 
   return (
-    <div style={cardStyle}>
+    <div className="card-surface p-5">
       <div className="flex items-center gap-2 mb-4">
         <HeartPulse size={18} style={{ color: "#F87171" }} />
         <h3 className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{t('health_inactive_groups')}</h3>

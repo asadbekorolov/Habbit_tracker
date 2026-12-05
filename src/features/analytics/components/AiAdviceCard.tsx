@@ -20,7 +20,7 @@ export function AiAdviceCard({ s }: { s: AnalyticsData }) {
            </p>
            <button
              onClick={handlePremiumAI}
-             className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black transition-all active:scale-95 flex items-center gap-2"
+             className="min-h-10 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition-all active:scale-95 flex items-center gap-2"
            >
               {t('anl_advice_btn')} ({PREMIUM_AI_COST} <Coins className="w-3.5 h-3.5 fill-current" />)
            </button>

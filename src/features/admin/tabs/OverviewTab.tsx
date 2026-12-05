@@ -3,7 +3,7 @@ import { Users, ListChecks, Loader2, AlertTriangle, Trash2, Megaphone, Check, X,
 import type { AdminPanelState } from "../useAdminPanelState";
 
 export function OverviewTab({ s }: { s: AdminPanelState }) {
-  const { t, setActiveTab, stats, statHover, setStatHover, resetting, pushTitle, setPushTitle, pushBody, setPushBody, pushSending, pendingApprovals, moderationLoading, actioningId, rejectLogId, setRejectLogId, rejectReason, setRejectReason, handleApproveLog, handleRejectSubmit, handleResetData, handleSendGlobalPush, cardStyle } = s;
+  const { t, setActiveTab, stats, statHover, setStatHover, resetting, pushTitle, setPushTitle, pushBody, setPushBody, pushSending, pendingApprovals, moderationLoading, actioningId, rejectLogId, setRejectLogId, rejectReason, setRejectReason, handleApproveLog, handleRejectSubmit, handleResetData, handleSendGlobalPush } = s;
 
   return (
     <>
@@ -11,12 +11,11 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
       <div className="grid grid-cols-2 gap-2 sm:gap-4">
         {[
           { label: t('admin_stat_users'), value: stats.users, icon: Users, color: "#3B82F6", bg: "rgba(59,130,246,0.12)", onClick: () => setActiveTab("users") },
-          { label: t('admin_stat_habits'), value: stats.habits, icon: ListChecks, color: "#4ADE80", bg: "rgba(74,222,128,0.12)" },
+          { label: t('admin_stat_habits'), value: stats.habits, icon: ListChecks, color: "var(--color-emerald-400)", bg: "rgb(var(--brand-light-rgb) / 0.12)" },
         ].map((stat) => (
           <div
             key={stat.label}
             style={{
-              ...cardStyle,
               padding: 14,
               cursor: stat.onClick ? "pointer" : "default",
               transition: "transform 0.15s, border-color 0.15s",
@@ -24,7 +23,7 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
                 ? { transform: "scale(1.02)", borderColor: "var(--neon-green)" }
                 : {}),
             }}
-            className="flex flex-col"
+            className="card-surface flex flex-col"
             onClick={stat.onClick}
             onMouseEnter={stat.onClick ? () => setStatHover(stat.label) : undefined}
             onMouseLeave={stat.onClick ? () => setStatHover(null) : undefined}
@@ -36,7 +35,7 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center mb-2 sm:mb-3" style={{ background: stat.bg }}>
               <stat.icon size={16} style={{ color: stat.color }} />
             </div>
-            <p className="text-xl sm:text-3xl font-bold leading-none truncate" style={{ color: "var(--foreground)", fontFamily: "'Geist Mono', monospace" }}>
+            <p className="text-xl sm:text-3xl font-bold font-mono leading-none truncate" style={{ color: "var(--foreground)" }}>
               {stat.value}
             </p>
             <p className="text-[10px] sm:text-xs mt-1.5 sm:mt-2 truncate" style={{ color: "var(--muted-foreground)" }}>
@@ -47,9 +46,9 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
       </div>
 
       {/* Moderatsiya — barcha guruhlar bo'yicha kutilayotgan isbotlar */}
-      <div style={cardStyle}>
+      <div className="card-surface p-5">
         <div className="flex items-center gap-2 mb-4">
-          <ClipboardCheck size={18} style={{ color: "#4ADE80" }} />
+          <ClipboardCheck size={18} className="text-emerald-400" />
           <h3 className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{t('mod_title')}</h3>
         </div>
         {moderationLoading ? (
@@ -62,7 +61,7 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
               <div key={item.id} className="p-3 rounded-xl" style={{ background: "rgba(255,255,255,0.03)" }}>
                 <div className="flex items-start gap-3">
                   <div className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                    style={{ background: item.profiles?.avatar_color || "#4ADE80", color: "#000" }}>
+                    style={{ background: item.profiles?.avatar_color || "var(--color-emerald-400)", color: "#000" }}>
                     {(item.profiles?.display_name || "?").split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -84,7 +83,7 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
                       placeholder={t('mod_reject_placeholder')}
-                      className="flex-1 px-3 py-1.5 rounded-lg text-xs outline-none"
+                      className="flex-1 min-h-10 px-3 py-1.5 rounded-lg text-xs outline-none"
                       style={{ background: "rgba(255,255,255,0.05)", border: `1px solid rgba(255,255,255,0.1)`, color: "var(--foreground)" }}
                     />
                     <button onClick={handleRejectSubmit} disabled={actioningId === item.id}
@@ -100,7 +99,7 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
                   <div className="flex gap-2 mt-2.5">
                     <button onClick={() => handleApproveLog(item.id)} disabled={actioningId === item.id}
                       className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold min-h-[44px]"
-                      style={{ background: "rgba(74,222,128,0.15)", color: "#4ADE80" }}>
+                      style={{ background: "rgb(var(--brand-light-rgb) / 0.15)", color: "var(--color-emerald-400)" }}>
                       {actioningId === item.id ? <Loader2 size={13} className="animate-spin" /> : <><Check size={13} /> {t('groups_approve_btn')}</>}
                     </button>
                     <button onClick={() => setRejectLogId(item.id)} disabled={actioningId === item.id}
@@ -117,7 +116,7 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
       </div>
 
       {/* Ommaviy Xabar (Global Push) */}
-      <div style={{ ...cardStyle, border: `1px solid rgba(59,130,246,0.2)` }}>
+      <div className="card-surface p-5" style={{ border: `1px solid rgba(59,130,246,0.2)` }}>
         <div className="flex items-center gap-2 mb-4">
           <Megaphone size={18} style={{ color: "#3B82F6" }} />
           <h3 className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{t('admin_broadcast_title')}</h3>
@@ -131,7 +130,7 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
             placeholder={t('admin_broadcast_title_ph')}
             value={pushTitle}
             onChange={(e) => setPushTitle(e.target.value)}
-            className="w-full px-4 py-2 rounded-xl text-sm outline-none transition-colors"
+            className="w-full min-h-11 px-4 py-2 rounded-xl text-sm outline-none transition-colors"
             style={{ background: "rgba(255,255,255,0.05)", border: `1px solid rgba(255,255,255,0.1)`, color: "var(--foreground)" }}
           />
           <textarea
@@ -146,7 +145,7 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
         <button
           onClick={handleSendGlobalPush}
           disabled={pushSending || !pushTitle.trim() || !pushBody.trim()}
-          className="flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold transition-all"
+          className="flex items-center justify-center gap-2 w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all"
           style={{
             background: "rgba(59,130,246,0.1)",
             color: "#3B82F6",
@@ -160,7 +159,7 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
       </div>
 
       {/* Xavfli Hudud */}
-      <div style={{ ...cardStyle, border: `1px solid rgba(239,68,68,0.2)` }}>
+      <div className="card-surface p-5" style={{ border: `1px solid rgba(239,68,68,0.2)` }}>
         <div className="flex items-center gap-2 mb-4">
           <AlertTriangle size={18} style={{ color: "#EF4444" }} />
           <h3 className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{t('admin_danger_zone')}</h3>
@@ -171,7 +170,7 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
         <button
           onClick={handleResetData}
           disabled={resetting}
-          className="flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold transition-all"
+          className="flex items-center justify-center gap-2 w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all"
           style={{
             background: "rgba(239,68,68,0.1)",
             color: "#EF4444",

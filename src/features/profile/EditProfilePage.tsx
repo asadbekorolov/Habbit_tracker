@@ -167,6 +167,7 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
         <button
           type="button"
           onClick={onBack}
+          aria-label={t('back')}
           className="w-10 h-10 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition-all active:scale-95"
         >
           <ArrowLeft size={18} />
@@ -177,7 +178,7 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
         </div>
       </div>
 
-      <div className="p-6 rounded-3xl bg-slate-950/80 border border-slate-800 shadow-2xl">
+      <div className="card-surface p-6">
         {/* Avatar Section with Camera Badge & Clean Action Bar */}
         <div className="flex flex-col items-center gap-4 mb-6">
           <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
@@ -190,8 +191,8 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
                 />
               ) : (
                 <div
-                  className="w-28 h-28 rounded-3xl flex items-center justify-center text-3xl font-black shadow-xl border-4 border-emerald-500/40"
-                  style={{ background: avatarColor, color: "#0E1117" }}
+                  className="w-28 h-28 rounded-3xl flex items-center justify-center text-3xl font-black text-slate-950 shadow-xl border-4 border-emerald-500/40"
+                  style={{ background: avatarColor }}
                 >
                   {initials}
                 </div>
@@ -201,8 +202,9 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
-                className="absolute -bottom-2 -right-2 p-2.5 rounded-2xl bg-emerald-500 text-slate-950 border-2 border-slate-900 shadow-lg hover:scale-110 active:scale-95 transition-all"
+                className="absolute -bottom-2 -right-2 w-10 h-10 flex items-center justify-center rounded-2xl bg-emerald-500 text-slate-950 border-2 border-slate-900 shadow-lg hover:scale-110 active:scale-95 transition-all"
                 title={t("prf_img_pick_crop")}
+                aria-label={t("prf_img_pick_crop")}
               >
                 <Camera size={16} strokeWidth={2.5} />
               </button>
@@ -214,7 +216,7 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition-all active:scale-95"
+              className="min-h-10 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition-all active:scale-95"
             >
               <ImageIcon size={14} className="text-emerald-400" />
               <span>{t("prf_new_photo")}</span>
@@ -224,7 +226,7 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
               <button
                 type="button"
                 onClick={handleRemoveAvatarDirect}
-                className="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold flex items-center gap-1.5 border border-rose-500/20 transition-all active:scale-95"
+                className="min-h-10 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold flex items-center gap-1.5 border border-rose-500/20 transition-all active:scale-95"
               >
                 <Trash2 size={14} />
                 <span>{t("delete")}</span>
@@ -243,18 +245,20 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
           {/* Custom Avatar Colors Selection */}
           {!avatarPreview && (
             <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
-              {FREE_AVATAR_COLORS.map((c) => (
+              {FREE_AVATAR_COLORS.map((c, i) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setAvatarColor(c)}
-                  className="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:scale-110"
+                  aria-label={t("ep_avatar_color_n").replace("{n}", String(i + 1))}
+                  aria-pressed={avatarColor === c}
+                  className="w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110"
                   style={{
                     background: c,
                     border: avatarColor === c ? "2px solid #FFFFFF" : "2px solid transparent",
                   }}
                 >
-                  {avatarColor === c && <Check size={13} color="#0E1117" strokeWidth={3} />}
+                  {avatarColor === c && <Check size={13} className="text-slate-950" strokeWidth={3} />}
                 </button>
               ))}
               {PREMIUM_AVATAR_COLORS.map((c) => {
@@ -266,7 +270,9 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
                     disabled={!owned}
                     onClick={() => setAvatarColor(c.gradient)}
                     title={owned ? cosmeticName(t, c) : t("prf_coins_price").replace("{name}", cosmeticName(t, c)).replace("{n}", String(c.price))}
-                    className="w-8 h-8 rounded-full flex items-center justify-center transition-all relative"
+                    aria-label={owned ? cosmeticName(t, c) : t("prf_coins_price").replace("{name}", cosmeticName(t, c)).replace("{n}", String(c.price))}
+                    aria-pressed={avatarColor === c.gradient}
+                    className="w-10 h-10 rounded-full flex items-center justify-center transition-all relative"
                     style={{
                       background: c.gradient,
                       border: avatarColor === c.gradient ? "2px solid #FFFFFF" : "2px solid transparent",
@@ -300,7 +306,7 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
 
           {/* Username (Readonly) */}
           <Field label={t('ep_username')}>
-            <div className="flex items-center gap-2 p-3.5 rounded-2xl bg-slate-900/30 border border-slate-800/80 text-slate-400 text-xs font-mono opacity-70 cursor-not-allowed">
+            <div className="flex items-center gap-2 p-3.5 rounded-2xl bg-slate-900/30 border border-slate-800/80 text-slate-400 text-xs opacity-70 cursor-not-allowed">
               <UserIcon size={14} className="text-slate-500 shrink-0" />
               <span>@{profile.username}</span>
             </div>
@@ -363,7 +369,7 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
                 onChange={(e) => setTelegram(cleanHandle(e.target.value))}
                 placeholder="username"
                 maxLength={32}
-                className="w-full pl-8 pr-4 py-3.5 rounded-2xl bg-slate-900/60 border border-slate-700/80 text-foreground text-xs outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all font-mono"
+                className="w-full pl-8 pr-4 py-3.5 rounded-2xl bg-slate-900/60 border border-slate-700/80 text-foreground text-xs outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
               />
             </div>
             {telegram && (
@@ -371,7 +377,7 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
                 <button
                   type="button"
                   onClick={() => setTgPrivate(!tgPrivate)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                  className={`min-h-10 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                     tgPrivate
                       ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
                       : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
@@ -384,7 +390,7 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
                   href={`https://t.me/${telegram}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs font-bold text-sky-400 flex items-center gap-1 hover:underline"
+                  className="min-h-10 text-xs font-bold text-sky-400 flex items-center gap-1 hover:underline"
                 >
                   <Send size={12} /> {t('ep_tg_view')}
                 </a>
@@ -404,7 +410,7 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
                 onChange={(e) => setInstagram(cleanHandle(e.target.value))}
                 placeholder="username"
                 maxLength={30}
-                className="w-full pl-8 pr-4 py-3.5 rounded-2xl bg-slate-900/60 border border-slate-700/80 text-foreground text-xs outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all font-mono"
+                className="w-full pl-8 pr-4 py-3.5 rounded-2xl bg-slate-900/60 border border-slate-700/80 text-foreground text-xs outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
               />
             </div>
             {instagram && (
@@ -413,7 +419,7 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
                   href={`https://instagram.com/${instagram}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs font-bold text-rose-400 flex items-center gap-1 hover:underline"
+                  className="min-h-10 text-xs font-bold text-rose-400 flex items-center gap-1 hover:underline"
                 >
                   <Instagram size={12} /> {t('ep_tg_view')}
                 </a>

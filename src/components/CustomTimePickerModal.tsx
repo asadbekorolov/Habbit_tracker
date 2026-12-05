@@ -1,15 +1,14 @@
 // IDROK vaqt tanlagichi — brauzerning <input type="time"> (Android'dagi kulrang
 // analog siferblat) o'rniga. Ikki ustun: Soat 00–23 va Daqiqa 00–59; har biri
 // barmoq bilan silliq aylantiriladi (scroll-snap) yoki tepa/past o'qlar bilan.
-// Oyna document.body'ga portal qilinadi — shunda u har doim DOM'da oxirgi
-// bo'ladi va Android "Orqaga" tugmasi (data-modal-close-trigger) avval shu
+// Oyna Sheet orqali document.body'ga portal qilinadi — shunda u har doim DOM'da
+// oxirgi bo'ladi va Android "Orqaga" tugmasi (data-modal-close-trigger) avval shu
 // oynani yopadi, ostidagi modalni emas.
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { ChevronDown, ChevronUp, Clock, X } from "lucide-react";
-import { useScrollLock } from "../hooks/useScrollLock";
 import { useHaptics } from "../hooks/useHaptics";
 import { useLang } from "../store/LangContext";
+import { Sheet, sheetBtn } from "./Sheet";
 
 interface CustomTimePickerModalProps {
   isOpen: boolean;
@@ -96,12 +95,12 @@ function WheelColumn({
 
   return (
     <div className="flex flex-col items-center flex-1 min-w-0">
-      <span className="text-[10px] font-mono tracking-widest font-bold text-slate-500 uppercase mb-1.5">{label}</span>
+      <span className="text-[10px] tracking-widest font-bold text-slate-500 uppercase mb-1.5">{label}</span>
       <button
         type="button"
         onClick={() => step(-1)}
         aria-label={upLabel}
-        className="w-full max-w-[96px] h-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-slate-800/60 active:scale-95 transition-all cursor-pointer"
+        className="w-full max-w-[96px] h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-slate-800/60 active:scale-95 transition-all cursor-pointer"
       >
         <ChevronUp className="w-5 h-5" />
       </button>
@@ -151,7 +150,7 @@ function WheelColumn({
         type="button"
         onClick={() => step(1)}
         aria-label={downLabel}
-        className="w-full max-w-[96px] h-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-slate-800/60 active:scale-95 transition-all cursor-pointer"
+        className="w-full max-w-[96px] h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-slate-800/60 active:scale-95 transition-all cursor-pointer"
       >
         <ChevronDown className="w-5 h-5" />
       </button>
@@ -168,7 +167,6 @@ export function CustomTimePickerModal({
   onSave,
   onClear,
 }: CustomTimePickerModalProps) {
-  useScrollLock(isOpen);
   const haptics = useHaptics();
   const { t } = useLang();
 
@@ -186,18 +184,6 @@ export function CustomTimePickerModal({
       setMinute(p.m);
     }
   }
-
-  // Veb: Escape bilan yopish (Android "Orqaga" — data-modal-close-trigger orqali)
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, onClose]);
-
-  if (!isOpen || typeof document === "undefined") return null;
 
   const close = () => {
     haptics.impactLight();
@@ -224,30 +210,39 @@ export function CustomTimePickerModal({
     onClose();
   };
 
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title || t("tp_title")}
-      className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-4 overscroll-contain"
-      onClick={close}
-    >
-      <div
-        className="w-full max-w-sm bg-app border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4 animate-in fade-in slide-in-from-bottom-6 duration-200"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
-              <Clock className="w-4 h-4" />
-            </div>
-            <h3 className="text-base font-bold text-white truncate">{title || t("tp_title")}</h3>
-          </div>
-          <span className="font-mono text-lg font-bold text-emerald-400 tabular-nums shrink-0">
-            {pad2(hour)}:{pad2(minute)}
-          </span>
+  return (
+    <Sheet
+      open={isOpen}
+      onClose={close}
+      size="sm"
+      icon={<Clock className="w-5 h-5" />}
+      title={title || t("tp_title")}
+      description={
+        <span className="font-mono text-lg font-bold text-emerald-400 tabular-nums">
+          {pad2(hour)}:{pad2(minute)}
+        </span>
+      }
+      footer={
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={close} className={`${sheetBtn.secondary} flex-1`}>
+            {t("tp_cancel")}
+          </button>
+          {onClear && (
+            <button
+              type="button"
+              onClick={clear}
+              className="flex-1 h-12 rounded-2xl text-sm font-semibold text-rose-300 bg-rose-500/10 border border-rose-500/25 hover:bg-rose-500/15 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <X className="w-3.5 h-3.5" /> {t("tp_clear")}
+            </button>
+          )}
+          <button type="button" onClick={confirm} className={`${sheetBtn.primary} flex-1`}>
+            {t("tp_set")}
+          </button>
         </div>
-
+      }
+      bodyClassName="px-5 pb-5 space-y-4"
+    >
         <div className="bg-slate-950 border border-slate-800 rounded-2xl px-3 py-2 flex items-center justify-center gap-1">
           <WheelColumn
             label={t("tp_hour")}
@@ -294,35 +289,6 @@ export function CustomTimePickerModal({
             );
           })}
         </div>
-
-        <div className="flex items-center gap-2 pt-1">
-          <button
-            type="button"
-            data-modal-close-trigger
-            onClick={close}
-            className="flex-1 py-3 rounded-2xl text-xs font-semibold text-slate-300 bg-slate-900 border border-slate-800 hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            {t("tp_cancel")}
-          </button>
-          {onClear && (
-            <button
-              type="button"
-              onClick={clear}
-              className="flex-1 py-3 rounded-2xl text-xs font-semibold text-rose-300 bg-rose-500/10 border border-rose-500/25 hover:bg-rose-500/15 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-            >
-              <X className="w-3.5 h-3.5" /> {t("tp_clear")}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={confirm}
-            className="flex-1 py-3 rounded-2xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
-          >
-            {t("tp_set")}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body
+    </Sheet>
   );
 }

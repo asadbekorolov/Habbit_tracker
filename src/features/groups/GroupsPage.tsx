@@ -4,12 +4,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMyGroupsQuery, queryKeys } from "../../hooks/queries";
 import { motion } from "framer-motion";
 import { useLang } from "../../store/LangContext";
-import { Users, Plus, LogIn, Copy, Crown, Loader2, X, ChevronRight, AlertTriangle } from "lucide-react";
+import { Users, Plus, LogIn, Copy, Crown, Loader2, ChevronRight, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { copyText } from "../../utils/share";
 import { createGroup, joinGroup } from "../../services/db";
 import { trackEvent } from "../../utils/analytics";
 import { useProfile } from "../../store/UserContext";
+import { Sheet, sheetBtn } from "../../components/Sheet";
 import { GroupsPageProps, View } from "./groupsShared";
 import { GroupDetail } from "./detail/GroupDetail";
 
@@ -77,12 +78,6 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
     }
   }
 
-  const card: React.CSSProperties = {
-    background: "rgba(22,27,34,0.85)",
-    border: `1px solid rgba(255,255,255,0.06)`,
-    borderRadius: 14,
-  };
-
   const inputStyle: React.CSSProperties = {
     background: "rgba(255,255,255,0.05)",
     border: `1px solid rgba(255,255,255,0.1)`,
@@ -105,7 +100,6 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
           setView("list");
           setSelectedGroup(null);
         }}
-        card={card}
         inputStyle={inputStyle}
         onUserClick={onUserClick}
       />
@@ -141,82 +135,64 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
         }
       />
 
-      {showCreate && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(8px)" }}
-          onClick={() => setShowCreate(false)}>
-          <motion.div
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="w-full sm:max-w-md p-8 rounded-t-[2.5rem] sm:rounded-3xl"
-            style={{ background: "#0D1117", borderTop: "1px solid rgba(255,255,255,0.1)" }}
-            onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-white">{t('groups_create_title')}</h3>
-              <button onClick={() => setShowCreate(false)} data-modal-close-trigger aria-label={t('close')} className="text-slate-400"><X size={20} /></button>
-            </div>
-            <div className="space-y-4">
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-widest mb-2 block text-slate-500">{t('groups_name')}</label>
-                <input
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3.5 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-white transition-all"
-                  placeholder={t('groups_name_ph')}
-                  value={newGroupName}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleCreate()} autoFocus
-                />
-              </div>
-            </div>
-            {error && <p className="text-xs mt-3 text-rose-500 text-center"><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
-            <button
-              onClick={handleCreate}
-              disabled={creating || !newGroupName.trim()}
-              className="w-full mt-6 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              {creating ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} />}
-              {t('create')}
-            </button>
-          </motion.div>
-        </div>
-      )}
-
-      {showJoin && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(8px)" }}
-          onClick={() => setShowJoin(false)}>
-          <motion.div
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="w-full sm:max-w-md p-8 rounded-t-[2.5rem] sm:rounded-3xl"
-            style={{ background: "#0D1117", borderTop: "1px solid rgba(255,255,255,0.1)" }}
-            onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-white">{t('groups_join_title')}</h3>
-              <button onClick={() => setShowJoin(false)} data-modal-close-trigger aria-label={t('close')} className="text-slate-400"><X size={20} /></button>
-            </div>
-            <p className="text-xs mb-6 text-slate-500 font-medium leading-relaxed">{t('groups_join_hint')}</p>
+      <Sheet
+        open={showCreate}
+        onClose={() => setShowCreate(false)}
+        title={t('groups_create_title')}
+        icon={<Plus className="w-5 h-5" />}
+        footer={
+          <button
+            type="button"
+            onClick={handleCreate}
+            disabled={creating || !newGroupName.trim()}
+            className={sheetBtn.primary}
+          >
+            {creating ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} />}
+            {t('create')}
+          </button>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="text-[10px] font-black uppercase tracking-widest mb-2 block text-slate-500">{t('groups_name')}</label>
             <input
-              style={{ textTransform: "uppercase", letterSpacing: 4, textAlign: "center", fontFamily: "'Geist Mono', monospace" }}
-              className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-4 text-2xl font-black focus:border-emerald-500 outline-none text-white transition-all"
-              placeholder="ABC123" value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 6))}
-              onKeyDown={(e) => e.key === "Enter" && handleJoin()} autoFocus maxLength={6} />
-            {error && <p className="text-xs mt-3 text-rose-500 text-center"><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
-            <button
-              onClick={handleJoin}
-              disabled={joining || joinCode.length < 4}
-              className="w-full mt-6 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              {joining ? <Loader2 size={18} className="animate-spin" /> : <LogIn size={18} />}
-              {t('groups_join')}
-            </button>
-          </motion.div>
+              className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3.5 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-white transition-all"
+              placeholder={t('groups_name_ph')}
+              value={newGroupName}
+              onChange={(e) => setNewGroupName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleCreate()} autoFocus
+            />
+          </div>
         </div>
-      )}
+        {error && <p className="text-xs mt-3 text-rose-500 text-center"><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
+      </Sheet>
+
+      <Sheet
+        open={showJoin}
+        onClose={() => setShowJoin(false)}
+        title={t('groups_join_title')}
+        description={t('groups_join_hint')}
+        icon={<LogIn className="w-5 h-5" />}
+        footer={
+          <button
+            type="button"
+            onClick={handleJoin}
+            disabled={joining || joinCode.length < 4}
+            className={sheetBtn.primary}
+          >
+            {joining ? <Loader2 size={18} className="animate-spin" /> : <LogIn size={18} />}
+            {t('groups_join')}
+          </button>
+        }
+      >
+        <input
+          style={{ textTransform: "uppercase", letterSpacing: 4, textAlign: "center" }}
+          className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-4 text-2xl font-black font-mono focus:border-emerald-500 outline-none text-white transition-all"
+          placeholder="ABC123" value={joinCode}
+          onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 6))}
+          onKeyDown={(e) => e.key === "Enter" && handleJoin()} autoFocus maxLength={6} />
+        {error && <p className="text-xs mt-3 text-rose-500 text-center"><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
+      </Sheet>
 
       {loading && groups.length === 0 ? (
         <div className="flex flex-col gap-4 max-w-2xl animate-pulse">
@@ -224,7 +200,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
           <div className="h-28 bg-slate-800/40 rounded-3xl w-full" />
         </div>
       ) : groups.length === 0 ? (
-        <div style={card} className="p-10 flex flex-col items-center gap-3">
+        <div className="card-surface p-10 flex flex-col items-center gap-3">
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-2"
             style={{ background: "rgba(255,255,255,0.05)" }}>
             <Users size={28} style={{ color: "var(--muted-foreground)" }} />
@@ -235,13 +211,13 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
           </p>
           <div className="flex gap-3 mt-2">
             <button onClick={() => { setShowJoin(true); setError(""); }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium"
+              className="flex items-center gap-1.5 px-4 min-h-10 rounded-xl text-sm font-medium"
               style={{ background: "rgba(255,255,255,0.06)", color: "var(--foreground)", border: `1px solid rgba(255,255,255,0.1)` }}>
               <LogIn size={14} /> {t('groups_join')}
             </button>
             <button onClick={() => { setShowCreate(true); setError(""); }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold"
-              style={{ background: "var(--neon-green)", color: "#0E1117" }}>
+              className="flex items-center gap-1.5 px-4 min-h-10 rounded-xl text-sm font-semibold"
+              style={{ background: "var(--neon-green)", color: "#0B0F17" }}>
               <Plus size={14} /> {t('groups_create')}
             </button>
           </div>
@@ -261,18 +237,18 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
                 tabIndex={0}
                 onClick={openGroup}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openGroup(); } }}
-                className="cursor-pointer p-5 rounded-[2rem] bg-white dark:bg-[#161B22]/60 backdrop-blur-xl border border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 transition-all shadow-sm dark:shadow-xl group relative overflow-hidden"
+                className="card-surface cursor-pointer p-5 hover:border-white/[0.14] transition-all group relative overflow-hidden"
               >
                 <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl pointer-events-none" />
                 <div className="flex items-start gap-4">
-                  <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 glass border-slate-200 dark:border-white/10 shadow-md dark:shadow-lg relative overflow-hidden"
+                  <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 glass border-white/10 shadow-lg relative overflow-hidden"
                     style={{ background: "linear-gradient(135deg, rgb(var(--brand-rgb)/0.1) 0%, rgba(6, 182, 212, 0.2) 100%)" }}>
-                    <Users className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
+                    <Users className="w-7 h-7 text-emerald-400" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="font-bold text-lg text-slate-900 dark:text-white truncate">{group.name}</p>
-                      {isOwner && <Crown size={16} className="text-amber-500 dark:text-amber-400" />}
+                      <p className="font-bold text-lg text-white truncate">{group.name}</p>
+                      {isOwner && <Crown size={16} className="text-amber-400" />}
                     </div>
 
                     {/* Faqat haqiqiy ma'lumot — admin (guruhlar faqat taklif kodi
@@ -295,9 +271,9 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
                 {isOwner && group.invite_code && (
                   <div className="mt-4 pt-4 border-t border-white/5 flex items-center justify-between">
                     <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('groups_code')}</span>
-                    <button type="button" onClick={async (e) => { e.stopPropagation(); if (await copyText(group.invite_code)) toast.success(t('copied')); }} className="flex items-center gap-1.5 text-xs font-black px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 active:scale-95 transition-all">
+                    <button type="button" onClick={async (e) => { e.stopPropagation(); if (await copyText(group.invite_code)) toast.success(t('copied')); }} className="flex items-center gap-1.5 text-xs font-black h-10 px-3 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 active:scale-95 transition-all">
                       <Copy size={12} />
-                      <span style={{ fontFamily: "'Geist Mono', monospace" }}>{group.invite_code}</span>
+                      <span className="font-mono">{group.invite_code}</span>
                     </button>
                   </div>
                 )}

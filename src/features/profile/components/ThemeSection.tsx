@@ -50,7 +50,7 @@ export function ThemeSection() {
   const customColor = accentSwatch("custom", prefs.hue);
 
   return (
-    <section className="rounded-3xl bg-slate-900/50 border border-slate-800/80 p-4 space-y-4">
+    <section className="card-surface p-4 space-y-4">
       <div className="flex items-start justify-between gap-2">
         <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-slate-400">
           <Palette className="w-4 h-4 text-emerald-400" /> {t("st_theme")}
@@ -59,7 +59,7 @@ export function ThemeSection() {
           <button
             type="button"
             onClick={() => setPrefs({ ...DEFAULT_THEME })}
-            className="flex items-center gap-1 -mt-1 px-2.5 py-1 rounded-full bg-slate-800/70 border border-slate-700 text-[11px] font-semibold text-slate-300 active:scale-95 cursor-pointer"
+            className="min-h-10 flex items-center gap-1 -my-1.5 px-3 rounded-full bg-slate-800/70 border border-slate-700 text-[11px] font-semibold text-slate-300 active:scale-95 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" /> {t("st_theme_reset")}
           </button>

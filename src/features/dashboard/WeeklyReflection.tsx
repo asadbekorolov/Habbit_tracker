@@ -110,12 +110,6 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
     finally { setSaving(false); }
   }
 
-  const card: React.CSSProperties = {
-    background: "rgba(22,27,34,0.85)",
-    border: `1px solid rgba(255,255,255,0.06)`,
-    borderRadius: 14,
-  };
-
   const textarea: React.CSSProperties = {
     background: "rgba(255,255,255,0.04)",
     border: `1px solid rgba(255,255,255,0.07)`,
@@ -151,8 +145,8 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-left active:scale-[0.99] transition-all cursor-pointer ${
-          isWeekendWindow && !thisWeekWritten ? "bg-emerald-500/[0.06] border-emerald-500/25" : "bg-slate-900/50 border-slate-800/80"
+        className={`w-full flex items-center gap-3 px-4 py-3 text-left active:scale-[0.99] transition-all cursor-pointer ${
+          isWeekendWindow && !thisWeekWritten ? "rounded-2xl border bg-emerald-500/[0.06] border-emerald-500/25" : "card-surface"
         }`}
       >
         <span className="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/50 flex items-center justify-center shrink-0">
@@ -179,7 +173,7 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
       >
       <div className="flex flex-col gap-4">
       {/* Week navigator */}
-      <div style={card} className="p-4">
+      <div className="card-surface p-4">
         <div className="flex items-center justify-between">
           <button
             onClick={prevWeek}
@@ -195,7 +189,7 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
               {isCurrentWeek ? t('reflect_this_week') : t('reflect_last_week')}
               {isReadOnly && <Lock size={11} style={{ color: "var(--muted-foreground)" }} />}
             </p>
-            <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
+            <p className="text-xs mt-0.5 tabular-nums" style={{ color: "var(--muted-foreground)" }}>
               {formatWeekRange(weekStart, lang)}
             </p>
           </div>
@@ -219,7 +213,7 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
       </div>
 
       {/* Question 1: Went well */}
-      <div style={card} className="p-4">
+      <div className="card-surface p-4">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
             style={{ background: "rgb(var(--brand-light-rgb) / 0.15)" }}>
@@ -249,13 +243,13 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
           disabled={isReadOnly || loading}
           maxLength={1000}
         />
-        <p className="text-[10px] text-right mt-1" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
+        <p className="text-[10px] text-right mt-1 font-mono" style={{ color: "var(--muted-foreground)" }}>
           {wentWell.length}/1000
         </p>
       </div>
 
       {/* Question 2: Improve next */}
-      <div style={card} className="p-4">
+      <div className="card-surface p-4">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
             style={{ background: "rgba(96,165,250,0.15)" }}>
@@ -285,7 +279,7 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
           disabled={isReadOnly || loading}
           maxLength={1000}
         />
-        <p className="text-[10px] text-right mt-1" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
+        <p className="text-[10px] text-right mt-1 font-mono" style={{ color: "var(--muted-foreground)" }}>
           {improveNext.length}/1000
         </p>
       </div>
@@ -299,8 +293,8 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
           background: isReadOnly
             ? "rgba(255,255,255,0.06)"
             : saved ? ("rgb(var(--brand-light-rgb) / 0.15)") : "var(--color-emerald-400)",
-          color: isReadOnly ? "var(--muted-foreground)" : saved ? "var(--color-emerald-400)" : "#0a0a0a",
-          border: !isReadOnly && saved ? "1px solid rgba(74,222,128,0.4)" : "none",
+          color: isReadOnly ? "var(--muted-foreground)" : saved ? "var(--color-emerald-400)" : "#0B0F17",
+          border: !isReadOnly && saved ? "1px solid rgb(var(--brand-light-rgb) / 0.4)" : "none",
           opacity: saving ? 0.7 : 1,
         }}
       >

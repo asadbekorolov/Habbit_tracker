@@ -48,7 +48,7 @@ export function NumericMetrics({ inputStyle, profile, logDate, locked }: { input
   const disabled = locked || loading;
 
   return (
-    <div className="p-6 rounded-[2rem] glass" style={{ background: "rgba(255,255,255,0.03)" }}>
+    <div className="card-surface p-6">
       <div className="flex items-center gap-2 mb-6">
         <SlidersHorizontal className="w-5 h-5 text-emerald-400" />
         <h3 className="text-sm font-black uppercase tracking-widest text-white">{t('log_metrics')}</h3>

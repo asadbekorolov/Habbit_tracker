@@ -8,7 +8,7 @@ export const ProtectedRoute = () => {
   if (sessionLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-app">
-        <div className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: "#4ADE80", borderTopColor: "transparent" }} />
+        <div className="w-8 h-8 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />
       </div>
     );
   }

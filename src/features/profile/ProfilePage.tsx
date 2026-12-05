@@ -165,7 +165,7 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
               type="button"
               onClick={() => onNavigate("edit-profile")}
               aria-label={t("settings_edit_profile")}
-              className="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-300 flex items-center justify-center active:scale-95 cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-300 flex items-center justify-center active:scale-95 cursor-pointer"
             >
               <Edit3 size={16} />
             </button>
@@ -173,7 +173,7 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
               type="button"
               onClick={() => onNavigate("settings")}
               aria-label={t("sec_settings")}
-              className="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-300 flex items-center justify-center active:scale-95 cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-300 flex items-center justify-center active:scale-95 cursor-pointer"
             >
               <Settings size={16} />
             </button>
@@ -197,8 +197,8 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
             />
           </div>
           <div className="absolute inset-x-0 bottom-3 flex justify-center">
-            <span className="px-3 py-1 rounded-full bg-slate-950/80 border border-emerald-500/30 text-[11px] font-bold font-mono text-emerald-300 whitespace-nowrap">
-              BMI: {look.bmiFormatted} • {t(look.bmiCategoryKey)}
+            <span className="px-3 py-1 rounded-full bg-slate-950/80 border border-emerald-500/30 text-[11px] font-bold text-emerald-300 whitespace-nowrap">
+              BMI: <span className="font-mono">{look.bmiFormatted}</span> • {t(look.bmiCategoryKey)}
             </span>
           </div>
         </div>
@@ -211,8 +211,8 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
           </h2>
           <p className="text-sm font-semibold text-slate-400 mt-0.5">@{profile?.username || "user"}</p>
           <div className="mt-2.5 flex items-center justify-center gap-2 flex-wrap">
-            <button type="button" onClick={() => onNavigate("achievements")} className="px-3 py-1 rounded-full bg-xp/10 border border-xp/25 text-xp text-xs font-bold flex items-center gap-1.5 active:scale-95 cursor-pointer">
-              <Zap size={13} className="fill-xp" /> <span className="font-mono">LVL {lv.level}</span> · {levelName(t, lv.level)}
+            <button type="button" onClick={() => onNavigate("achievements")} className="min-h-10 px-3 py-1 rounded-full bg-xp/10 border border-xp/25 text-xp text-xs font-bold flex items-center gap-1.5 active:scale-95 cursor-pointer">
+              <Zap size={13} className="fill-xp" /> <span>LVL <span className="font-mono">{lv.level}</span></span> · {levelName(t, lv.level)}
             </button>
             {profile.profile_private && (
               <span className="px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 text-[11px] font-semibold flex items-center gap-1">
@@ -243,7 +243,7 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
         <div className="relative z-10 mt-3 space-y-1.5">
           <div className="flex items-center justify-between text-[11px]">
             <span className="font-semibold text-slate-300">LVL <span className="font-mono">{lv.level}</span> → <span className="font-mono">{lv.level + 1}</span></span>
-            <span className="font-mono text-slate-400">{t("profile_level_left").replace("{n}", String(Math.max(0, (lv.next ?? score) - score)))}</span>
+            <span className="text-slate-400">{t("profile_level_left").replace("{n}", String(Math.max(0, (lv.next ?? score) - score)))}</span>
           </div>
           <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
             <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400" style={{ width: `${lv.progress}%` }} />
@@ -360,25 +360,25 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
               e.stopPropagation();
               setShowBiometricsModal(true);
             }}
-            className="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 font-bold text-xs border border-emerald-500/20 hover:bg-emerald-500/20 transition-all cursor-pointer flex items-center gap-1 shrink-0"
+            className="min-h-10 px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 font-bold text-xs border border-emerald-500/20 hover:bg-emerald-500/20 transition-all cursor-pointer flex items-center gap-1 shrink-0"
           >
             <Edit3 size={13} /> {t("profile_edit_btn")}
           </button>
         </div>
         <div className="grid grid-cols-3 gap-2.5 mt-4">
           <div className="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 text-center">
-            <span className="text-[10px] font-['Geist_Mono',monospace] font-mono uppercase text-slate-400 block mb-0.5">{t("profile_height")}</span>
-            <p className="text-sm font-bold font-['Geist_Mono',monospace] font-mono text-emerald-400">{heightCm} {t("unit_cm")}</p>
+            <span className="text-[10px] uppercase text-slate-400 block mb-0.5">{t("profile_height")}</span>
+            <p className="text-sm font-bold font-mono text-emerald-400">{heightCm} {t("unit_cm")}</p>
           </div>
           <div className="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 text-center">
-            <span className="text-[10px] font-['Geist_Mono',monospace] font-mono uppercase text-slate-400 block mb-0.5">{t("profile_weight")}</span>
-            <p className="text-sm font-bold font-['Geist_Mono',monospace] font-mono text-emerald-400">{weightKg} {t("unit_kg")}</p>
+            <span className="text-[10px] uppercase text-slate-400 block mb-0.5">{t("profile_weight")}</span>
+            <p className="text-sm font-bold font-mono text-emerald-400">{weightKg} {t("unit_kg")}</p>
           </div>
           <div className="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 text-center">
-            <span className="text-[10px] font-['Geist_Mono',monospace] font-mono uppercase text-slate-400 block mb-0.5">
+            <span className="text-[10px] uppercase text-slate-400 block mb-0.5">
               BMI
             </span>
-            <p className="text-sm font-bold font-['Geist_Mono',monospace] font-mono text-emerald-400">{bmi}</p>
+            <p className="text-sm font-bold font-mono text-emerald-400">{bmi}</p>
           </div>
         </div>
       </div>

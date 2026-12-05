@@ -12,11 +12,11 @@ const DOMAIN_COLOR: Record<string, string> = {
 };
 
 export function CategoryBalance({ s }: { s: AnalyticsData }) {
-  const { t, categoryBalance, card, periodLabel } = s;
+  const { t, categoryBalance, periodLabel } = s;
   const max = Math.max(...categoryBalance.map((c) => c.done), 1);
 
   return (
-    <div style={card}>
+    <div className="card-surface p-5">
       <div className="flex items-center gap-2 mb-1">
         <div className="p-2 rounded-xl bg-purple-400/10">
           <Sparkles size={16} className="text-purple-400" />
@@ -37,7 +37,7 @@ export function CategoryBalance({ s }: { s: AnalyticsData }) {
                   {domainLabel(t, domain)}
                   {habitCount > 0 && <span className="text-slate-500 font-normal"> · {t("hab_n_habits").replace("{n}", String(habitCount))}</span>}
                 </span>
-                <span className="text-white font-mono">{t("anl_n_times").replace("{n}", String(done))}</span>
+                <span className="text-white">{t("anl_n_times").replace("{n}", String(done))}</span>
               </div>
               <div className="w-full h-2 rounded-full bg-white/5 overflow-hidden">
                 <motion.div

@@ -158,16 +158,10 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
   // Sarhisob (WeeklyReflection)dagi bilan bir xil naqsh.
   const isReadOnly = !isToday;
 
-  const cardStyle: React.CSSProperties = {
-    background: "rgba(22,27,34,0.85)",
-    border: `1px solid rgba(255,255,255,0.06)`,
-    borderRadius: 14,
-  };
-
   return (
     <div className="flex flex-col gap-4">
       {/* Mood */}
-      <div style={cardStyle} className="p-5">
+      <div className="card-surface p-5">
         <p className="text-[10px] font-black uppercase tracking-[0.2em] mb-5 text-slate-500">
           {t('notes_metrics')}
         </p>
@@ -239,13 +233,13 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
       )}
 
       {/* Notes textarea */}
-      <div style={cardStyle} className="p-4">
+      <div className="card-surface p-4">
         <div className="flex items-center justify-between mb-3">
           <p className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
             {t('notes_note_label')}
           </p>
-          <span className="text-[10px]" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
-            {content.length} {t('notes_char_count')}
+          <span className="text-[10px]" style={{ color: "var(--muted-foreground)" }}>
+            <span className="font-mono">{content.length}</span> {t('notes_char_count')}
           </span>
         </div>
         <textarea
@@ -285,9 +279,9 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
           style={{
             background: isReadOnly
               ? "rgba(255,255,255,0.06)"
-              : saved ? ("rgba(74,222,128,0.15)") : "#4ADE80",
-            color: isReadOnly ? "var(--muted-foreground)" : saved ? "#4ADE80" : "#0a0a0a",
-            border: !isReadOnly && saved ? "1px solid rgba(74,222,128,0.4)" : "none",
+              : saved ? "rgb(var(--brand-light-rgb) / 0.15)" : "var(--color-emerald-400)",
+            color: isReadOnly ? "var(--muted-foreground)" : saved ? "var(--color-emerald-400)" : "#0B0F17",
+            border: !isReadOnly && saved ? "1px solid rgb(var(--brand-light-rgb) / 0.4)" : "none",
             opacity: saving ? 0.7 : 1,
           }}
         >

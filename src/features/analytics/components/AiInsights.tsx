@@ -12,10 +12,9 @@ export function AiInsights({ s }: { s: AnalyticsData }) {
     <div
       ref={aiCardRef}
       id="ai-tahlil-card-detail"
-      className="rounded-2xl overflow-hidden transition-all duration-500"
+      className="card-surface overflow-hidden transition-all duration-500"
       style={{
-        background: "rgba(22,27,34,0.9)",
-        border: coachLoading ? "1px solid rgba(251,191,36,0.5)" : `1px solid rgba(255,255,255,0.07)`,
+        border: coachLoading ? "1px solid rgba(251,191,36,0.5)" : undefined,
         boxShadow: coachLoading ? "0 0 30px rgba(251,191,36,0.15)" : "none"
       }}
     >
@@ -80,7 +79,7 @@ export function AiInsights({ s }: { s: AnalyticsData }) {
                   {coachLoading ? <Loader2 size={12} className="animate-spin" /> : <RotateCw className="w-3.5 h-3.5" />}
                   <span>{t("ai_report_update")}</span>
                   <Coins className="w-3.5 h-3.5 text-amber-400 ml-1" />
-                  <span>{PREMIUM_AI_COST}</span>
+                  <span className="font-mono">{PREMIUM_AI_COST}</span>
                 </button>
               </div>
             </>
@@ -93,10 +92,10 @@ export function AiInsights({ s }: { s: AnalyticsData }) {
                 type="button"
                 onClick={handlePremiumAI}
                 disabled={!canGenerateCoachNote || coachLoading}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold"
+                className="inline-flex items-center gap-2 min-h-10 px-4 py-2 rounded-xl text-xs font-semibold"
                 style={{
                   background: canGenerateCoachNote ? "#A78BFA" : "rgba(255,255,255,0.06)",
-                  color: canGenerateCoachNote ? "#0a0a0a" : "var(--muted-foreground)",
+                  color: canGenerateCoachNote ? "#0B0F17" : "var(--muted-foreground)",
                   opacity: coachLoading ? 0.7 : 1,
                 }}
               >
@@ -120,7 +119,7 @@ export function AiInsights({ s }: { s: AnalyticsData }) {
             {insights.map((ins, i) => (
               <div key={i} className="p-4 rounded-2xl" style={{ background: ins.bg, border: `1px solid ${ins.border}` }}>
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${ins.color}15` }}>
+                  <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${ins.color} 8%, transparent)` }}>
                      <ins.icon size={18} style={{ color: ins.color }} />
                   </div>
                   <div>
@@ -156,7 +155,7 @@ function TwinHeader({ title, sub, warning = false, badge = null }: { title: stri
       }}
     >
       {warning && badge && (
-        <span className="absolute right-2.5 top-2.5 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full border border-rose-500/50 bg-rose-950/80 text-[11px] font-bold font-mono text-rose-200">
+        <span className="absolute right-2.5 top-2.5 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full border border-rose-500/50 bg-rose-950/80 text-[11px] font-bold tabular-nums text-rose-200">
           <ShieldAlert className="w-3.5 h-3.5" /> {badge}
         </span>
       )}

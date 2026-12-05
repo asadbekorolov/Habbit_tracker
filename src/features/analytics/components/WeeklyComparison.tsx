@@ -2,10 +2,10 @@
 import type { AnalyticsData } from "../useAnalyticsData";
 
 export function WeeklyComparison({ s }: { s: AnalyticsData }) {
-  const { t, weeklyComparison, card } = s;
+  const { t, weeklyComparison } = s;
 
   return (
-    <div style={card}>
+    <div className="card-surface p-5">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-semibold text-sm text-slate-900 dark:text-white">
@@ -16,15 +16,14 @@ export function WeeklyComparison({ s }: { s: AnalyticsData }) {
           </p>
         </div>
         <span
-          className="text-xs font-bold px-3 py-1 rounded-full"
+          className={`text-xs font-bold px-3 py-1 rounded-full ${weeklyComparison.diff !== 0 ? "font-mono" : ""}`}
           style={{
             background: weeklyComparison.diff > 0
-              ? "rgba(74,222,128,0.12)"
+              ? "rgb(var(--brand-light-rgb) / 0.12)"
               : weeklyComparison.diff < 0
               ? "rgba(248,113,113,0.12)"
               : "rgba(255,255,255,0.06)",
-            color: weeklyComparison.diff > 0 ? "#16A34A" : weeklyComparison.diff < 0 ? "#DC2626" : "#64748B",
-            fontFamily: "'Geist Mono', monospace",
+            color: weeklyComparison.diff > 0 ? "var(--color-emerald-600)" : weeklyComparison.diff < 0 ? "#DC2626" : "#64748B",
           }}
         >
           {weeklyComparison.diff > 0 ? `↑ +${weeklyComparison.pct}%` : weeklyComparison.diff < 0 ? `↓ ${weeklyComparison.pct}%` : t('anl_no_change')}
@@ -36,12 +35,12 @@ export function WeeklyComparison({ s }: { s: AnalyticsData }) {
         <div
           className="p-4 rounded-xl"
           style={{
-            background: "rgba(74,222,128,0.06)",
-            border: "1px solid rgba(74,222,128,0.18)",
+            background: "rgb(var(--brand-light-rgb) / 0.06)",
+            border: "1px solid rgb(var(--brand-light-rgb) / 0.18)",
           }}
         >
-          <p className="text-[11px] font-semibold mb-1" style={{ color: "#4ADE80" }}>{t('analytics_this_7')}</p>
-          <p className="text-3xl font-bold leading-none" style={{ color: "#4ADE80", fontFamily: "'Geist Mono', monospace" }}>
+          <p className="text-[11px] font-semibold mb-1 text-emerald-400">{t('analytics_this_7')}</p>
+          <p className="text-3xl font-bold font-mono leading-none text-emerald-400">
             {weeklyComparison.thisTotal}
           </p>
           <p className="text-[10px] mt-1" style={{ color: "var(--muted-foreground)" }}>{t('done')}</p>
@@ -58,7 +57,7 @@ export function WeeklyComparison({ s }: { s: AnalyticsData }) {
           }}
         >
           <p className="text-[11px] font-semibold mb-1" style={{ color: "var(--muted-foreground)" }}>{t('analytics_prev_7')}</p>
-          <p className="text-3xl font-bold leading-none" style={{ color: "var(--card-foreground)", fontFamily: "'Geist Mono', monospace" }}>
+          <p className="text-3xl font-bold font-mono leading-none" style={{ color: "var(--card-foreground)" }}>
             {weeklyComparison.prevTotal}
           </p>
           <p className="text-[10px] mt-1" style={{ color: "var(--muted-foreground)" }}>{t('done')}</p>
@@ -85,7 +84,7 @@ export function WeeklyComparison({ s }: { s: AnalyticsData }) {
                 <div className="flex-1 rounded-t-sm transition-all duration-500"
                   style={{
                     height: `${Math.max((thisPct / maxPct) * 100, thisPct > 0 ? 6 : 0)}%`,
-                    background: thisPct >= prevPct ? "#4ADE80" : "#F87171",
+                    background: thisPct >= prevPct ? "var(--color-emerald-400)" : "#F87171",
                   }}
                 />
               </div>
@@ -98,7 +97,7 @@ export function WeeklyComparison({ s }: { s: AnalyticsData }) {
             <span className="text-[10px]" style={{ color: "var(--muted-foreground)" }}>{t('analytics_prev_week')}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <div className="w-2.5 h-2.5 rounded-sm" style={{ background: "#4ADE80" }} />
+            <div className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--color-emerald-400)" }} />
             <span className="text-[10px]" style={{ color: "var(--muted-foreground)" }}>{t('reflect_this_week')}</span>
           </div>
         </div>

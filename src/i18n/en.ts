@@ -1927,4 +1927,6 @@ export const en: Dict = {
   perm_screen_sub: "Turn on access for IDROK on the next screen",
   perm_allow: "Allow",
   perm_later: "Later",
+  groups_team_icon_n: "Team icon {n}",
+  ep_avatar_color_n: "Avatar color {n}",
 }

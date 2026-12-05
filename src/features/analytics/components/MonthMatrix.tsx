@@ -67,7 +67,7 @@ export function MonthMatrix({ userId, onSelectDate }: MonthMatrixProps) {
   };
 
   return (
-    <section className="rounded-2xl bg-slate-900/50 border border-slate-800/80 p-4 space-y-3">
+    <section className="card-surface p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
@@ -79,10 +79,10 @@ export function MonthMatrix({ userId, onSelectDate }: MonthMatrixProps) {
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <button type="button" onClick={() => shiftMonth(-1)} aria-label={t("anl_prev_month")} className="p-1.5 rounded-lg bg-slate-800/70 text-slate-300 cursor-pointer">
+          <button type="button" onClick={() => shiftMonth(-1)} aria-label={t("anl_prev_month")} className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/70 text-slate-300 cursor-pointer">
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="font-mono text-xs text-slate-200 w-24 text-center">
+          <span className="text-xs font-medium text-slate-200 w-24 text-center">
             {MONTHS_FULL[lang][ym.m - 1]} {ym.y}
           </span>
           <button
@@ -90,7 +90,7 @@ export function MonthMatrix({ userId, onSelectDate }: MonthMatrixProps) {
             onClick={() => shiftMonth(1)}
             disabled={isCurrentMonth}
             aria-label={t("anl_next_month")}
-            className="p-1.5 rounded-lg bg-slate-800/70 text-slate-300 cursor-pointer disabled:opacity-30"
+            className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/70 text-slate-300 cursor-pointer disabled:opacity-30"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -99,7 +99,7 @@ export function MonthMatrix({ userId, onSelectDate }: MonthMatrixProps) {
 
       <div className="grid grid-cols-7 gap-1.5">
         {MON_FIRST.map((d) => (
-          <span key={d} className="text-center text-[10px] font-mono text-slate-500">{DAYS_SHORT[lang][d]}</span>
+          <span key={d} className="text-center text-[10px] text-slate-500">{DAYS_SHORT[lang][d]}</span>
         ))}
         {cells.map((date, i) => {
           if (!date) return <span key={`e${i}`} />;

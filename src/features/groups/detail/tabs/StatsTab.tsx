@@ -19,13 +19,8 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
           <button
             onClick={handleDownloadStats}
             disabled={downloading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all"
-            style={{
-              background: "rgba(74,222,128,0.12)",
-              color: "#4ADE80",
-              border: "1px solid rgba(74,222,128,0.25)",
-              opacity: downloading ? 0.6 : 1,
-            }}
+            className="flex items-center gap-1.5 px-3 h-10 shrink-0 rounded-xl text-xs font-medium transition-all bg-emerald-400/10 text-emerald-400 border border-emerald-400/25"
+            style={{ opacity: downloading ? 0.6 : 1 }}
           >
             {downloading ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
             {downloading ? t('groups_downloading') : t('groups_download_btn')}
@@ -33,8 +28,7 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
         )}
       </div>
 
-      <div ref={statsRef} className="flex flex-col gap-4 rounded-2xl p-4"
-        style={{ background: "#0D1117" }}>
+      <div ref={statsRef} className="card-surface flex flex-col gap-4 p-4">
         {/* Report header (visible in downloaded image) */}
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2.5">
@@ -53,7 +47,7 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
         {/* KPI grid */}
         <div className="grid grid-cols-2 gap-3">
           {[
-            { icon: CheckCircle2, label: t('groups_stats_total_approved'), value: String(totalApprovedMonth), color: "#10B981" },
+            { icon: CheckCircle2, label: t('groups_stats_total_approved'), value: String(totalApprovedMonth), color: "var(--color-emerald-500)" },
             { icon: UserCheck, label: t('groups_stats_active_members'), value: `${activeMembersCount}/${members.length}`, color: "#38BDF8" },
             { icon: Clock, label: t('groups_stats_pending'), value: String(pendingCount), color: "#FBBF24" },
             { icon: Zap, label: t('groups_stats_avg'), value: `${groupAvgPct}%`, color: "#22D3EE" },
@@ -63,10 +57,10 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
                 background: "rgba(255,255,255,0.03)",
                 border: `1px solid rgba(255,255,255,0.05)`,
               }}>
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center mb-2.5" style={{ background: `${kpi.color}20` }}>
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center mb-2.5" style={{ background: `color-mix(in srgb, ${kpi.color} 12.5%, transparent)` }}>
                 <kpi.icon size={14} style={{ color: kpi.color }} />
               </div>
-              <p className="text-lg font-bold leading-none" style={{ color: "var(--foreground)", fontFamily: "'Geist Mono', monospace" }}>
+              <p className="text-lg font-bold leading-none font-mono" style={{ color: "var(--foreground)" }}>
                 {kpi.value}
               </p>
               <p className="text-[11px] mt-1.5 font-medium" style={{ color: "var(--muted-foreground)" }}>
@@ -97,11 +91,11 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
                       interval={Math.max(0, Math.ceil(dailyTrend.length / 7) - 1)} axisLine={false} tickLine={false} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 9, fill: "#8B949E" }} axisLine={false} tickLine={false} width={24} />
                     <Tooltip
-                      contentStyle={{ background: "#161B22", border: `1px solid rgba(255,255,255,0.1)`, borderRadius: 10, fontSize: 11 }}
+                      contentStyle={{ background: "var(--surface)", border: `1px solid rgba(255,255,255,0.1)`, borderRadius: 10, fontSize: 11 }}
                       labelStyle={{ color: "#8B949E" }}
                       formatter={(value: number) => [value, t('groups_stats_total_approved')]}
                     />
-                    <Area type="monotone" dataKey="count" stroke="#4ADE80" strokeWidth={2} fill="#4ADE80" fillOpacity={0.15} />
+                    <Area type="monotone" dataKey="count" stroke="var(--color-emerald-400)" strokeWidth={2} fill="var(--color-emerald-400)" fillOpacity={0.15} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -130,7 +124,7 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
                             </div>
                             <span className="text-sm font-medium truncate" style={{ color: "var(--foreground)" }}>{h.name}</span>
                           </div>
-                          <span className="text-xs shrink-0" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
+                          <span className="text-xs shrink-0" style={{ color: "var(--muted-foreground)" }}>
                             {t('grp_count_times').replace('{n}', String(h.approved))} ·{h.participants} {t('groups_stats_participants_suffix')}
                           </span>
                         </div>
@@ -158,8 +152,8 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
                 return (
                   <div key={uid} className="p-4 rounded-xl"
                     style={{
-                      background: "rgba(22,27,34,0.85)",
-                      border: `1px solid rgba(255,255,255,0.06)`,
+                      background: "rgba(255,255,255,0.03)",
+                      border: `1px solid rgba(255,255,255,0.05)`,
                     }}>
                     <div className="flex items-center gap-2 mb-3">
                       {i === 0 ? <Crown size={16} className="text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.5)]" />
@@ -167,7 +161,7 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
                         : i === 2 ? <Medal size={16} className="text-amber-700 drop-shadow-[0_0_6px_rgba(180,83,9,0.5)]" />
                         : null}
                       <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden"
-                        style={{ background: s.color, color: "#0E1117" }}>
+                        style={{ background: s.color, color: "#0B0F17" }}>
                         {s.avatarUrl ? (
                           <img src={s.avatarUrl} alt="" className="w-8 h-8 object-cover" />
                         ) : (
@@ -175,19 +169,19 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
                         )}
                       </div>
                       <div>
-                        <p className="text-sm font-semibold" style={{ color: isMe ? "#4ADE80" : "var(--foreground)" }}>
+                        <p className="text-sm font-semibold" style={{ color: isMe ? "var(--color-emerald-400)" : "var(--foreground)" }}>
                           {s.name} {isMe && t('lb_you')}
                         </p>
                         <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
                           {s.approved} {t('groups_approved')} · {s.pending} {t('pending')} · {s.rejected} {t('rejected')}
                         </p>
                       </div>
-                      <div className="ml-auto text-sm font-bold" style={{ color: "#4ADE80", fontFamily: "'Geist Mono', monospace" }}>
+                      <div className="ml-auto text-sm font-bold font-mono" style={{ color: "var(--color-emerald-400)" }}>
                         {approvedPct}%
                       </div>
                     </div>
                     <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.07)" }}>
-                      <div className="h-full rounded-full" style={{ width: `${approvedPct}%`, background: "#4ADE80" }} />
+                      <div className="h-full rounded-full" style={{ width: `${approvedPct}%`, background: "var(--color-emerald-400)" }} />
                     </div>
                   </div>
                 );

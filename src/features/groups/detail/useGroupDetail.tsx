@@ -11,10 +11,10 @@ import { DetailTab, LogState, DATE_LOCALE } from "../groupsShared";
 import { publicName, nameInitials } from "../../../utils/publicName";
 import { unitLabel as formatUnit } from "../../../utils/habitUnit";
 
-export function useGroupDetail({ profile, group, onBack, onGroupRemoved, card, inputStyle, onUserClick
+export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputStyle, onUserClick
 }: { profile: Profile; group: any; onBack: () => void;
   onGroupRemoved: (groupId: string) => void;
-  card: React.CSSProperties; inputStyle: React.CSSProperties;
+  inputStyle: React.CSSProperties;
   onUserClick?: (userId: string) => void;
 }) {
   const { t, lang } = useLang();
@@ -379,7 +379,8 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, card, i
     try {
       const html2canvas = (await import("html2canvas")).default;
       const canvas = await html2canvas(statsRef.current, {
-        backgroundColor: "#0D1117",
+        // Rasm foni — foydalanuvchi tanlagan ilova foni (karta shaffof)
+        backgroundColor: getComputedStyle(document.documentElement).getPropertyValue("--app-bg").trim() || "#0D1117",
         scale: 2,
         useCORS: true,
       });
@@ -439,7 +440,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, card, i
 
   function statusIcon(state?: LogState) {
     if (!state || !state.completed) return null;
-    if (state.status === "approved" || state.status === "auto") return <CheckCircle2 size={22} style={{ color: "#4ADE80" }} />;
+    if (state.status === "approved" || state.status === "auto") return <CheckCircle2 size={22} style={{ color: "var(--color-emerald-400)" }} />;
     if (state.status === "pending") return <Clock size={22} style={{ color: "#FBBF24" }} />;
     if (state.status === "rejected") return <AlertCircle size={22} style={{ color: "#F87171" }} />;
     return null;
@@ -447,18 +448,18 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, card, i
 
   function statusBg(state?: LogState): string {
     if (!state || !state.completed) return "";
-    if (state.status === "approved" || state.status === "auto") return "rgba(74,222,128,0.06)";
+    if (state.status === "approved" || state.status === "auto") return "rgb(var(--brand-light-rgb) / 0.06)";
     if (state.status === "pending") return "rgba(251,191,36,0.06)";
     if (state.status === "rejected") return "rgba(248,113,113,0.06)";
     return "";
   }
 
   function statusBorder(state?: LogState): string {
-    if (!state || !state.completed) return card.border as string;
-    if (state.status === "approved" || state.status === "auto") return "1px solid rgba(74,222,128,0.3)";
+    if (!state || !state.completed) return "";
+    if (state.status === "approved" || state.status === "auto") return "1px solid rgb(var(--brand-light-rgb) / 0.3)";
     if (state.status === "pending") return "1px solid rgba(251,191,36,0.3)";
     if (state.status === "rejected") return "1px solid rgba(248,113,113,0.3)";
-    return card.border as string;
+    return "";
   }
 
   // Monthly stats by member
@@ -468,7 +469,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, card, i
     if (!memberStatsMap[row.user_id]) {
       memberStatsMap[row.user_id] = {
         name: publicName(row.profiles),
-        color: row.profiles?.avatar_color || "#4ADE80",
+        color: row.profiles?.avatar_color || "var(--color-emerald-400)",
         avatarUrl: row.profiles?.avatar_url || null,
         approved: 0, pending: 0, rejected: 0, total: 0,
       };
@@ -536,7 +537,6 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, card, i
     group,
     onBack,
     onGroupRemoved,
-    card,
     inputStyle,
     onUserClick,
     t,

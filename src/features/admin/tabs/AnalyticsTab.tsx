@@ -3,7 +3,7 @@ import { ListChecks, Loader2, UserPlus, Coins, Sparkles, Palette, UsersRound, Cl
 import type { AdminPanelState } from "../useAdminPanelState";
 
 export function AnalyticsTab({ s }: { s: AdminPanelState }) {
-  const { t, analyticsSummary, analyticsLoading, analyticsError, dashboard, dashboardLoading, dashboardError, cardStyle } = s;
+  const { t, analyticsSummary, analyticsLoading, analyticsError, dashboard, dashboardLoading, dashboardError } = s;
 
   return (
     <>
@@ -12,13 +12,13 @@ export function AnalyticsTab({ s }: { s: AdminPanelState }) {
       )}
 
       {dashboardLoading ? (
-        <div style={cardStyle} className="flex justify-center py-8">
+        <div className="card-surface px-5 py-8 flex justify-center">
           <Loader2 size={22} className="animate-spin" style={{ color: "var(--neon-green)" }} />
         </div>
       ) : dashboard && (
         <>
           {/* ── Foydalanuvchi o'sishi ── */}
-          <div style={cardStyle}>
+          <div className="card-surface p-5">
             <div className="flex items-center gap-2 mb-4">
               <UserPlus size={16} style={{ color: "#3B82F6" }} />
               <h3 className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{t('an_users_title')}</h3>
@@ -26,12 +26,12 @@ export function AnalyticsTab({ s }: { s: AdminPanelState }) {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
               {[
                 { label: t('an_users_total'), value: dashboard.users.total, color: "#3B82F6" },
-                { label: t('an_users_new_today'), value: dashboard.users.new_today, color: "#4ADE80" },
-                { label: t('an_users_new_week'), value: dashboard.users.new_week, color: "#4ADE80" },
+                { label: t('an_users_new_today'), value: dashboard.users.new_today, color: "var(--color-emerald-400)" },
+                { label: t('an_users_new_week'), value: dashboard.users.new_week, color: "var(--color-emerald-400)" },
                 { label: t('an_users_banned'), value: dashboard.users.banned, color: "#F87171" },
               ].map((s) => (
                 <div key={s.label} className="rounded-xl p-3" style={{ background: "rgba(255,255,255,0.03)", border: `1px solid rgba(255,255,255,0.05)` }}>
-                  <p className="text-lg font-bold leading-none" style={{ color: s.color, fontFamily: "'Geist Mono', monospace" }}>{s.value}</p>
+                  <p className="text-lg font-bold font-mono leading-none" style={{ color: s.color }}>{s.value}</p>
                   <p className="text-[11px] mt-1.5" style={{ color: "var(--muted-foreground)" }}>{s.label}</p>
                 </div>
               ))}
@@ -39,18 +39,18 @@ export function AnalyticsTab({ s }: { s: AdminPanelState }) {
           </div>
 
           {/* ── Odat ko'rsatkichlari ── */}
-          <div style={cardStyle}>
+          <div className="card-surface p-5">
             <div className="flex items-center gap-2 mb-4">
-              <ListChecks size={16} style={{ color: "#4ADE80" }} />
+              <ListChecks size={16} className="text-emerald-400" />
               <h3 className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{t('an_habits_title')}</h3>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
               <div className="rounded-xl p-3" style={{ background: "rgba(255,255,255,0.03)", border: `1px solid rgba(255,255,255,0.05)` }}>
-                <p className="text-lg font-bold leading-none" style={{ color: "#4ADE80", fontFamily: "'Geist Mono', monospace" }}>{dashboard.habits.active_total}</p>
+                <p className="text-lg font-bold font-mono leading-none text-emerald-400">{dashboard.habits.active_total}</p>
                 <p className="text-[11px] mt-1.5" style={{ color: "var(--muted-foreground)" }}>{t('an_habits_active')}</p>
               </div>
               <div className="rounded-xl p-3" style={{ background: "rgba(255,255,255,0.03)", border: `1px solid rgba(255,255,255,0.05)` }}>
-                <p className="text-lg font-bold leading-none" style={{ color: "#60A5FA", fontFamily: "'Geist Mono', monospace" }}>{dashboard.habits.completion_rate_pct}%</p>
+                <p className="text-lg font-bold font-mono leading-none" style={{ color: "#60A5FA" }}>{dashboard.habits.completion_rate_pct}%</p>
                 <p className="text-[11px] mt-1.5" style={{ color: "var(--muted-foreground)" }}>{t('an_habits_completion')}</p>
               </div>
             </div>
@@ -60,7 +60,7 @@ export function AnalyticsTab({ s }: { s: AdminPanelState }) {
             <div className="w-full h-2 rounded-full overflow-hidden flex" style={{ background: "rgba(255,255,255,0.07)" }}>
               <div style={{
                 width: `${dashboard.habits.active_total > 0 ? (dashboard.habits.positive_count / dashboard.habits.active_total) * 100 : 0}%`,
-                background: "#4ADE80",
+                background: "var(--color-emerald-400)",
               }} />
               <div style={{
                 width: `${dashboard.habits.active_total > 0 ? (dashboard.habits.negative_count / dashboard.habits.active_total) * 100 : 0}%`,
@@ -70,7 +70,7 @@ export function AnalyticsTab({ s }: { s: AdminPanelState }) {
           </div>
 
           {/* ── Gamifikatsiya iqtisodiyoti ── */}
-          <div style={cardStyle}>
+          <div className="card-surface p-5">
             <div className="flex items-center gap-2 mb-4">
               <Coins size={16} style={{ color: "#FBBF24" }} />
               <h3 className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{t('an_economy_title')}</h3>
@@ -83,7 +83,7 @@ export function AnalyticsTab({ s }: { s: AdminPanelState }) {
               ].map((s) => (
                 <div key={s.label} className="rounded-xl p-3 flex flex-col items-center text-center" style={{ background: "rgba(255,255,255,0.03)", border: `1px solid rgba(255,255,255,0.05)` }}>
                   <s.icon size={14} style={{ color: s.color, marginBottom: 6 }} />
-                  <p className="text-base font-bold leading-none" style={{ color: "var(--foreground)", fontFamily: "'Geist Mono', monospace" }}>{s.value}</p>
+                  <p className="text-base font-bold font-mono leading-none" style={{ color: "var(--foreground)" }}>{s.value}</p>
                   <p className="text-[10px] mt-1.5" style={{ color: "var(--muted-foreground)" }}>{s.label}</p>
                 </div>
               ))}
@@ -91,30 +91,30 @@ export function AnalyticsTab({ s }: { s: AdminPanelState }) {
           </div>
 
           {/* ── Guruh va ijtimoiy ko'rsatkichlar ── */}
-          <div style={cardStyle}>
+          <div className="card-surface p-5">
             <div className="flex items-center gap-2 mb-4">
               <UsersRound size={16} style={{ color: "#34D399" }} />
               <h3 className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{t('an_groups_title')}</h3>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
               <div className="rounded-xl p-3" style={{ background: "rgba(255,255,255,0.03)", border: `1px solid rgba(255,255,255,0.05)` }}>
-                <p className="text-lg font-bold leading-none" style={{ color: "#34D399", fontFamily: "'Geist Mono', monospace" }}>{dashboard.groups.total_groups}</p>
+                <p className="text-lg font-bold font-mono leading-none" style={{ color: "#34D399" }}>{dashboard.groups.total_groups}</p>
                 <p className="text-[11px] mt-1.5" style={{ color: "var(--muted-foreground)" }}>{t('an_groups_total')}</p>
               </div>
               <div className="rounded-xl p-3" style={{ background: "rgba(255,255,255,0.03)", border: `1px solid rgba(255,255,255,0.05)` }}>
-                <p className="text-lg font-bold leading-none" style={{ color: "#60A5FA", fontFamily: "'Geist Mono', monospace" }}>{dashboard.groups.avg_members}</p>
+                <p className="text-lg font-bold font-mono leading-none" style={{ color: "#60A5FA" }}>{dashboard.groups.avg_members}</p>
                 <p className="text-[11px] mt-1.5" style={{ color: "var(--muted-foreground)" }}>{t('an_groups_avg_members')}</p>
               </div>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-1.5">
                 <Clock size={13} style={{ color: "#FBBF24" }} />
-                <span className="text-xs" style={{ color: "var(--foreground)", fontFamily: "'Geist Mono', monospace" }}>{dashboard.groups.pending_proofs}</span>
+                <span className="text-xs font-mono" style={{ color: "var(--foreground)" }}>{dashboard.groups.pending_proofs}</span>
                 <span className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>{t('an_groups_pending')}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <CheckCircle2 size={13} style={{ color: "#4ADE80" }} />
-                <span className="text-xs" style={{ color: "var(--foreground)", fontFamily: "'Geist Mono', monospace" }}>{dashboard.groups.approved_proofs}</span>
+                <CheckCircle2 size={13} className="text-emerald-400" />
+                <span className="text-xs font-mono" style={{ color: "var(--foreground)" }}>{dashboard.groups.approved_proofs}</span>
                 <span className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>{t('an_groups_approved')}</span>
               </div>
             </div>
@@ -123,7 +123,7 @@ export function AnalyticsTab({ s }: { s: AdminPanelState }) {
       )}
 
       {/* ── Batafsil hodisalar jadvali ── */}
-      <div style={cardStyle}>
+      <div className="card-surface p-5">
       <div className="flex items-center justify-between mb-1">
         <h3 className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{t('analytics_summary_title')}</h3>
       </div>
@@ -149,9 +149,9 @@ export function AnalyticsTab({ s }: { s: AdminPanelState }) {
               {analyticsSummary.map((row) => (
                 <tr key={row.event_name} style={{ borderBottom: `1px solid rgba(255,255,255,0.04)` }}>
                   <td className="py-2 pr-3 font-mono" style={{ color: "var(--foreground)" }}>{row.event_name}</td>
-                  <td className="text-right py-2 px-3" style={{ color: "var(--foreground)" }}>{row.total_count}</td>
-                  <td className="text-right py-2 px-3" style={{ color: "var(--muted-foreground)" }}>{row.unique_users}</td>
-                  <td className="text-right py-2 pl-3" style={{ color: "var(--muted-foreground)" }}>{row.unique_sessions}</td>
+                  <td className="text-right py-2 px-3 font-mono" style={{ color: "var(--foreground)" }}>{row.total_count}</td>
+                  <td className="text-right py-2 px-3 font-mono" style={{ color: "var(--muted-foreground)" }}>{row.unique_users}</td>
+                  <td className="text-right py-2 pl-3 font-mono" style={{ color: "var(--muted-foreground)" }}>{row.unique_sessions}</td>
                 </tr>
               ))}
             </tbody>

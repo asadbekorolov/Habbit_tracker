@@ -7,6 +7,10 @@
   --brand-rgb: 16 185 129;
   --brand-light-rgb: 52 211 153;
 
+  /* Yuzalar (karta, oyna) — tanlangan fonga moslashadi: fon + ozgina oq */
+  --surface: #161B26;
+  --surface-2: #1C2230;
+
   --font-size: 16px;
   --background: #F8FAFC;
   --foreground: #0F172A;
@@ -45,11 +49,12 @@
 }
 
 .dark {
-  --background: #0B0F17;
+  /* Bitta qora fon: sahifa va body bir xil (avval #090D16 va #0B0F17 edi) */
+  --background: var(--app-bg);
   --foreground: #F8FAFC;
-  --card: #161B26;
+  --card: var(--surface);
   --card-foreground: #F8FAFC;
-  --popover: #1F2937;
+  --popover: var(--surface-2);
   --popover-foreground: #F8FAFC;
   --primary: var(--brand);
   --primary-foreground: #0B0F17;
@@ -69,7 +74,19 @@
   --glass-bg: rgba(22, 27, 38, 0.8);
 }
 
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root {
+    --surface: color-mix(in srgb, var(--app-bg) 94%, white);
+    --surface-2: color-mix(in srgb, var(--app-bg) 90%, white);
+  }
+}
+
 @theme inline {
+  /* Raqamlar shrifti (fonts.css) — font-mono klassi va inline uslublar bir xil */
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+
   /* Sahifa foni: bg-app, from-app, via-app/95 ... */
   --color-app: var(--app-bg);
   --color-background: var(--background);
@@ -131,6 +148,13 @@
 
 @utility premium-card {
   @apply bg-card border border-border rounded-2xl shadow-sm transition-all;
+}
+
+/* Yagona kontent kartasi: barcha sahifalarda bir xil ko'rinish */
+@utility card-surface {
+  border-radius: 22px;
+  background-color: rgb(255 255 255 / 0.035);
+  border: 1px solid rgb(255 255 255 / 0.07);
 }
 
 @utility glass-effect {

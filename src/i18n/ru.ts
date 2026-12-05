@@ -1927,4 +1927,6 @@ export const ru: Dict = {
   perm_screen_sub: "На следующем экране включите доступ для IDROK",
   perm_allow: "Разрешить",
   perm_later: "Позже",
+  groups_team_icon_n: "Значок команды {n}",
+  ep_avatar_color_n: "Цвет аватара {n}",
 }

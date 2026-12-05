@@ -32,7 +32,7 @@ export function BottomDock({ activeTab, search, onNavigate }: BottomDockProps) {
   const items = [DOCK_ITEMS.dashboard, ...slots.map((id) => DOCK_ITEMS[id]), DOCK_ITEMS.profile];
 
   return (
-    <nav className="fixed bottom-4 left-4 right-4 z-40 max-w-md mx-auto md:hidden bg-slate-900/90 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/60 rounded-full py-2.5 px-3 transition-all duration-200">
+    <nav className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 right-4 z-40 max-w-md mx-auto md:hidden bg-slate-900/90 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/60 rounded-full py-2.5 px-3 transition-all duration-200">
       <div className="flex items-center justify-around w-full">
         {items.map((tab) => {
           const isActive = tab.isActive(activeTab, search);

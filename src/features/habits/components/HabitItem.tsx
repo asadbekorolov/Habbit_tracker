@@ -146,7 +146,7 @@ export function HabitItem({ habit, entry, streak, onCheck, onFail, onOpen, locke
 
         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
           {/* Zanjir — foydalanuvchi mehnati, yorqin ko'rinadi */}
-          <span className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-mono font-bold ${streak > 0 ? "text-orange-300 bg-orange-500/15 border border-orange-500/25" : "text-slate-500 bg-slate-800/60"}`}>
+          <span className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold ${streak > 0 ? "text-orange-300 bg-orange-500/15 border border-orange-500/25" : "text-slate-500 bg-slate-800/60"}`}>
             <Flame className={`w-3.5 h-3.5 shrink-0 stroke-[2.4] ${streak > 0 ? "text-orange-400" : ""}`} />
             {t("dash_streak_days").replace("{n}", String(streak))}
           </span>
@@ -176,7 +176,7 @@ export function HabitItem({ habit, entry, streak, onCheck, onFail, onOpen, locke
           type="button"
           onClick={press(onCheck)}
           aria-label={t(negative ? "habit_mark_kept_aria" : "habit_mark_done_aria").replace("{name}", habit.name)}
-          className={`w-9 h-9 rounded-xl border flex items-center justify-center active:scale-90 transition-all duration-150 cursor-pointer ${
+          className={`w-10 h-10 rounded-xl border flex items-center justify-center active:scale-90 transition-all duration-150 cursor-pointer ${
             done
               ? "bg-emerald-500 border-emerald-400 text-slate-950 shadow-[0_0_12px_rgb(var(--brand-rgb)/0.4)]"
               : "border-slate-700 bg-slate-800/50 text-slate-500 hover:border-emerald-500/50"
@@ -193,7 +193,7 @@ export function HabitItem({ habit, entry, streak, onCheck, onFail, onOpen, locke
             type="button"
             onClick={press(onFail)}
             aria-label={t(negative ? "habit_mark_broken_aria" : "habit_mark_failed_aria").replace("{name}", habit.name)}
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center active:scale-90 transition-all duration-150 cursor-pointer ${
+            className={`w-10 h-10 rounded-xl border flex items-center justify-center active:scale-90 transition-all duration-150 cursor-pointer ${
               failed
                 ? "bg-rose-500 border-rose-400 text-white"
                 : "border-slate-700 bg-slate-800/50 text-rose-400/60 hover:border-rose-500/50"

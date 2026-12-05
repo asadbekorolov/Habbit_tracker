@@ -44,7 +44,7 @@ export const InputField = ({
           type="button"
           onClick={onTogglePassword}
           aria-label={showPassword ? t("auth_hide_password") : t("auth_show_password")}
-          className="absolute right-3.5 p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-white transition-colors rounded-lg"
+          className="absolute right-1 w-10 h-10 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-white transition-colors rounded-lg"
         >
           {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>

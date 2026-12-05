@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { useLang } from "../store/LangContext";
 import {
   Bell as BellIcon, Check, Trash2, X, CheckCheck, Zap, MessageSquare,
@@ -10,9 +9,9 @@ import { nativeNotificationService } from "../services/nativeNotificationService
 import type { Profile } from "../services/supabase";
 import { respondTelegramRequest } from "../services/db";
 import { toast } from "sonner";
-import { useScrollLock } from "../hooks/useScrollLock";
 import { useHaptics } from "../hooks/useHaptics";
 import { ConfirmIconButton } from "./ConfirmIconButton";
+import { Sheet } from "./Sheet";
 
 interface NotificationBellProps {
   profile: Profile;
@@ -33,14 +32,14 @@ interface AppNotification {
 
 const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   telegram_request:      { icon: Zap, color: '#60A5FA', bg: 'rgba(96,165,250,0.15)' },
-  telegram_approved:     { icon: Check, color: '#4ADE80', bg: 'rgba(74,222,128,0.12)' },
-  telegram_request_done: { icon: CheckCheck, color: '#4ADE80', bg: 'rgba(74,222,128,0.12)' },
+  telegram_approved:     { icon: Check, color: 'var(--color-emerald-400)', bg: 'rgb(var(--brand-light-rgb) / 0.12)' },
+  telegram_request_done: { icon: CheckCheck, color: 'var(--color-emerald-400)', bg: 'rgb(var(--brand-light-rgb) / 0.12)' },
   telegram_rejected:     { icon: Lock, color: '#F87171', bg: 'rgba(248,113,113,0.13)' },
-  feedback_reply:        { icon: MessageSquare, color: '#4ADE80', bg: 'rgba(74,222,128,0.12)' },
+  feedback_reply:        { icon: MessageSquare, color: 'var(--color-emerald-400)', bg: 'rgb(var(--brand-light-rgb) / 0.12)' },
   feedback_new:          { icon: MessageSquare, color: '#FBBF24', bg: 'rgba(251,191,36,0.13)' },
   contact_request:       { icon: Users, color: '#60A5FA', bg: 'rgba(96,165,250,0.15)' },
   follow:                { icon: UserPlus, color: '#A78BFA', bg: 'rgba(167,139,250,0.13)' },
-  group_approval:        { icon: Target, color: '#34D399', bg: 'rgb(var(--brand-light-rgb)/0.12)' },
+  group_approval:        { icon: Target, color: 'var(--color-emerald-400)', bg: 'rgb(var(--brand-light-rgb) / 0.12)' },
   streak_warning:        { icon: Flame, color: '#F59E0B', bg: 'rgba(245,158,11,0.13)' },
 };
 
@@ -75,21 +74,6 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
   const [isOpen, setIsOpen] = useState(false);
   const [actioningId, setActioningId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
-
-  useScrollLock(isOpen);
-
-  // Close modal on Escape key press (hardware back button integration)
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsOpen(false);
-        haptics.impactLight();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen]);
 
   useEffect(() => {
     fetchNotifications();
@@ -185,7 +169,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
           haptics.impactLight();
           setIsOpen(!isOpen);
         }}
-        className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 text-white transition-all duration-200 active:scale-95 cursor-pointer hover:bg-slate-700"
+        className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/60 text-white transition-all duration-200 active:scale-95 cursor-pointer hover:bg-slate-700"
         aria-label={t('notif_title')}
       >
         <BellIcon size={18} />
@@ -198,39 +182,26 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
         )}
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-16 sm:items-center bg-black/80 backdrop-blur-md overscroll-contain touch-none"
-            onClick={() => {
-              setIsOpen(false);
-              haptics.impactLight();
-            }}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: -10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -10 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-slate-900 border border-slate-800/90 rounded-3xl p-5 shadow-2xl space-y-4 flex flex-col max-h-[85vh] overscroll-contain touch-pan-y relative"
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
-                <div className="flex items-center gap-2.5">
-                  <h3 className="font-bold text-base text-white tracking-tight">
-                    {t('notif_title')}
-                  </h3>
-                  {unreadCount > 0 && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                      {unreadCount} {t('notif_new')}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1.5">
+      <Sheet
+        open={isOpen}
+        onClose={() => {
+          haptics.impactLight();
+          setIsOpen(false);
+        }}
+        title={
+          <span className="flex items-center gap-2.5">
+            {t('notif_title')}
+            {unreadCount > 0 && (
+              <span className="text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span className="font-mono">{unreadCount}</span> {t('notif_new')}
+              </span>
+            )}
+          </span>
+        }
+        bodyClassName="px-5 pb-5 space-y-3"
+      >
+              {(unreadCount > 0 || notifications.length > 0) && (
+                <div className="flex items-center justify-end gap-1.5">
                   {unreadCount > 0 && (
                     <button
                       type="button"
@@ -238,10 +209,11 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                         haptics.impactLight();
                         markAllRead();
                       }}
-                      className="flex items-center justify-center w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                      className="flex items-center justify-center w-10 h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
                       title={t('notif_mark_read')}
+                      aria-label={t('notif_mark_read')}
                     >
-                      <CheckCheck size={14} />
+                      <CheckCheck size={16} />
                     </button>
                   )}
                   {notifications.length > 0 && (
@@ -249,20 +221,8 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                     <ConfirmIconButton icon={Trash2} label={t('notif_clear')}
                       onConfirm={() => { haptics.impactLight(); clearAll(); }} />
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptics.impactLight();
-                      setIsOpen(false);
-                    }}
-                    data-modal-close-trigger
-                    aria-label={t('close')}
-                    className="w-8 h-8 rounded-xl flex items-center justify-center bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white active:scale-90 transition-all cursor-pointer"
-                  >
-                    <X size={16} />
-                  </button>
                 </div>
-              </div>
+              )}
 
               {actionError && (
                 <p className="text-xs px-1 py-1 shrink-0 text-rose-400 flex items-center gap-1">
@@ -271,7 +231,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
               )}
 
               {/* Notification Content List / Empty State */}
-              <div className="overflow-y-auto flex-1 space-y-2 pr-0.5">
+              <div className="space-y-2">
                 {notifications.length === 0 ? (
                   <div className="px-4 py-10 text-center flex flex-col items-center justify-center space-y-3">
                     <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20 shadow-sm">
@@ -312,7 +272,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm mt-0.5"
                               style={{ background: cfg.bg }}
                             >
-                              <Icon size={17} color={cfg.color} strokeWidth={2.2} />
+                              <Icon size={17} style={{ color: cfg.color }} strokeWidth={2.2} />
                             </div>
 
                             <div className="flex-1 min-w-0">
@@ -350,7 +310,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                                 handleTgApprove(n);
                               }}
                               disabled={isActioning}
-                              className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer disabled:opacity-50"
+                              className="flex-1 min-h-10 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer disabled:opacity-50"
                             >
                               <Check size={13} /> {t('notif_accept')}
                             </button>
@@ -361,7 +321,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                                 handleTgReject(n);
                               }}
                               disabled={isActioning}
-                              className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 cursor-pointer disabled:opacity-50"
+                              className="flex-1 min-h-10 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 cursor-pointer disabled:opacity-50"
                             >
                               <X size={13} /> {t('notif_reject')}
                             </button>
@@ -372,10 +332,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                   })
                 )}
               </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      </Sheet>
     </div>
   );
 }

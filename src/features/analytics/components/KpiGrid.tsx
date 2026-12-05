@@ -3,10 +3,10 @@ import { BarChart3 } from "lucide-react";
 import type { AnalyticsData } from "../useAnalyticsData";
 
 export function KpiGrid({ s }: { s: AnalyticsData }) {
-  const { t, card, kpis } = s;
+  const { t, kpis } = s;
 
   return (
-    <div style={card}>
+    <div className="card-surface p-5">
       <div className="flex items-center gap-2 mb-4">
         <div className="p-2 rounded-xl bg-emerald-400/10">
           <BarChart3 size={16} className="text-emerald-500 dark:text-emerald-400" />
@@ -33,8 +33,7 @@ export function KpiGrid({ s }: { s: AnalyticsData }) {
                 <kpi.icon size={14} style={{ color: kpi.color }} />
               </div>
               <p
-                className="text-lg font-bold leading-tight text-slate-900 dark:text-white truncate"
-                style={{ fontFamily: "'Geist Mono', monospace" }}
+                className="text-lg font-bold font-mono leading-tight text-slate-900 dark:text-white truncate"
                 title={kpi.value}
               >
                 {kpi.value}
@@ -43,7 +42,7 @@ export function KpiGrid({ s }: { s: AnalyticsData }) {
                 {kpi.label}
               </p>
             </div>
-            <p className="text-[11px] mt-1 font-medium leading-tight text-slate-400" style={{ color: kpi.color, fontFamily: "'Geist Mono', monospace" }}>
+            <p className="text-[11px] mt-1 font-medium leading-tight text-slate-400" style={{ color: kpi.color }}>
               {kpi.sub}
             </p>
           </div>

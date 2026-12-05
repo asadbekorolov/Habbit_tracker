@@ -77,7 +77,7 @@ export function HabitFailReasonModal({ habit, userId, date, streak, onConfirm, o
               >
                 <Shield className="w-4 h-4" /> {t("fr_freeze")}
               </button>
-              <p className="text-[11px] font-mono text-sky-200/80 text-center">
+              <p className="text-[11px] text-sky-200/80 text-center">
                 {freezeLeft > 0 ? t("fr_freeze_left").replace("{n}", String(freezeLeft)) : t("hd_freeze_none_left")}
               </p>
             </>

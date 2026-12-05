@@ -37,7 +37,7 @@ export function FeedbackTab({ s }: { s: AdminPanelState }) {
   const list = filter === "unread" ? feedback.filter((f) => !f.is_read) : feedback;
 
   return (
-    <section className="rounded-3xl bg-slate-900/60 border border-slate-800 p-4 space-y-4">
+    <section className="card-surface p-4 space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="min-w-0">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
@@ -45,13 +45,13 @@ export function FeedbackTab({ s }: { s: AdminPanelState }) {
             <span className="font-mono text-xs text-slate-400">({feedback.length})</span>
           </h3>
           {unreadFeedback > 0 && (
-            <p className="text-[11px] font-mono text-emerald-400 mt-0.5">{t("adm_fb_unread_n").replace("{n}", String(unreadFeedback))}</p>
+            <p className="text-[11px] tabular-nums text-emerald-400 mt-0.5">{t("adm_fb_unread_n").replace("{n}", String(unreadFeedback))}</p>
           )}
         </div>
         <button
           type="button"
           onClick={exportFeedbackCsv}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/25 cursor-pointer"
+          className="flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/25 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" /> {t("admin_export_csv")}
         </button>
@@ -63,7 +63,7 @@ export function FeedbackTab({ s }: { s: AdminPanelState }) {
             key={k}
             type="button"
             onClick={() => setFilter(k)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+            className={`min-h-10 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
               filter === k ? "bg-slate-800 text-white" : "text-slate-400"
             }`}
           >
@@ -139,7 +139,7 @@ export function FeedbackTab({ s }: { s: AdminPanelState }) {
                       type="button"
                       onClick={() => handleSendReply(f.id)}
                       disabled={replyingId === f.id || !(replyDrafts[f.id] || "").trim()}
-                      className="self-end flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 disabled:opacity-50 cursor-pointer"
+                      className="self-end flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 disabled:opacity-50 cursor-pointer"
                     >
                       {replyingId === f.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}
                       {t("admin_feedback_reply_btn")}
@@ -152,7 +152,7 @@ export function FeedbackTab({ s }: { s: AdminPanelState }) {
                     type="button"
                     disabled={busy}
                     onClick={() => handleToggleFeedbackRead(f.id)}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold border cursor-pointer disabled:opacity-60 ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 min-h-10 py-2 rounded-xl text-xs font-bold border cursor-pointer disabled:opacity-60 ${
                       f.is_read ? "text-slate-300 border-slate-700 bg-slate-900" : "text-emerald-300 border-emerald-500/30 bg-emerald-500/10"
                     }`}
                   >
@@ -165,14 +165,14 @@ export function FeedbackTab({ s }: { s: AdminPanelState }) {
                         type="button"
                         disabled={busy}
                         onClick={() => { setConfirmDeleteId(null); handleDeleteFeedback(f.id); }}
-                        className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white cursor-pointer disabled:opacity-60"
+                        className="flex items-center justify-center gap-1.5 min-h-10 px-3 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white cursor-pointer disabled:opacity-60"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> {t("adm_fb_delete_confirm")}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 border border-slate-700 cursor-pointer"
+                        className="min-h-10 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 border border-slate-700 cursor-pointer"
                       >
                         {t("tp_cancel")}
                       </button>
@@ -183,7 +183,7 @@ export function FeedbackTab({ s }: { s: AdminPanelState }) {
                       disabled={busy}
                       onClick={() => setConfirmDeleteId(f.id)}
                       aria-label={t("adm_fb_delete")}
-                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-300 border border-rose-500/25 bg-rose-500/10 cursor-pointer disabled:opacity-60"
+                      className="flex items-center justify-center gap-1.5 min-h-10 px-3 py-2 rounded-xl text-xs font-bold text-rose-300 border border-rose-500/25 bg-rose-500/10 cursor-pointer disabled:opacity-60"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> {t("adm_fb_delete")}
                     </button>

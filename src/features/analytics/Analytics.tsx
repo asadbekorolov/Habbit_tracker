@@ -22,7 +22,7 @@ import { IntegrityCard } from "./components/IntegrityCard";
 
 export function Analytics(props: AnalyticsProps) {
   const s = useAnalyticsData(props);
-  const { t, totalHabits, onUserClick, profile, timeFilter, setTimeFilter, viewMode, setViewMode, showPremiumAI, logs, loading, habitStats } = s;
+  const { t, totalHabits, onUserClick, profile, timeFilter, setTimeFilter, viewMode, setViewMode, logs, loading, habitStats } = s;
   const [showShare, setShowShare] = useState(false);
   // Oylik matritsada tanlangan kun va ochilgan odat (hook'lar early return'dan oldin)
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -50,7 +50,7 @@ export function Analytics(props: AnalyticsProps) {
         <div className="flex bg-white/5 p-1 rounded-2xl border border-white/10 shrink-0">
           <button
             onClick={() => setViewMode('personal')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-10 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               viewMode === 'personal'
                 ? "bg-white dark:bg-white/10 text-emerald-600 dark:text-emerald-500 shadow-sm"
                 : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
@@ -61,7 +61,7 @@ export function Analytics(props: AnalyticsProps) {
           </button>
           <button
             onClick={() => setViewMode('leaderboard')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-10 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               viewMode === 'leaderboard'
                 ? "bg-white dark:bg-white/10 text-emerald-600 dark:text-emerald-500 shadow-sm"
                 : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
@@ -73,7 +73,7 @@ export function Analytics(props: AnalyticsProps) {
         </div>
       </div>
 
-      {showPremiumAI && <PremiumAiModal s={s} />}
+      <PremiumAiModal s={s} />
 
       {viewMode === 'leaderboard' ? (
         <GlobalLeaderboardPage onUserClick={onUserClick} embedded />
@@ -91,7 +91,7 @@ export function Analytics(props: AnalyticsProps) {
                 <button
                   key={f.id}
                   onClick={() => setTimeFilter(f.id as any)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  className={`min-h-10 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                     timeFilter === f.id
                       ? "bg-white dark:bg-white/10 text-emerald-500 shadow-sm"
                       : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"

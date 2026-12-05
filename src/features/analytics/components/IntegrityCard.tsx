@@ -139,7 +139,7 @@ export function IntegrityCard({ s }: { s: AnalyticsData }) {
                 </div>
               );
             })}
-            <p className="text-[11px] font-mono text-slate-400 pt-1">{fill(t("integ_distraction"), { n: today.distractionMinutes })}</p>
+            <p className="text-[11px] tabular-nums text-slate-400 pt-1">{fill(t("integ_distraction"), { n: today.distractionMinutes })}</p>
           </div>
         ) : (
           <p className="text-xs text-slate-500">{t("integ_no_usage")}</p>

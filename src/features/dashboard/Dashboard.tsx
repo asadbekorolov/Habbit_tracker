@@ -152,7 +152,7 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
           <div className="flex items-center justify-between px-1">
             <h2 className="text-sm font-semibold text-slate-200 tracking-wide">{t("dash_today_tasks")}</h2>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/50 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+              <span className="tabular-nums text-xs font-bold text-emerald-400 bg-emerald-950/50 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
                 {t("dash_tasks_count").replace("{n}", String(totalCount))}
               </span>
               <div className="relative">
@@ -162,7 +162,7 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
                   aria-label={t("dash_add_habit_aria")}
                   aria-haspopup="menu"
                   aria-expanded={plusMenuOpen}
-                  className={`p-1.5 rounded-xl border active:scale-95 transition-all cursor-pointer ${plusMenuOpen ? "bg-emerald-500 text-slate-950 border-emerald-400" : "bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 text-emerald-400"}`}
+                  className={`w-10 h-10 flex items-center justify-center rounded-xl border active:scale-95 transition-all cursor-pointer ${plusMenuOpen ? "bg-emerald-500 text-slate-950 border-emerald-400" : "bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 text-emerald-400"}`}
                 >
                   <Plus className={`w-4 h-4 stroke-[2.5] transition-transform ${plusMenuOpen ? "rotate-45" : ""}`} />
                 </button>
@@ -183,7 +183,7 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -6, scale: 0.96 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute right-0 top-full mt-2 z-50 w-60 rounded-2xl border border-slate-700/80 bg-slate-900/95 backdrop-blur-xl shadow-2xl shadow-black/50 p-1.5"
+                        className="absolute right-0 top-full mt-2 z-50 w-60 rounded-2xl border border-white/[0.08] bg-surface shadow-2xl shadow-black/50 p-1.5"
                       >
                         {[
                           { icon: PlusCircle, label: t("plus_new_habit"), run: () => setIsAddModalOpen(true) },
@@ -230,7 +230,7 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
 
         {/* Bugun rejalashtirilmagan odatlar — yig'iladigan, foizga ta'sir qilmaydi */}
         {day.unscheduled.length > 0 && (
-          <section className="rounded-2xl border border-slate-800/80 bg-slate-900/30">
+          <section className="card-surface">
             <button
               type="button"
               onClick={() => setOffOpen((v) => !v)}

@@ -75,7 +75,7 @@ export function RegisterPage({ onRegisterSuccess, isLoading = false }: RegisterP
       {/* Divider */}
       <div className="flex items-center my-4">
         <div className="flex-1 border-t border-border"></div>
-        <span className="px-3 text-xs text-muted-foreground uppercase font-mono tracking-wider">
+        <span className="px-3 text-xs text-muted-foreground uppercase tracking-wider">
           {t("auth_or_with_email" as any) || t("auth.orWithEmail" as any) || "Yoki email orqali"}
         </span>
         <div className="flex-1 border-t border-border"></div>

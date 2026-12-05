@@ -28,12 +28,6 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
   const loading = lbQ.isPending;
   const error = lbQ.isError && !lbQ.data ? ((lbQ.error as any)?.message || t('err_loading')) : "";
 
-  const card: React.CSSProperties = {
-    background: "rgba(22,27,34,0.85)",
-    border: `1px solid rgba(255,255,255,0.06)`,
-    borderRadius: 14,
-  };
-
   // O'rin serverdan (top-100 dan tashqarida bo'lsa ham); 0 = reytingda yo'q.
   // RPC hali javob bermagan bo'lsa — ro'yxatdagi o'rindan foydalanamiz.
   const listIdx = list.findIndex((u) => u.id === profile.id);
@@ -62,15 +56,15 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
       />
 
       {/* Interval Filters */}
-      <div className="flex bg-slate-100 dark:bg-white/5 p-1 rounded-2xl border border-slate-200 dark:border-white/10 mb-6 overflow-x-auto no-scrollbar">
+      <div className="flex bg-white/5 p-1 rounded-2xl border border-white/10 mb-6 overflow-x-auto no-scrollbar">
         {periods.map((p) => (
           <button
             key={p.id}
             onClick={() => setPeriod(p.id)}
-            className={`flex-1 min-w-[70px] py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`flex-1 min-w-[70px] h-10 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
               period === p.id
-                ? "bg-white dark:bg-white/10 text-emerald-500 shadow-sm"
-                : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                ? "bg-white/10 text-emerald-500 shadow-sm"
+                : "text-slate-500 hover:text-slate-300"
             }`}
           >
             {p.label}
@@ -88,7 +82,7 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
           <p className="text-sm text-slate-300 font-medium">{t('prf_lb_load_error')}</p>
           <button
             onClick={() => { lbQ.refetch(); rankQ.refetch(); }}
-            className="mt-3 px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-emerald-400 hover:bg-slate-700 transition-colors"
+            className="mt-3 px-4 min-h-10 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-emerald-400 hover:bg-slate-700 transition-colors"
           >
             {t('retry')}
           </button>
@@ -160,10 +154,10 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
                           <img src={user.avatar_url} alt="" className="w-14 h-14 rounded-full object-cover" style={{ border: user.active_frame ? "none" : `2px solid ${themes.badgeBorder}` }} />
                         ) : (
                           <div
-                            className="w-14 h-14 rounded-full flex items-center justify-center text-base font-bold shadow-inner font-['Geist_Mono',monospace] font-mono shrink-0"
+                            className="w-14 h-14 rounded-full flex items-center justify-center text-base font-bold shadow-inner shrink-0"
                             style={{
                               background: user.avatar_color || (rank === 2 ? "#94A3B8" : rank === 1 ? "#F59E0B" : "#B45309"),
-                              color: "#0E1117",
+                              color: "#0B0F17",
                               border: user.active_frame ? "none" : `2px solid ${themes.badgeBorder}`
                             }}
                           >
@@ -174,7 +168,7 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
                     </div>
 
                     <div className="flex flex-col items-center gap-1 mb-3 px-1 w-full relative z-10">
-                      <p className="text-xs font-bold text-center truncate w-full flex items-center justify-center gap-1" style={{ color: isMe ? "#4ADE80" : "var(--foreground)", ...(user.username_glow ? getUsernameGlowStyle() : {}) }}>
+                      <p className="text-xs font-bold text-center truncate w-full flex items-center justify-center gap-1" style={{ color: isMe ? "var(--color-emerald-400)" : "var(--foreground)", ...(user.username_glow ? getUsernameGlowStyle() : {}) }}>
                         {isMe ? t('you_short') : user.display_label}
                         <UserBadge active={user.has_star} size={10} />
                       </p>
@@ -192,7 +186,7 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
                       }}
                     >
                       <div className="absolute inset-0 bg-white/[0.02] pointer-events-none" />
-                      <span className="text-xl font-black text-white/20 select-none" style={{ fontFamily: "'Geist Mono', monospace" }}>
+                      <span className="text-xl font-black font-mono text-white/20 select-none">
                         #{rank}
                       </span>
                     </div>
@@ -203,14 +197,14 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
           )}
 
           {/* Full list */}
-          <div style={card} className="overflow-hidden">
+          <div className="card-surface overflow-hidden">
             {list.length === 0 ? (
               <div className="p-10 flex flex-col items-center gap-2">
                 <Trophy size={28} style={{ color: "var(--muted-foreground)" }} />
                 <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t('lb_empty')}</p>
               </div>
             ) : (
-              <div className="divide-y" style={{ borderColor: "rgba(255,255,255,0.04)" }}>
+              <div className="divide-y divide-white/[0.04]">
                 {list.map((user, i) => {
                   const isMe = user.id === profile.id;
                   const canView = isMe || !user.is_private;
@@ -232,7 +226,7 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
                       onClick={canView ? () => onUserClick?.(user.id) : undefined}
                       style={{
                         background: isMe
-                          ? "rgba(74,222,128,0.06)"
+                          ? "rgb(var(--brand-light-rgb) / 0.06)"
                           : "transparent",
                         cursor: onUserClick && canView ? "pointer" : "default",
                       }}
@@ -252,10 +246,10 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
                           <img src={user.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
                         ) : (
                           <div
-                            className="w-9 h-9 rounded-full flex items-center justify-center font-['Geist_Mono',monospace] font-mono text-xs font-bold shrink-0 shadow-inner"
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 shadow-inner"
                             style={{
-                              background: user.avatar_color || (rank === 2 ? "#94A3B8" : rank === 1 ? "#F59E0B" : rank === 3 ? "#B45309" : "#4ADE80"),
-                              color: "#0E1117"
+                              background: user.avatar_color || (rank === 2 ? "#94A3B8" : rank === 1 ? "#F59E0B" : rank === 3 ? "#B45309" : "var(--color-emerald-400)"),
+                              color: "#0B0F17"
                             }}
                           >
                             {initials || <User className="w-4 h-4" />}
@@ -264,24 +258,24 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
                       </AvatarFrame>
 
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate flex items-center gap-1.5" style={{ color: isMe ? "#4ADE80" : "var(--foreground)", ...(user.username_glow ? getUsernameGlowStyle() : {}) }}>
+                        <p className="text-sm font-medium truncate flex items-center gap-1.5" style={{ color: isMe ? "var(--color-emerald-400)" : "var(--foreground)", ...(user.username_glow ? getUsernameGlowStyle() : {}) }}>
                           {user.display_label} {isMe && <span className="text-xs">{t('lb_you')}</span>}
                           <UserBadge active={user.has_star} size={12} />
                           {!canView && <Lock size={11} style={{ color: "var(--muted-foreground)" }} />}
                         </p>
-                        <p className="text-xs" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
+                        <p className="text-xs truncate" style={{ color: "var(--muted-foreground)" }}>
                           @{user.username}
                         </p>
                       </div>
 
                       <div className="flex flex-col items-end shrink-0">
                         <span
-                          className="text-sm font-bold"
-                          style={{ color: isMe ? "#4ADE80" : "var(--foreground)", fontFamily: "'Geist Mono', monospace" }}
+                          className="text-sm font-bold font-mono"
+                          style={{ color: isMe ? "var(--color-emerald-400)" : "var(--foreground)" }}
                         >
                           {user.efficiency_pct ?? 0}%
                         </span>
-                        <span className="text-[10px] flex items-center gap-1 font-black" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
+                        <span className="text-[10px] flex items-center gap-1 font-black font-mono" style={{ color: "var(--muted-foreground)" }}>
                           <Sparkles size={11} className="text-amber-400 mr-0.5" strokeWidth={2.5} />
                           {(user.score ?? 0).toLocaleString()} XP
                         </span>

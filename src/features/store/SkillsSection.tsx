@@ -53,7 +53,7 @@ export function SkillsSection({ profile, confirmBuy, onCoinsChange }: SkillsSect
       <div className="flex items-center gap-2 mb-1">
         <Timer className="w-4 h-4 text-emerald-400" />
         <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">{t("skills_title")}</h3>
-        <span className="ml-auto text-[11px] font-mono font-bold text-amber-300">{t("avatar_power")} {stats.power || "—"}</span>
+        <span className="ml-auto text-[11px] font-bold text-amber-300">{t("avatar_power")} <span className="font-mono">{stats.power || "—"}</span></span>
       </div>
       <p className="text-[11px] text-slate-400 mb-3 leading-snug">{t("skills_hint").replace("{cap}", String(SKILL_CAP))}</p>
 
@@ -70,9 +70,9 @@ export function SkillsSection({ profile, confirmBuy, onCoinsChange }: SkillsSect
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-white leading-tight">{t(STAT_LABEL_KEY[stat])}</p>
-                  <p className="text-[10px] text-slate-500 font-mono">
-                    {t("skills_base")} {stats.base[stat] || "—"}
-                    {stats.equipment[stat] > 0 && ` · ${t("skills_equip")} +${stats.equipment[stat]}`}
+                  <p className="text-[10px] text-slate-500">
+                    {t("skills_base")} <span className="font-mono">{stats.base[stat] || "—"}</span>
+                    {stats.equipment[stat] > 0 && <> · {t("skills_equip")} <span className="font-mono">+{stats.equipment[stat]}</span></>}
                   </p>
                 </div>
                 <div className="text-right">

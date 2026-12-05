@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Zap, Flame, Crown, Award, Footprints, CalendarCheck, Star,
   Lock, X, Check, Gift, Sparkles, Target
@@ -7,7 +7,7 @@ import {
 import type { Profile } from "../services/supabase";
 import { useUser } from "../store/UserContext";
 import { useLang } from "../store/LangContext";
-import { useScrollLock } from "../hooks/useScrollLock";
+import { Sheet, sheetBtn } from "./Sheet";
 import { useBadgeClaimsQuery } from "../hooks/queries";
 import { useClaimBadgeRewards } from "../hooks/useBadges";
 import { BadgeRewardPill, BadgeRewardsBanner } from "./BadgeReward";
@@ -81,7 +81,6 @@ export function getBadgeCardStyle(tier: BadgeTier, isUnlocked: boolean) {
 }
 
 export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, stats }: School21BadgesModalProps) {
-  useScrollLock(isOpen);
   const { profile: contextProfile } = useUser();
   const profile = contextProfile || propsProfile;
   const { t } = useLang();
@@ -112,48 +111,22 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
   }
 
   return (
-    <AnimatePresence>
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={onClose}
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md overscroll-contain touch-none"
+    <>
+      <Sheet
+        open={isOpen}
+        onClose={onClose}
+        widthClass="sm:max-w-xl"
+        tone="warning"
+        icon={<Award className="w-5 h-5" />}
+        title={t("prf_badges_all_title")}
+        description={t("prf_badges_all_sub").replace("{n}", String(totalUnlocked)).replace("{total}", String(badges.length))}
+        bodyClassName="px-5 pb-5 space-y-3"
+        footer={
+          <button type="button" onClick={onClose} className={sheetBtn.secondary}>
+            {t("close")}
+          </button>
+        }
       >
-        <motion.div
-          initial={{ scale: 0.92, opacity: 0, y: 20 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.92, opacity: 0, y: 20 }}
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-xl rounded-3xl bg-slate-950 border border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[85vh] overscroll-contain touch-pan-y"
-        >
-          {/* Modal Header */}
-          <div className="p-6 border-b border-slate-800 bg-slate-900/80 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-sm">
-                <Award size={22} />
-              </div>
-              <div>
-                <h2 className="text-lg font-black tracking-tight text-white">
-                  {t("prf_badges_all_title")}
-                </h2>
-                <p className="text-xs text-slate-400 font-medium">
-                  {t("prf_badges_all_sub").replace("{n}", String(totalUnlocked)).replace("{total}", String(badges.length))}
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={onClose}
-              data-modal-close-trigger
-              aria-label={t("close")}
-              className="p-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-all"
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          {/* Badges Body - Modern Vertical Stack List */}
-          <div className="p-6 overflow-y-auto flex-1 space-y-3">
             <BadgeRewardsBanner
               rewards={rewards}
               busy={claiming === "all"}
@@ -242,33 +215,24 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
                 </motion.div>
               );
             })}
-          </div>
-
-          {/* Modal Footer */}
-          <div className="p-4 border-t border-slate-800 bg-slate-900 flex justify-end shrink-0">
-            <button
-              onClick={onClose}
-              className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black active:scale-95 transition-all shadow-md"
-            >
-              {t("close")}
-            </button>
-          </div>
-        </motion.div>
-      </div>
+      </Sheet>
 
       {/* Interactive Badge Detail Inspection Modal */}
-      <AnimatePresence>
+      <Sheet
+        open={!!selectedBadge}
+        onClose={() => setSelectedBadge(null)}
+        variant="dialog"
+        hideClose
+        bodyClassName="relative px-6 pb-6 text-center"
+      >
         {selectedBadge && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 15 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0, y: 15 }}
-              className="w-full max-w-sm rounded-3xl bg-slate-950 border border-slate-800 p-6 shadow-2xl relative overflow-hidden text-center"
-            >
+          <>
               <button
+                type="button"
                 onClick={() => setSelectedBadge(null)}
-                className="absolute top-4 right-4 p-2 rounded-2xl bg-slate-800 text-slate-400 hover:text-white"
+                data-modal-close-trigger
+                aria-label={t("close")}
+                className="absolute top-0 right-3 z-20 w-10 h-10 flex items-center justify-center rounded-2xl bg-white/[0.06] text-slate-400 hover:text-white"
               >
                 <X size={18} />
               </button>
@@ -342,8 +306,8 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
                   <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
                     <Gift className="w-4 h-4 text-amber-400" /> {t("badge_reward_label")}
                   </span>
-                  <span className="text-xs font-black text-amber-400 font-mono">
-                    +{selectedBadge.reward.coins} {t("store_coin_unit")} · +{selectedBadge.reward.xp} XP
+                  <span className="text-xs font-black text-amber-400">
+                    <span className="font-mono">+{selectedBadge.reward.coins}</span> {t("store_coin_unit")} · <span className="font-mono">+{selectedBadge.reward.xp}</span> XP
                   </span>
                 </div>
 
@@ -353,7 +317,7 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
                     <button
                       type="button"
                       disabled
-                      className="w-full py-3 rounded-2xl bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center gap-2 border border-emerald-500/30 opacity-80"
+                      className="w-full min-h-11 py-3 rounded-2xl bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center gap-2 border border-emerald-500/30 opacity-80"
                     >
                       <Check className="w-4 h-4" /> {t("badge_reward_claimed")}
                     </button>
@@ -362,7 +326,7 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
                       type="button"
                       disabled={claiming !== null}
                       onClick={() => handleClaimReward(selectedBadge)}
-                      className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
+                      className="w-full min-h-11 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>
@@ -376,17 +340,16 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
                   <button
                     type="button"
                     onClick={() => setSelectedBadge(null)}
-                    className="w-full py-3 rounded-2xl bg-slate-800 text-slate-300 font-bold text-xs hover:bg-slate-700 transition-all"
+                    className="w-full min-h-11 py-3 rounded-2xl bg-white/[0.06] text-slate-300 font-bold text-xs hover:bg-slate-700 transition-all"
                   >
                     {t("prf_got_it")}
                   </button>
                 )}
               </div>
-            </motion.div>
-          </div>
+          </>
         )}
-      </AnimatePresence>
-    </AnimatePresence>
+      </Sheet>
+    </>
   );
 }
 

@@ -44,7 +44,7 @@ export function OpenInAppBanner() {
         </div>
         <a
           href={appIntentUrl(code, getPendingReferral())}
-          className="shrink-0 flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold bg-emerald-500 text-[#05210f] active:scale-95"
+          className="shrink-0 min-h-10 flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold bg-emerald-500 text-slate-950 active:scale-95"
           style={{ textDecoration: "none" }}
         >
           {t("open_in_app_btn")} <ArrowRight size={14} />
@@ -53,7 +53,7 @@ export function OpenInAppBanner() {
           type="button"
           onClick={() => setDismissed(true)}
           aria-label={t("ref_close")}
-          className="shrink-0 p-1.5 rounded-lg bg-white/[0.06] text-slate-400"
+          className="shrink-0 w-10 h-10 flex items-center justify-center rounded-xl bg-white/[0.06] text-slate-400"
         >
           <X size={14} />
         </button>

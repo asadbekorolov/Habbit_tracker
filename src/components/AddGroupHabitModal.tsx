@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Sparkles, WandSparkles, X, Loader2,
+  WandSparkles, Loader2,
   ChevronDown, ChevronUp,
   AlertTriangle
 } from 'lucide-react';
 import { useLang } from '../store/LangContext';
-import { useScrollLock } from '../hooks/useScrollLock';
+import { Sheet, sheetBtn } from './Sheet';
 import { HabitIconPicker, HabitIconBadge, useAutoHabitIcon } from './HabitIconPicker';
 
 
@@ -21,7 +20,6 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
   isOpen, onClose, onAdd, initialData
 }) => {
   const { t } = useLang();
-  useScrollLock(isOpen);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -75,45 +73,36 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain touch-none"
-          style={{ background: "rgba(0,0,0,0.75)", backdropFilter: "blur(4px)" }}
-          onClick={onClose}>
-          <motion.div
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl overflow-hidden max-h-[85vh] overflow-y-auto overscroll-contain touch-pan-y"
-            style={{
-              background: "#161B22",
-              border: `1px solid rgba(255,255,255,0.1)`,
-              paddingBottom: "env(safe-area-inset-bottom)"
-            }}
-            onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                  {initialData ? t('groups_edit_habit') : t('groups_add_habit')}
-                </h3>
-                <button onClick={onClose} data-modal-close-trigger className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-                  <X size={18} className="text-slate-400" />
-                </button>
-              </div>
-
+    <Sheet
+      open={isOpen}
+      onClose={onClose}
+      size="sm"
+      title={initialData ? t('groups_edit_habit') : t('groups_add_habit')}
+      bodyClassName="px-5 pb-5 space-y-4"
+      footer={
+        <div className="flex gap-2">
+          <button type="button" onClick={onClose} className={`${sheetBtn.secondary} flex-1`}>
+            {t('cancel_short')}
+          </button>
+          <button type="button" onClick={handleAdd} disabled={saving || !newName.trim()} className={`${sheetBtn.primary} flex-1`}>
+            {saving ? <Loader2 size={15} className="animate-spin" /> : (initialData ? <Check size={15} /> : <Plus size={15} />)}
+            {initialData ? t('save') : t('add')}
+          </button>
+        </div>
+      }
+    >
               {/* Turi */}
               <div>
                 <p className="text-xs font-medium mb-2" style={{ color: "var(--muted-foreground)" }}>{t('groups_habit_type')}</p>
                 <div className="grid grid-cols-2 gap-2">
-                  {([["positive", t('positive'), "#4ADE80"], ["negative", t('negative'), "#F87171"]] as const).map(([val, label, color]) => (
+                  {([
+                    ["positive", t('positive'), "bg-emerald-400/10 border-emerald-400/30 text-emerald-400"],
+                    ["negative", t('negative'), "bg-rose-400/10 border-rose-400/30 text-rose-400"],
+                  ] as const).map(([val, label, activeCls]) => (
                     <button key={val} type="button" onClick={() => setNewType(val)}
-                      className="py-2 rounded-xl text-xs font-semibold"
-                      style={{
-                        background: newType === val ? `${color}18` : ("rgba(255,255,255,0.04)"),
-                        border: `1px solid ${newType === val ? `${color}50` : ("rgba(255,255,255,0.08)")}`,
-                        color: newType === val ? color : "var(--muted-foreground)",
-                      }}>{label}</button>
+                      className={`min-h-10 py-2 rounded-xl text-xs font-semibold border ${
+                        newType === val ? activeCls : "bg-white/[0.04] border-white/[0.08] text-[var(--muted-foreground)]"
+                      }`}>{label}</button>
                   ))}
                 </div>
               </div>
@@ -151,7 +140,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
                 <div className="grid grid-cols-3 gap-2">
                   {([["check", t('groups_yes_no')], ["count", t('groups_count')], ["time", t('groups_time_m')]] as const).map(([val, label]) => (
                     <button key={val} type="button" onClick={() => setNewMetricType(val)}
-                      className="py-2 rounded-xl text-xs font-semibold"
+                      className="min-h-10 py-2 rounded-xl text-xs font-semibold"
                       style={{
                         background: newMetricType === val ? ("rgba(255,255,255,0.12)") : ("rgba(255,255,255,0.04)"),
                         border: `1px solid ${newMetricType === val ? ("rgba(255,255,255,0.2)") : ("rgba(255,255,255,0.06)")}`,
@@ -169,14 +158,14 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
                       {newMetricType === "time" ? t('groups_how_many_min') : t('groups_how_many')}
                     </p>
                     <div className="flex items-center gap-2">
-                      <button type="button" onClick={() => setNewTarget(v => Math.max(1, v - 1))} className="p-2 rounded-lg bg-slate-100 dark:bg-white/5"><ChevronDown size={14}/></button>
+                      <button type="button" onClick={() => setNewTarget(v => Math.max(1, v - 1))} aria-label={t('tp_down')} className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-slate-100 dark:bg-white/5"><ChevronDown size={14}/></button>
                       <input
                         type="number"
-                        className="flex-1 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-2 py-2 text-center font-bold"
+                        className="flex-1 min-w-0 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-2 py-2 text-center font-mono font-bold"
                         value={newTarget}
                         onChange={(e) => setNewTarget(parseInt(e.target.value) || 1)}
                       />
-                      <button type="button" onClick={() => setNewTarget(v => v + 1)} className="p-2 rounded-lg bg-slate-100 dark:bg-white/5"><ChevronUp size={14}/></button>
+                      <button type="button" onClick={() => setNewTarget(v => v + 1)} aria-label={t('tp_up')} className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-slate-100 dark:bg-white/5"><ChevronUp size={14}/></button>
                     </div>
                   </div>
                   {newMetricType === "count" && (
@@ -194,24 +183,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
               )}
 
               {error && <p className="text-xs text-rose-500"><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
-
-              <div className="flex gap-2 pt-1">
-                <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-medium"
-                  style={{ background: "rgba(255,255,255,0.06)", color: "var(--muted-foreground)" }}>
-                  {t('cancel_short')}
-                </button>
-                <button type="button" onClick={handleAdd} disabled={saving || !newName.trim()}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold"
-                  style={{ background: "var(--neon-green)", color: "#0E1117", opacity: (saving || !newName.trim()) ? 0.5 : 1 }}>
-                  {saving ? <Loader2 size={15} className="animate-spin" /> : (initialData ? <Check size={15} /> : <Plus size={15} />)}
-                  {initialData ? t('save') : t('add')}
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+    </Sheet>
   );
 };
 

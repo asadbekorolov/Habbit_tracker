@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Footprints, Moon, Droplets, Smartphone, Check, Loader2, RefreshCw, Save,
-  HeartPulse, Flame, Lightbulb, X, Plus, Minus, ChevronDown, ChevronUp, SlidersHorizontal
+  HeartPulse, Flame, Lightbulb, Plus, Minus, ChevronDown, ChevronUp, SlidersHorizontal
 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { healthSyncService } from "../../services/healthSyncService";
@@ -19,7 +19,7 @@ import { tashkentTodayAnchor, toDateStr, addDays } from "../../utils/date";
 import { DAYS_SHORT } from "../../utils/i18n";
 import { HabitIcon } from "../../components/HabitIcon";
 import { getHabitCategory, getCategoryTheme } from "../../utils/categoryTheme";
-import { useScrollLock } from "../../hooks/useScrollLock";
+import { Sheet, sheetBtn } from "../../components/Sheet";
 import { useHaptics } from "../../hooks/useHaptics";
 import { useProfile } from "../../store/UserContext";
 import { getManualMetrics, markManualMetrics, mergeHealthValues } from "../../utils/healthManual";
@@ -166,7 +166,6 @@ export function HealthPage({}: HealthPageProps) {
 
   const [editingMetric, setEditingMetric] = useState<Metric | null>(null);
   const [tempValue, setTempVal] = useState<number | string>(0);
-  useScrollLock(!!editingMetric);
 
   const activeEditingMetricDef = editingMetric ? METRICS.find(m => m.key === editingMetric) : null;
 
@@ -474,9 +473,9 @@ export function HealthPage({}: HealthPageProps) {
 
       {lastSynced && (
         <div className="flex justify-center -mt-2">
-          <span className="text-[10px] font-mono font-bold bg-emerald-950/60 text-emerald-400 px-3 py-1 rounded-full flex items-center gap-1.5 border border-emerald-500/20 shadow-sm">
+          <span className="text-[10px] font-bold bg-emerald-950/60 text-emerald-400 px-3 py-1 rounded-full flex items-center gap-1.5 border border-emerald-500/20 shadow-sm">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            Samsung Health · {lastSynced.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            Samsung Health · <span className="font-mono">{lastSynced.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
           </span>
         </div>
       )}
@@ -486,7 +485,7 @@ export function HealthPage({}: HealthPageProps) {
         {/* Card 1: Steps (Qadamlar) */}
         <div
           onClick={() => openEditModal("steps")}
-          className="p-5 rounded-3xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl shadow-xl space-y-3 relative overflow-hidden group hover:border-slate-700/80 transition-all cursor-pointer active:scale-[0.99]"
+          className="card-surface p-5 space-y-3 relative overflow-hidden group hover:border-slate-700/80 transition-all cursor-pointer active:scale-[0.99]"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -498,16 +497,16 @@ export function HealthPage({}: HealthPageProps) {
               </span>
             </div>
 
-            <span className="font-['Geist_Mono',monospace] font-mono text-xs font-bold text-emerald-400 bg-emerald-950/50 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+            <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/50 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
               {stepsPct}%
             </span>
           </div>
 
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold font-['Geist_Mono',monospace] font-mono text-white tracking-tight">
+            <span className="text-3xl font-bold font-mono text-white tracking-tight">
               {stepsVal.toLocaleString("uz-UZ")}
             </span>
-            <span className="text-xs font-['Geist_Mono',monospace] font-mono text-slate-400">
+            <span className="text-xs font-mono text-slate-400">
               {t('health_steps_goal')}
             </span>
           </div>
@@ -525,7 +524,7 @@ export function HealthPage({}: HealthPageProps) {
         {/* 2-Column Split: Water Balance & Screen Time */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {/* Card 2: Water Balance */}
-          <div className="p-5 rounded-3xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl shadow-xl flex flex-col justify-between space-y-3 relative overflow-hidden group hover:border-slate-700/80 transition-all">
+          <div className="card-surface p-5 flex flex-col justify-between space-y-3 relative overflow-hidden group transition-all">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
@@ -539,10 +538,10 @@ export function HealthPage({}: HealthPageProps) {
 
             <div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-bold font-['Geist_Mono',monospace] font-mono text-white tracking-tight">
+                <span className="text-2xl font-bold font-mono text-white tracking-tight">
                   {waterVal.toFixed(1)}
                 </span>
-                <span className="text-xs font-['Geist_Mono',monospace] font-mono text-slate-400">
+                <span className="text-xs font-mono text-slate-400">
                   / 2.5 L
                 </span>
               </div>
@@ -560,21 +559,21 @@ export function HealthPage({}: HealthPageProps) {
                 type="button"
                 onClick={() => handleQuickWaterAdd(-0.25)}
                 aria-label={t('health_decrease_aria')}
-                className="p-2 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-300 hover:text-white active:scale-95 transition-all cursor-pointer"
+                className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-300 hover:text-white active:scale-95 transition-all cursor-pointer"
               >
                 <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickWaterAdd(0.25)}
-                className="flex-1 py-1.5 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 font-['Geist_Mono',monospace] font-mono text-xs font-bold active:scale-95 transition-all cursor-pointer text-center"
+                className="flex-1 min-h-10 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 font-mono text-xs font-bold active:scale-95 transition-all cursor-pointer text-center"
               >
                 +0.25 L
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickWaterAdd(0.5)}
-                className="flex-1 py-1.5 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 font-['Geist_Mono',monospace] font-mono text-xs font-bold active:scale-95 transition-all cursor-pointer text-center"
+                className="flex-1 min-h-10 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 font-mono text-xs font-bold active:scale-95 transition-all cursor-pointer text-center"
               >
                 +0.5 L
               </button>
@@ -584,7 +583,7 @@ export function HealthPage({}: HealthPageProps) {
           {/* Card 3: Screen Time */}
           <div
             onClick={() => openEditModal("screen_time_hours")}
-            className="p-5 rounded-3xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl shadow-xl flex flex-col justify-between space-y-3 relative overflow-hidden group hover:border-slate-700/80 transition-all cursor-pointer active:scale-[0.99]"
+            className="card-surface p-5 flex flex-col justify-between space-y-3 relative overflow-hidden group hover:border-slate-700/80 transition-all cursor-pointer active:scale-[0.99]"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -600,7 +599,7 @@ export function HealthPage({}: HealthPageProps) {
             <div>
               <div className="flex items-baseline gap-1.5">
                 {enteredKeys.has("screen_time_hours") ? (
-                  <span className="text-2xl font-bold font-['Geist_Mono',monospace] font-mono text-white tracking-tight">
+                  <span className="text-2xl font-bold font-mono text-white tracking-tight">
                     {formatHourMin(screenVal)}
                   </span>
                 ) : (
@@ -609,7 +608,7 @@ export function HealthPage({}: HealthPageProps) {
                   </span>
                 )}
               </div>
-              <p className="text-[11px] font-['Geist_Mono',monospace] font-mono text-slate-400 mt-0.5">
+              <p className="text-[11px] text-slate-400 mt-0.5">
                 {t('health_screen_limit')}
               </p>
               <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden mt-2">
@@ -662,7 +661,7 @@ export function HealthPage({}: HealthPageProps) {
             {/* Sleep Card */}
             <div
               onClick={() => openEditModal("sleep_hours")}
-              className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl shadow-lg space-y-2.5 cursor-pointer hover:border-slate-700 transition-all"
+              className="card-surface p-4 space-y-2.5 cursor-pointer hover:border-slate-700 transition-all"
             >
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
@@ -671,12 +670,12 @@ export function HealthPage({}: HealthPageProps) {
                 <span className="text-xs font-bold text-slate-200">{t('health_deep_sleep')}</span>
               </div>
               <div>
-                <span className="text-lg font-bold font-['Geist_Mono',monospace] font-mono text-white">
+                <span className="text-lg font-bold font-mono text-white">
                   {values.sleep_hours !== null && values.sleep_hours !== undefined
                     ? formatHourMin(values.sleep_hours)
                     : `-- ${t('hours')}`}
                 </span>
-                <p className="text-[10px] font-['Geist_Mono',monospace] font-mono text-slate-400 mt-0.5">
+                <p className="text-[10px] text-slate-400 mt-0.5">
                   {t('health_sleep_goal')}
                 </p>
               </div>
@@ -685,7 +684,7 @@ export function HealthPage({}: HealthPageProps) {
             {/* Calories Card */}
             <div
               onClick={() => openEditModal("calories")}
-              className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl shadow-lg space-y-2.5 cursor-pointer hover:border-slate-700 transition-all"
+              className="card-surface p-4 space-y-2.5 cursor-pointer hover:border-slate-700 transition-all"
             >
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
@@ -694,12 +693,12 @@ export function HealthPage({}: HealthPageProps) {
                 <span className="text-xs font-bold text-slate-200">{t('health_calories')}</span>
               </div>
               <div>
-                <span className="text-lg font-bold font-['Geist_Mono',monospace] font-mono text-white">
+                <span className="text-lg font-bold font-mono text-white">
                   {values.calories !== null && values.calories !== undefined
                     ? `${values.calories} ${t('health_kcal')}`
                     : `-- ${t('health_kcal')}`}
                 </span>
-                <p className="text-[10px] font-['Geist_Mono',monospace] font-mono text-slate-400 mt-0.5">
+                <p className="text-[10px] text-slate-400 mt-0.5">
                   {t('health_calories_goal')}
                 </p>
               </div>
@@ -708,7 +707,7 @@ export function HealthPage({}: HealthPageProps) {
             {/* Heart Rate / BPM Card */}
             <div
               onClick={() => openEditModal("heart_rate")}
-              className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl shadow-lg space-y-2.5 cursor-pointer hover:border-slate-700 transition-all"
+              className="card-surface p-4 space-y-2.5 cursor-pointer hover:border-slate-700 transition-all"
             >
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
@@ -717,12 +716,12 @@ export function HealthPage({}: HealthPageProps) {
                 <span className="text-xs font-bold text-slate-200">{t('health_heart_rate')}</span>
               </div>
               <div>
-                <span className="text-lg font-bold font-['Geist_Mono',monospace] font-mono text-white">
+                <span className="text-lg font-bold font-mono text-white">
                   {values.heart_rate !== null && values.heart_rate !== undefined
                     ? `${values.heart_rate} BPM`
                     : "-- BPM"}
                 </span>
-                <p className="text-[10px] font-['Geist_Mono',monospace] font-mono text-slate-400 mt-0.5">
+                <p className="text-[10px] text-slate-400 mt-0.5">
                   {t('health_heart_norm')}
                 </p>
               </div>
@@ -745,14 +744,14 @@ export function HealthPage({}: HealthPageProps) {
       )}
 
       {/* Weekly Visual Chart */}
-      <div className="p-5 rounded-3xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl shadow-xl space-y-4">
+      <div className="card-surface p-5 space-y-4">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           {METRICS.map((m) => (
             <button
               key={m.key}
               type="button"
               onClick={() => setActiveMetric(m.key)}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3.5 min-h-10 rounded-xl text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                 activeMetric === m.key
                   ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-400"
                   : "bg-slate-800/40 border border-slate-800/60 text-slate-400 hover:text-white"
@@ -772,7 +771,7 @@ export function HealthPage({}: HealthPageProps) {
             return (
               <div key={day.label} className="flex-1 flex flex-col items-center h-full justify-end group">
                 {day.steps > 0 ? (
-                  <span className="text-[10px] text-emerald-400 font-['Geist_Mono',monospace] font-mono mb-1 font-bold">
+                  <span className="text-[10px] text-emerald-400 font-mono mb-1 font-bold">
                     {activeMetric === 'steps'
                       ? (day.steps > 999 ? `${(day.steps / 1000).toFixed(1)}k` : day.steps)
                       : (day.steps % 1 === 0 ? day.steps : day.steps.toFixed(1))}
@@ -803,7 +802,7 @@ export function HealthPage({}: HealthPageProps) {
 
       {/* Auto-fill Habits Section */}
       {autoFillHabits.length > 0 && (
-        <div className="p-5 rounded-3xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl flex flex-col gap-4 shadow-xl">
+        <div className="card-surface p-5 flex flex-col gap-4">
           <div>
             <p className="text-xs font-bold text-white uppercase tracking-wider">{t('health_auto_habits')}</p>
             <p className="text-[11px] mt-0.5 text-slate-400 font-medium">
@@ -834,15 +833,15 @@ export function HealthPage({}: HealthPageProps) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-white truncate">{habit.name}</p>
-                  <p className="text-[10px] font-['Geist_Mono',monospace] font-mono text-slate-400 mt-0.5">
-                    {metric.label}: {val !== null ? `${val} ${metric.unit}` : t('hab_not_entered')}
+                  <p className="text-[10px] text-slate-400 mt-0.5">
+                    {metric.label}: {val !== null ? <span className="font-mono">{val} {metric.unit}</span> : t('hab_not_entered')}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleAutoFill(habit, metric)}
                   disabled={isDone || val === null || isAutoFilling}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider shrink-0 transition-all border cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 min-h-10 rounded-xl text-[10px] font-bold uppercase tracking-wider shrink-0 transition-all border cursor-pointer"
                   style={{
                     background: isDone ? "rgb(var(--brand-rgb)/0.15)" : val === null ? "rgba(255,255,255,0.05)" : `${metric.color}20`,
                     color: isDone ? "var(--brand)" : val === null ? "var(--muted-foreground)" : metric.color,
@@ -864,136 +863,91 @@ export function HealthPage({}: HealthPageProps) {
       )}
 
       {/* Edit Metric Modal */}
-      <AnimatePresence>
-        {editingMetric && activeEditingMetricDef && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={activeEditingMetricDef.label}
-            className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain touch-none"
-          >
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setEditingMetric(null)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 relative z-10 max-h-[85vh] overflow-y-auto overscroll-contain touch-pan-y"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-2xl flex items-center justify-center border"
-                    style={{ background: `${activeEditingMetricDef.color}15`, borderColor: `${activeEditingMetricDef.color}33` }}
-                  >
-                    <activeEditingMetricDef.icon className="w-5 h-5" style={{ color: activeEditingMetricDef.color }} />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-white">{activeEditingMetricDef.label}</h3>
-                    <p className="text-xs text-slate-400 font-mono">{t('health_edit_value')}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  data-modal-close-trigger
-                  onClick={() => setEditingMetric(null)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
+      <Sheet
+        open={!!(editingMetric && activeEditingMetricDef)}
+        onClose={() => setEditingMetric(null)}
+        title={activeEditingMetricDef?.label}
+        description={t('health_edit_value')}
+        tone="neutral"
+        icon={activeEditingMetricDef ? <activeEditingMetricDef.icon className="w-5 h-5" style={{ color: activeEditingMetricDef.color }} /> : undefined}
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" onClick={() => setEditingMetric(null)} className={sheetBtn.secondary}>
+              {t('cancel')}
+            </button>
+            <button type="button" onClick={saveEditModal} className={sheetBtn.primary}>
+              {t('save')}
+            </button>
+          </div>
+        }
+      >
+        {activeEditingMetricDef && (
+          <div className="space-y-6 pt-2">
+            <div className="flex flex-col items-center gap-2">
+              <div className="flex items-baseline gap-2">
+                <input
+                  type="number"
+                  value={tempValue === '' || tempValue === null ? '' : tempValue}
+                  placeholder={activeEditingMetricDef.key === 'heart_rate' ? t('health_example_ph') : "0"}
+                  onChange={(e) => {
+                    const inputVal = e.target.value;
+                    setTempVal(inputVal === '' ? '' : parseFloat(inputVal));
+                  }}
+                  aria-label={activeEditingMetricDef.label}
+                  className="bg-transparent border-none outline-none text-4xl font-bold text-white text-center w-48 font-mono placeholder:text-slate-600"
+                />
+                <span className="text-sm font-bold text-slate-400 uppercase font-mono">{activeEditingMetricDef.unit}</span>
+              </div>
+              <div className="h-1 w-16 rounded-full bg-emerald-500/30" />
+            </div>
+
+            <div className="space-y-3">
+              <input
+                type="range"
+                min={0}
+                max={activeEditingMetricDef.max}
+                step={activeEditingMetricDef.step}
+                value={typeof tempValue === 'number' ? tempValue : 0}
+                onChange={(e) => setTempVal(parseFloat(e.target.value))}
+                aria-label={activeEditingMetricDef.label}
+                className="w-full accent-emerald-500 h-2 bg-slate-800 rounded-lg cursor-pointer"
+              />
+              <div className="flex justify-between text-[10px] font-bold text-slate-400 uppercase">
+                <span className="font-mono">0 {activeEditingMetricDef.unit}</span>
+                <span>{t('health_max')} <span className="font-mono">{activeEditingMetricDef.max} {activeEditingMetricDef.unit}</span></span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 justify-center">
+              {activeEditingMetricDef.key === 'heart_rate' && [65, 72, 80, 90].map(v => (
+                <button key={v} type="button" onClick={() => setTempVal(v)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
+                  {v} BPM
                 </button>
-              </div>
-
-              <div className="space-y-6">
-                <div className="flex flex-col items-center gap-2">
-                  <div className="flex items-baseline gap-2">
-                    <input
-                      type="number"
-                      value={tempValue === '' || tempValue === null ? '' : tempValue}
-                      placeholder={activeEditingMetricDef.key === 'heart_rate' ? t('health_example_ph') : "0"}
-                      onChange={(e) => {
-                        const inputVal = e.target.value;
-                        setTempVal(inputVal === '' ? '' : parseFloat(inputVal));
-                      }}
-                      className="bg-transparent border-none outline-none text-4xl font-bold text-white text-center w-48 font-['Geist_Mono',monospace] font-mono placeholder:text-slate-600"
-                    />
-                    <span className="text-sm font-bold text-slate-400 uppercase font-mono">{activeEditingMetricDef.unit}</span>
-                  </div>
-                  <div className="h-1 w-16 rounded-full bg-emerald-500/30" />
-                </div>
-
-                <div className="space-y-3">
-                  <input
-                    type="range"
-                    min={0}
-                    max={activeEditingMetricDef.max}
-                    step={activeEditingMetricDef.step}
-                    value={typeof tempValue === 'number' ? tempValue : 0}
-                    onChange={(e) => setTempVal(parseFloat(e.target.value))}
-                    className="w-full accent-emerald-500 h-2 bg-slate-800 rounded-lg cursor-pointer"
-                  />
-                  <div className="flex justify-between text-[10px] font-bold text-slate-400 font-mono uppercase">
-                    <span>0 {activeEditingMetricDef.unit}</span>
-                    <span>{t('health_max')} {activeEditingMetricDef.max} {activeEditingMetricDef.unit}</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2 justify-center">
-                  {activeEditingMetricDef.key === 'heart_rate' && [65, 72, 80, 90].map(v => (
-                    <button key={v} type="button" onClick={() => setTempVal(v)} className="px-3.5 py-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
-                      {v} BPM
-                    </button>
-                  ))}
-                  {activeEditingMetricDef.key === 'water_glasses' && [0.25, 0.5, 1].map(v => (
-                    <button key={v} type="button" onClick={() => setTempVal(prev => Math.round(((typeof prev === 'number' ? prev : 0) + v) * 10) / 10)} className="px-3.5 py-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
-                      +{v >= 1 ? `${v}L` : `${v*1000}ml`}
-                    </button>
-                  ))}
-                  {activeEditingMetricDef.key === 'steps' && [500, 1000, 5000].map(v => (
-                    <button key={v} type="button" onClick={() => setTempVal(prev => (typeof prev === 'number' ? prev : 0) + v)} className="px-3.5 py-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
-                      +{v.toLocaleString()}
-                    </button>
-                  ))}
-                  {activeEditingMetricDef.key === 'sleep_hours' && [0.5, 1, 7.5].map(v => (
-                    <button key={v} type="button" onClick={() => setTempVal(v === 7.5 ? 7.5 : Math.round(((typeof tempValue === 'number' ? tempValue : 0) + v) * 10) / 10)} className="px-3.5 py-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
-                      {v === 7.5 ? t('health_sleep_ph') : v === 1 ? t('hab_plus_1h') : t('hab_plus_30m')}
-                    </button>
-                  ))}
-                  {activeEditingMetricDef.key === 'calories' && [100, 250, 500].map(v => (
-                    <button key={v} type="button" onClick={() => setTempVal(prev => (typeof prev === 'number' ? prev : 0) + v)} className="px-3.5 py-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
-                      +{v} {t('health_kcal')}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex gap-3 pt-2">
-                  <button
-                    type="button"
-                    data-modal-close-trigger
-                    onClick={() => setEditingMetric(null)}
-                    className="flex-1 py-3 rounded-2xl bg-slate-800 text-slate-300 font-semibold text-xs active:scale-95 transition-all cursor-pointer"
-                  >
-                    {t('cancel')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={saveEditModal}
-                    className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
-                  >
-                    {t('save')}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
+              ))}
+              {activeEditingMetricDef.key === 'water_glasses' && [0.25, 0.5, 1].map(v => (
+                <button key={v} type="button" onClick={() => setTempVal(prev => Math.round(((typeof prev === 'number' ? prev : 0) + v) * 10) / 10)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
+                  +{v >= 1 ? `${v}L` : `${v*1000}ml`}
+                </button>
+              ))}
+              {activeEditingMetricDef.key === 'steps' && [500, 1000, 5000].map(v => (
+                <button key={v} type="button" onClick={() => setTempVal(prev => (typeof prev === 'number' ? prev : 0) + v)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
+                  +{v.toLocaleString()}
+                </button>
+              ))}
+              {activeEditingMetricDef.key === 'sleep_hours' && [0.5, 1, 7.5].map(v => (
+                <button key={v} type="button" onClick={() => setTempVal(v === 7.5 ? 7.5 : Math.round(((typeof tempValue === 'number' ? tempValue : 0) + v) * 10) / 10)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
+                  {v === 7.5 ? t('health_sleep_ph') : v === 1 ? t('hab_plus_1h') : t('hab_plus_30m')}
+                </button>
+              ))}
+              {activeEditingMetricDef.key === 'calories' && [100, 250, 500].map(v => (
+                <button key={v} type="button" onClick={() => setTempVal(prev => (typeof prev === 'number' ? prev : 0) + v)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
+                  <span className="font-mono">+{v}</span> {t('health_kcal')}
+                </button>
+              ))}
+            </div>
           </div>
         )}
-      </AnimatePresence>
+      </Sheet>
     </div>
   );
 }

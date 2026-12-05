@@ -1,1 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+/* Raqamlar shrifti ilova ichida (oflaynda ham ishlaydi). Matnlar — tizim shrifti.
+   Faqat lotin to'plami: Geist Mono faqat raqam/vaqt uchun ishlatiladi. */
+@import '@fontsource/geist-mono/latin-400.css';
+@import '@fontsource/geist-mono/latin-500.css';
+@import '@fontsource/geist-mono/latin-600.css';
+@import '@fontsource/geist-mono/latin-700.css';

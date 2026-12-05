@@ -192,7 +192,7 @@ export function RoutinesManager({ profile, userHabits }: RoutinesManagerProps) {
           <button
             type="button"
             onClick={openNew}
-            className="shrink-0 flex items-center gap-1.5 py-2.5 px-3.5 rounded-2xl bg-emerald-500 text-slate-950 text-xs font-bold active:scale-95 transition-transform"
+            className="shrink-0 min-h-10 flex items-center gap-1.5 py-2.5 px-3.5 rounded-2xl bg-emerald-500 text-slate-950 text-xs font-bold active:scale-95 transition-transform"
           >
             <Plus size={15} strokeWidth={2.6} /> {t("rt_add_block")}
           </button>
@@ -211,7 +211,7 @@ export function RoutinesManager({ profile, userHabits }: RoutinesManagerProps) {
           <button
             type="button"
             onClick={() => routinesQ.refetch()}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.06] text-xs font-semibold text-slate-200"
+            className="min-h-10 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.06] text-xs font-semibold text-slate-200"
           >
             <RefreshCw size={13} className={routinesQ.isFetching ? "animate-spin" : ""} /> {t("rt_retry")}
           </button>
@@ -226,7 +226,7 @@ export function RoutinesManager({ profile, userHabits }: RoutinesManagerProps) {
 
       {/* Bugun */}
       {!loading && plan.entries.length > 0 && (
-        <section className="rounded-3xl bg-slate-900/60 border border-slate-800/90 p-4">
+        <section className="card-surface p-4">
           <div className="flex items-end justify-between mb-4">
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">{t("rt_today")}</p>
@@ -307,13 +307,13 @@ export function RoutinesManager({ profile, userHabits }: RoutinesManagerProps) {
             ))}
           </AnimatePresence>
 
-          <label className="flex items-center gap-3 rounded-2xl bg-slate-900/50 border border-slate-800/80 px-3.5 py-3 cursor-pointer">
+          <label className="card-surface flex items-center gap-3 px-3.5 py-3 cursor-pointer">
             <Bell size={16} className="text-slate-400 shrink-0" />
             <span className="flex-1 min-w-0">
               <span className="block text-xs font-semibold text-slate-200">{t("rt_remind_early")}</span>
               <span className="block text-[10.5px] text-slate-500">{t("rt_remind_early_sub")}</span>
             </span>
-            <Switch checked={early} onChange={setEarly} />
+            <Switch checked={early} onChange={setEarly} label={t("rt_remind_early")} />
           </label>
         </section>
       )}
@@ -514,7 +514,7 @@ function BlockRow({ routine, daysLabel, onEdit, onDelete, onActive, t }: {
   const Icon = routineIcon(routine.icon_name);
   const n = (routine.items || []).length;
   return (
-    <div className={`flex items-center gap-3 rounded-2xl bg-slate-900/60 border border-slate-800 px-3 py-2.5 ${routine.is_active ? "" : "opacity-60"}`}>
+    <div className={`card-surface flex items-center gap-3 px-3 py-2.5 ${routine.is_active ? "" : "opacity-60"}`}>
       <button type="button" onClick={onEdit} className="flex items-center gap-3 flex-1 min-w-0 text-left">
         <span className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
           <Icon size={17} />
@@ -530,7 +530,7 @@ function BlockRow({ routine, daysLabel, onEdit, onDelete, onActive, t }: {
         </span>
       </button>
       <Switch checked={routine.is_active} onChange={onActive} label={t("rt_paused")} />
-      <button type="button" onClick={onDelete} aria-label={t("delete")} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400">
+      <button type="button" onClick={onDelete} aria-label={t("delete")} className="w-10 h-10 -mr-1.5 shrink-0 flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-400">
         <Trash2 size={15} />
       </button>
     </div>
@@ -545,13 +545,15 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: 
       aria-checked={checked}
       aria-label={label}
       onClick={(e) => { e.preventDefault(); onChange(!checked); }}
-      className={`relative w-9 h-5 rounded-full shrink-0 transition-colors ${checked ? "bg-emerald-500" : "bg-slate-700"}`}
+      className="h-10 w-11 shrink-0 flex items-center justify-center"
     >
-      <motion.span
-        className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow"
-        animate={{ x: checked ? 16 : 0 }}
-        transition={{ type: "spring", stiffness: 500, damping: 30 }}
-      />
+      <span className={`relative w-9 h-5 rounded-full transition-colors ${checked ? "bg-emerald-500" : "bg-slate-700"}`}>
+        <motion.span
+          className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow"
+          animate={{ x: checked ? 16 : 0 }}
+          transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        />
+      </span>
     </button>
   );
 }

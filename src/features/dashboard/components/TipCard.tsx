@@ -36,7 +36,7 @@ export function TipCard({ userId, onNavigate }: { userId: string; onNavigate?: (
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8, height: 0 }}
           transition={{ duration: 0.2 }}
-          className="relative rounded-2xl border border-emerald-500/20 bg-emerald-950/20 p-3.5 pr-10"
+          className="relative rounded-2xl border border-emerald-500/20 bg-emerald-950/20 p-3.5 pr-12"
         >
           <div className="flex gap-3">
             <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
@@ -52,7 +52,7 @@ export function TipCard({ userId, onNavigate }: { userId: string; onNavigate?: (
                 <button
                   type="button"
                   onClick={() => onNavigate(TIPS[tipId].cta!.tab)}
-                  className="mt-2 flex items-center gap-1 text-xs font-semibold text-emerald-400 cursor-pointer"
+                  className="mt-1 -mb-2 min-h-10 flex items-center gap-1 text-xs font-semibold text-emerald-400 cursor-pointer"
                 >
                   {t(TIPS[tipId].cta!.label)} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -63,7 +63,7 @@ export function TipCard({ userId, onNavigate }: { userId: string; onNavigate?: (
             type="button"
             onClick={() => dismiss(tipId)}
             aria-label={t("tip_dismiss")}
-            className="absolute top-2.5 right-2.5 p-1.5 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-slate-800 cursor-pointer"
+            className="absolute top-1.5 right-1.5 w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-200 hover:bg-white/[0.06] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

@@ -650,21 +650,13 @@ export default function App() {
           {/* PWA Install Banner */}
           {showInstallBanner && (
             <div
-              className="fixed bottom-20 md:bottom-6 left-1/2 z-50 flex items-center gap-3 px-4 py-3 rounded-2xl shadow-2xl"
-              style={{
-                transform: "translateX(-50%)",
-                background: "rgba(22,27,34,0.97)",
-                border: "1px solid rgba(74,222,128,0.3)",
-                boxShadow: "0 0 30px rgba(74,222,128,0.15)",
-                animation: "slideUp 0.4s ease",
-                whiteSpace: "nowrap",
-              }}
+              className="fixed inset-x-4 mx-auto max-w-sm bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6 z-50 flex items-center gap-3 rounded-[22px] border border-emerald-400/25 bg-slate-900/95 backdrop-blur-xl pl-2.5 pr-1.5 py-2 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.7)]"
+              style={{ animation: "pwaIn 0.4s ease" }}
             >
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                style={{ background: "#4ADE80" }}>
-                <Zap size={18} strokeWidth={3} color="#0E1117" />
+              <div className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 bg-emerald-500/15 text-emerald-400">
+                <Zap size={18} strokeWidth={2.5} />
               </div>
-              <div className="mr-1">
+              <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>
                   {t('pwa_install_title')}
                 </p>
@@ -681,8 +673,7 @@ export default function App() {
                   setShowInstallBanner(false);
                   sessionStorage.setItem("pwa-install-dismissed", "1");
                 }}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0"
-                style={{ background: "#4ADE80", color: "#0E1117" }}
+                className="h-10 px-4 rounded-2xl text-sm font-semibold shrink-0 bg-emerald-500/15 text-emerald-300 active:scale-95 transition-transform"
               >
                 {t('pwa_install_btn')}
               </button>
@@ -691,18 +682,19 @@ export default function App() {
                   setShowInstallBanner(false);
                   sessionStorage.setItem("pwa-install-dismissed", "1");
                 }}
-                className="text-lg leading-none shrink-0"
-                style={{ color: "var(--muted-foreground)" }}
+                aria-label={t('close')}
+                data-modal-close-trigger
+                className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 text-slate-400 active:scale-95 transition-transform"
               >
-                ×
+                <CloseIcon size={18} />
               </button>
             </div>
           )}
 
           <style>{`
-            @keyframes slideUp {
-              from { opacity: 0; transform: translateX(-50%) translateY(16px); }
-              to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+            @keyframes pwaIn {
+              from { opacity: 0; transform: translateY(16px); }
+              to   { opacity: 1; transform: translateY(0); }
             }
           `}</style>
           <style>{`
@@ -744,7 +736,7 @@ export default function App() {
   if (userLoading && !profile) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-app">
-        <Loader2 size={32} className="animate-spin text-[#4ADE80]" />
+        <Loader2 size={32} className="animate-spin text-emerald-400" />
       </div>
     );
   }

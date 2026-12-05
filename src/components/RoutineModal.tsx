@@ -2,10 +2,9 @@
 // Nom yozilganda vaqt va ikonka o'zi taklif qilinadi (qo'lda o'zgartirilguncha).
 // Ichiga mavjud odatlarni bir bosishda qo'shish yoki erkin vazifa yozish mumkin.
 import { useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, Loader2, Clock, ChevronUp, ChevronDown, WandSparkles, AlertTriangle, Check } from "lucide-react";
 import { useLang } from "../store/LangContext";
-import { useScrollLock } from "../hooks/useScrollLock";
+import { Sheet, sheetBtn } from "./Sheet";
 import { CustomTimePickerModal } from "./CustomTimePickerModal";
 import { HabitIcon } from "./HabitIcon";
 import { DAYS_SHORT } from "../utils/i18n";
@@ -47,7 +46,6 @@ const WEEK = [1, 2, 3, 4, 5, 6, 7];
 
 export function RoutineModal({ isOpen, onClose, onSave, initialRoutine, userHabits }: RoutineModalProps) {
   const { t, lang } = useLang();
-  useScrollLock(isOpen);
 
   const [title, setTitle] = useState("");
   const [start, setStart] = useState("06:30");
@@ -157,32 +155,26 @@ export function RoutineModal({ isOpen, onClose, onSave, initialRoutine, userHabi
 
   return (
     <>
-      <AnimatePresence>
-        {isOpen && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md overscroll-contain touch-none"
-            onClick={() => !saving && onClose()}
-          >
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", damping: 26, stiffness: 220 }}
-              className="w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-slate-900 border border-slate-800/90 text-white shadow-2xl"
-              style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Sarlavha */}
-              <div className="flex items-center justify-between px-5 pt-5 pb-3">
-                <h3 className="text-base font-bold">{initialRoutine ? t("rt_edit_block") : t("rt_new_block")}</h3>
-                <button type="button" onClick={onClose} data-modal-close-trigger aria-label={t("close")} className="p-2 rounded-full bg-white/[0.06]">
-                  <X size={16} className="text-slate-400" />
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto overscroll-contain touch-pan-y px-5 pb-4 space-y-5">
+      <Sheet
+        open={isOpen}
+        onClose={onClose}
+        dismissible={!saving}
+        title={initialRoutine ? t("rt_edit_block") : t("rt_new_block")}
+        bodyClassName="px-5 pb-4 space-y-5"
+        footer={
+          <div className="space-y-2">
+            {error && (
+              <p className="flex items-start gap-1.5 text-xs text-rose-300">
+                <AlertTriangle size={13} className="shrink-0 mt-px" /> {error}
+              </p>
+            )}
+            <button type="button" onClick={save} disabled={saving} className={sheetBtn.primary}>
+              {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+              {t("rt_save")}
+            </button>
+          </div>
+        }
+      >
                 {/* Nomi */}
                 <div>
                   <Label>{t("rt_name")}</Label>
@@ -225,7 +217,7 @@ export function RoutineModal({ isOpen, onClose, onSave, initialRoutine, userHabi
                         key={p}
                         type="button"
                         onClick={() => { touch(); setDays(DAY_PRESETS[p]); }}
-                        className={`py-2 rounded-xl text-[11px] font-bold transition-colors ${
+                        className={`min-h-10 py-2 rounded-xl text-[11px] font-bold transition-colors ${
                           preset === p ? "bg-emerald-500/20 text-emerald-300" : "text-slate-400"
                         }`}
                       >
@@ -242,7 +234,7 @@ export function RoutineModal({ isOpen, onClose, onSave, initialRoutine, userHabi
                           type="button"
                           onClick={() => toggleDay(d)}
                           aria-pressed={on}
-                          className={`h-9 rounded-xl text-[11px] font-bold border transition-colors ${
+                          className={`h-10 rounded-xl text-[11px] font-bold border transition-colors ${
                             on ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-white/[0.03] border-white/[0.06] text-slate-500"
                           }`}
                         >
@@ -286,20 +278,20 @@ export function RoutineModal({ isOpen, onClose, onSave, initialRoutine, userHabi
                       {items.map((it, i) => {
                         const habit = it.habit_id ? habitById.get(it.habit_id) : null;
                         return (
-                          <li key={it.key} className="flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/[0.06] pl-2.5 pr-1 py-1.5">
+                          <li key={it.key} className="flex items-center gap-1 rounded-xl bg-white/[0.04] border border-white/[0.06] pl-2.5 pr-0.5">
                             {habit ? (
                               <HabitIcon emoji={habit.emoji} name={habit.name} size={14} noWrapper />
                             ) : (
                               <span className="w-1.5 h-1.5 rounded-full bg-slate-500 mx-1" />
                             )}
                             <span className="flex-1 min-w-0 text-xs font-medium text-slate-200 truncate">{habit?.name ?? it.title}</span>
-                            <button type="button" aria-label="up" disabled={i === 0} onClick={() => move(i, -1)} className="p-1 text-slate-500 disabled:opacity-30">
+                            <button type="button" aria-label={t("habits_move_up")} disabled={i === 0} onClick={() => move(i, -1)} className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-500 disabled:opacity-30">
                               <ChevronUp size={14} />
                             </button>
-                            <button type="button" aria-label="down" disabled={i === items.length - 1} onClick={() => move(i, 1)} className="p-1 text-slate-500 disabled:opacity-30">
+                            <button type="button" aria-label={t("habits_move_down")} disabled={i === items.length - 1} onClick={() => move(i, 1)} className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-500 disabled:opacity-30">
                               <ChevronDown size={14} />
                             </button>
-                            <button type="button" aria-label={t("delete")} onClick={() => setItems((p) => p.filter((x) => x.key !== it.key))} className="p-1 text-slate-500">
+                            <button type="button" aria-label={t("delete")} onClick={() => setItems((p) => p.filter((x) => x.key !== it.key))} className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-500">
                               <X size={14} />
                             </button>
                           </li>
@@ -336,7 +328,7 @@ export function RoutineModal({ isOpen, onClose, onSave, initialRoutine, userHabi
                             key={h.id}
                             type="button"
                             onClick={() => addHabit(h)}
-                            className={`flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full border text-[11px] font-semibold active:scale-95 transition-transform ${
+                            className={`min-h-10 flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full border text-[11px] font-semibold active:scale-95 transition-transform ${
                               fitting.has(h.id) ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200" : "bg-white/[0.04] border-white/[0.08] text-slate-300"
                             }`}
                           >
@@ -351,29 +343,7 @@ export function RoutineModal({ isOpen, onClose, onSave, initialRoutine, userHabi
                     </div>
                   )}
                 </div>
-              </div>
-
-              {/* Saqlash */}
-              <div className="px-5 pt-3 pb-5 border-t border-white/[0.06] space-y-2">
-                {error && (
-                  <p className="flex items-start gap-1.5 text-xs text-rose-300">
-                    <AlertTriangle size={13} className="shrink-0 mt-px" /> {error}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={save}
-                  disabled={saving}
-                  className="w-full py-3.5 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-70"
-                >
-                  {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-                  {t("rt_save")}
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      </Sheet>
 
       <CustomTimePickerModal
         isOpen={picker !== null}

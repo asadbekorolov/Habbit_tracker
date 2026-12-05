@@ -23,7 +23,7 @@ import type { Profile } from "../services/supabase";
 import { useLang } from "../store/LangContext";
 import { UserBadge } from "./UserBadge";
 import { AvatarFrame } from "./AvatarFrame";
-import { useScrollLock } from "../hooks/useScrollLock";
+import { Sheet } from "./Sheet";
 import { publicName, nameInitials } from "../utils/publicName";
 import { computeNativeBadges } from "./School21BadgesModal";
 import type { PublicProfileStats } from "../services/db";
@@ -61,7 +61,6 @@ function LevelRing({ progress, color, children }: { progress: number; color: str
 
 export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProfileModalProps) {
   const { t } = useLang();
-  useScrollLock(true);
   const [data, setData] = useState<PublicProfileStats | null>(null);
   const [followCounts, setFollowCounts] = useState({ followers: 0, following: 0 });
   const [isFollowing, setIsFollowing] = useState(false);
@@ -153,32 +152,36 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
     setTgLoading(false);
   }
 
-  // Escape / Android "Orqaga" — oynani yopadi (hook har renderda chaqiriladi)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  // Yagona yopish tugmasi (Android "Orqaga" — data-modal-close-trigger) —
+  // yuklanish, xato va asosiy holatda ham shu bitta tugma
+  const closeBtn = (
+    <button type="button" onClick={onClose} data-modal-close-trigger aria-label={t('close')}
+      className="absolute top-0 right-3 z-10 w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 text-slate-400 hover:text-white transition-colors">
+      <X size={18} />
+    </button>
+  );
 
   if (loading || !data) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md"
-        onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <Sheet open onClose={onClose} hideClose ariaLabel={t("nav_profile")} bodyClassName="relative px-5 pb-5">
+        {closeBtn}
         {loading ? (
-          <Loader2 size={28} className="animate-spin text-primary" />
+          <div className="py-20 flex items-center justify-center">
+            <Loader2 size={28} className="animate-spin text-primary" />
+          </div>
         ) : (
-          <div className="mx-6 flex flex-col items-center gap-4 p-6 rounded-3xl bg-slate-900 border border-white/10 text-center">
+          <div className="flex flex-col items-center gap-4 py-8 text-center">
             <div className="w-12 h-12 rounded-2xl bg-rose-500/10 flex items-center justify-center">
               <AlertTriangle size={22} className="text-rose-400" />
             </div>
             <p className="text-sm text-slate-300">{t('err_loading')}</p>
-            <button type="button" onClick={onClose} data-modal-close-trigger
+            <button type="button" onClick={onClose}
               className="h-11 px-6 rounded-2xl bg-white/5 text-sm font-semibold text-slate-200">
               {t('close')}
             </button>
           </div>
         )}
-      </div>
+      </Sheet>
     );
   }
 
@@ -201,46 +204,69 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
     { icon: CalendarCheck, label: t('pp_active_days'), value: activeDays, tone: "bg-sky-500/15 text-sky-400" },
   ];
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={name}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-md overscroll-contain"
-      onClick={onClose}
-    >
-      <motion.div
-        initial={{ y: 40, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 380, damping: 34 }}
-        className="w-full sm:max-w-md max-h-[90dvh] flex flex-col rounded-t-[2rem] sm:rounded-[2rem] bg-slate-900 border border-white/10 text-white shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex-1 overflow-y-auto overscroll-contain">
-          {/* Hero — daraja rangidagi yog'du */}
-          <div className="relative px-5 pt-3 pb-5 text-center">
-            <div aria-hidden="true" className="absolute inset-x-0 top-0 h-56 pointer-events-none"
-              style={{ background: `radial-gradient(120% 90% at 50% 0%, ${lv.color}2e 0%, transparent 65%)` }} />
-            <div className="relative mx-auto mb-1 h-1.5 w-10 rounded-full bg-white/15 sm:hidden" aria-hidden="true" />
-            <button type="button" onClick={onClose} data-modal-close-trigger aria-label={t('close')}
-              className="absolute top-3 right-3 w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 text-slate-400 hover:text-white transition-colors">
-              <X size={18} />
+  // Amallar — doim ko'rinib turadi (Sheet footer'ida)
+  const actions = !isSelf ? (
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={handleFollow} disabled={followBusy}
+              className={`flex-1 h-12 rounded-2xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.98] ${
+                isFollowing ? "bg-white/5 border border-white/10 text-slate-300" : "bg-primary text-slate-950"
+              }`}>
+              {isFollowing ? <UserCheck size={17} /> : <UserPlus size={17} />}
+              {isFollowing ? t('following') : t('follow')}
             </button>
 
+            {tgVisible && (tgOpen ? (
+              <a href={`https://t.me/${profile.telegram_username}`} target="_blank" rel="noreferrer"
+                aria-label={t('profile_open_tg')}
+                className="shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center bg-sky-500/15 text-sky-400 border border-sky-400/25">
+                <Send size={18} />
+              </a>
+            ) : (
+              <button type="button" onClick={handleTelegram} disabled={tgLoading}
+                aria-label={tgStatus === 'pending' ? t('pp_request_sent') : tgStatus === 'cooldown' ? formatCooldown(tgRetryAt) : t('pp_request_btn')}
+                className={`shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center border ${
+                  tgStatus === 'pending' ? "bg-emerald-500/10 text-emerald-400 border-emerald-400/25"
+                    : tgStatus === 'cooldown' ? "bg-white/5 text-slate-500 border-white/10"
+                      : "bg-sky-500/15 text-sky-400 border-sky-400/25"
+                }`}>
+                {tgLoading ? <Loader2 size={18} className="animate-spin" />
+                  : tgStatus === 'pending' ? <Check size={18} />
+                    : tgStatus === 'cooldown' ? <Lock size={17} /> : <Send size={18} />}
+              </button>
+            ))}
+
+            {profile.instagram_username && (
+              <a href={`https://instagram.com/${profile.instagram_username}`} target="_blank" rel="noreferrer"
+                aria-label={t('profile_open_ig')}
+                className="shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center bg-pink-500/15 text-pink-400 border border-pink-400/25">
+                <Instagram size={18} />
+              </a>
+            )}
+          </div>
+  ) : undefined;
+
+  return (
+    <Sheet open onClose={onClose} hideClose ariaLabel={name} bodyClassName="relative pb-1" footer={actions}>
+        {closeBtn}
+        <div>
+          {/* Hero — daraja rangidagi yog'du */}
+          <div className="relative px-5 pb-5 text-center">
+            <div aria-hidden="true" className="absolute inset-x-0 top-0 h-56 pointer-events-none"
+              style={{ background: `radial-gradient(120% 90% at 50% 0%, ${lv.color}2e 0%, transparent 65%)` }} />
             <div className="relative mt-4 flex justify-center">
               <LevelRing progress={lv.progress} color={lv.color}>
                 <AvatarFrame frameId={profile.active_frame}>
                   {profile.avatar_url ? (
                     <img src={profile.avatar_url} alt="" className="w-[92px] h-[92px] rounded-full object-cover" />
                   ) : (
-                    <div className="w-[92px] h-[92px] rounded-full flex items-center justify-center text-3xl font-bold"
-                      style={{ background: profile.avatar_color || lv.color, color: "#0E1117" }}>
+                    <div className="w-[92px] h-[92px] rounded-full flex items-center justify-center text-3xl font-bold text-slate-950"
+                      style={{ background: profile.avatar_color || lv.color }}>
                       {initials}
                     </div>
                   )}
                 </AvatarFrame>
               </LevelRing>
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 min-w-8 h-8 px-2 rounded-full flex items-center justify-center font-mono text-sm font-bold text-black border-[3px] border-slate-900"
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 min-w-8 h-8 px-2 rounded-full flex items-center justify-center font-mono text-sm font-bold text-slate-950 border-[3px] border-surface"
                 style={{ background: lv.color }}>
                 {lv.level}
               </span>
@@ -289,7 +315,7 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
 
           {/* Siz bilan solishtirish — kichik raqobat ruhi */}
           {!isSelf && (
-            <div className="mx-5 mb-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
+            <div className="mx-5 mb-4 flex items-center gap-3 card-surface px-3.5 py-3">
               <span className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${
                 diff > 0 ? "bg-emerald-500/15 text-emerald-400" : diff < 0 ? "bg-amber-500/15 text-amber-400" : "bg-white/5 text-slate-300"
               }`}>
@@ -307,7 +333,7 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
 
           {/* Ko'rsatkichlar */}
           {isPrivate ? (
-            <div className="mx-5 mb-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-sm text-slate-400">
+            <div className="mx-5 mb-4 flex items-center gap-3 card-surface px-3.5 py-3 text-sm text-slate-400">
               <span className="shrink-0 w-9 h-9 rounded-xl bg-white/5 flex items-center justify-center"><Lock size={16} /></span>
               {t('pp_private_stats')}
             </div>
@@ -316,7 +342,7 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
               {stats.map((st, i) => (
                 <motion.div key={st.label}
                   initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i }}
-                  className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 min-w-0">
+                  className="flex items-center gap-3 card-surface p-3 min-w-0">
                   <span className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${st.tone}`}>
                     <st.icon size={18} />
                   </span>
@@ -354,47 +380,6 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
           )}
         </div>
 
-        {/* Amallar — doim ko'rinib turadi */}
-        {!isSelf && (
-          <div className="shrink-0 flex items-center gap-2 border-t border-white/10 bg-slate-900/95 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-            <button type="button" onClick={handleFollow} disabled={followBusy}
-              className={`flex-1 h-12 rounded-2xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.98] ${
-                isFollowing ? "bg-white/5 border border-white/10 text-slate-300" : "bg-primary text-black"
-              }`}>
-              {isFollowing ? <UserCheck size={17} /> : <UserPlus size={17} />}
-              {isFollowing ? t('following') : t('follow')}
-            </button>
-
-            {tgVisible && (tgOpen ? (
-              <a href={`https://t.me/${profile.telegram_username}`} target="_blank" rel="noreferrer"
-                aria-label={t('profile_open_tg')}
-                className="shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center bg-sky-500/15 text-sky-400 border border-sky-400/25">
-                <Send size={18} />
-              </a>
-            ) : (
-              <button type="button" onClick={handleTelegram} disabled={tgLoading}
-                aria-label={tgStatus === 'pending' ? t('pp_request_sent') : tgStatus === 'cooldown' ? formatCooldown(tgRetryAt) : t('pp_request_btn')}
-                className={`shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center border ${
-                  tgStatus === 'pending' ? "bg-emerald-500/10 text-emerald-400 border-emerald-400/25"
-                    : tgStatus === 'cooldown' ? "bg-white/5 text-slate-500 border-white/10"
-                      : "bg-sky-500/15 text-sky-400 border-sky-400/25"
-                }`}>
-                {tgLoading ? <Loader2 size={18} className="animate-spin" />
-                  : tgStatus === 'pending' ? <Check size={18} />
-                    : tgStatus === 'cooldown' ? <Lock size={17} /> : <Send size={18} />}
-              </button>
-            ))}
-
-            {profile.instagram_username && (
-              <a href={`https://instagram.com/${profile.instagram_username}`} target="_blank" rel="noreferrer"
-                aria-label={t('profile_open_ig')}
-                className="shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center bg-pink-500/15 text-pink-400 border border-pink-400/25">
-                <Instagram size={18} />
-              </a>
-            )}
-          </div>
-        )}
-      </motion.div>
-    </div>
+    </Sheet>
   );
 }

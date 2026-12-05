@@ -6,8 +6,8 @@
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Moon, Smartphone, Loader2 } from "lucide-react";
-import { motion } from "framer-motion";
 import { useLang } from "../store/LangContext";
+import { Sheet, sheetBtn } from "./Sheet";
 import { healthSyncService } from "../services/healthSyncService";
 import { isScreenTimeGranted, requestScreenTimePermission } from "../services/autoMetricsService";
 
@@ -52,43 +52,35 @@ export function PermissionsPrimer({ enabled }: { enabled: boolean }) {
     }
   }
 
-  if (!open) return null;
-
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="perm-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm">
-      <motion.div
-        initial={{ y: "100%" }}
-        animate={{ y: 0 }}
-        transition={{ type: "spring", damping: 26, stiffness: 220 }}
-        className="w-full max-w-md rounded-t-[2rem] bg-slate-900 border-t border-white/10 p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
-      >
-        <h2 id="perm-title" className="text-lg font-bold text-white">{t("perm_title")}</h2>
-        <p className="mt-1.5 text-sm text-slate-400 leading-relaxed">{t("perm_sub")}</p>
-
-        <div className="mt-5 space-y-2.5">
-          <Row icon={<Moon className="w-5 h-5" />} tone="bg-indigo-500/15 text-indigo-300" title={t("auto_sleep")} sub={t("perm_sleep_sub")} />
-          <Row icon={<Smartphone className="w-5 h-5" />} tone="bg-rose-500/15 text-rose-300" title={t("auto_screen")} sub={t("perm_screen_sub")} />
+    <Sheet
+      open={open}
+      onClose={finish}
+      title={t("perm_title")}
+      description={t("perm_sub")}
+      dismissible={!busy}
+      hideClose
+      footer={
+        <div className="space-y-2">
+          <button type="button" onClick={allow} disabled={busy} className={sheetBtn.primary}>
+            {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : t("perm_allow")}
+          </button>
+          <button
+            type="button"
+            onClick={finish}
+            data-modal-close-trigger
+            className="w-full h-11 rounded-2xl text-slate-400 font-semibold text-sm"
+          >
+            {t("perm_later")}
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={allow}
-          disabled={busy}
-          className="mt-6 w-full h-12 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-70"
-        >
-          {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : t("perm_allow")}
-        </button>
-        <button
-          type="button"
-          onClick={finish}
-          data-modal-close-trigger
-          className="mt-2 w-full h-11 rounded-2xl text-slate-400 font-semibold text-sm"
-        >
-          {t("perm_later")}
-        </button>
-      </motion.div>
-    </div>
+      }
+    >
+      <div className="space-y-2.5">
+        <Row icon={<Moon className="w-5 h-5" />} tone="bg-indigo-500/15 text-indigo-300" title={t("auto_sleep")} sub={t("perm_sleep_sub")} />
+        <Row icon={<Smartphone className="w-5 h-5" />} tone="bg-rose-500/15 text-rose-300" title={t("auto_screen")} sub={t("perm_screen_sub")} />
+      </div>
+    </Sheet>
   );
 }
 
