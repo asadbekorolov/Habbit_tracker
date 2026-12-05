@@ -1665,6 +1665,12 @@ export const uz = {
   reflect_status_open: "Hafta tugadi — xohlasangiz yozing",
   reflect_status_locked: "Ixtiyoriy · Shanba 18:00 dan ochiladi",
   reflect_status_done: "Bu hafta sarhisobi yozildi",
+  share_format_text: "Matn",
+  share_format_text_hint: "Chat va izohlar uchun",
+  share_text_report_title: "{m} — IDROK tahlilim",
+  share_text_level: "Daraja",
+  share_text_cta_plain: "Men IDROK'da odatlarimni kuzatyapman — sen ham qo'shil!",
+  share_text_nudge: "Rasmli Story va post ko'proq e'tibor tortadi — do'stlaringiz natijangizni ko'rib, IDROK'ka qo'shilishi mumkin.",
 }
 
 export type Dict = typeof uz

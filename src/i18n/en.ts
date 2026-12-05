@@ -1667,4 +1667,10 @@ export const en: Dict = {
   reflect_status_open: "Week done — write a recap if you like",
   reflect_status_locked: "Optional · opens Saturday at 18:00",
   reflect_status_done: "This week's recap is written",
+  share_format_text: "Text",
+  share_format_text_hint: "For chats and comments",
+  share_text_report_title: "{m} — my IDROK stats",
+  share_text_level: "Level",
+  share_text_cta_plain: "I track my habits in IDROK — join me!",
+  share_text_nudge: "A picture Story or post gets more attention — friends see your result and may join IDROK.",
 }

@@ -1667,4 +1667,10 @@ export const ru: Dict = {
   reflect_status_open: "Неделя позади — можно подвести итоги",
   reflect_status_locked: "По желанию · откроется в субботу в 18:00",
   reflect_status_done: "Итоги этой недели записаны",
+  share_format_text: "Текст",
+  share_format_text_hint: "Для чатов и комментариев",
+  share_text_report_title: "{m} — мой анализ в IDROK",
+  share_text_level: "Уровень",
+  share_text_cta_plain: "Я отслеживаю привычки в IDROK — присоединяйся!",
+  share_text_nudge: "Story и пост с картинкой привлекают больше внимания — друзья увидят ваш результат и смогут присоединиться к IDROK.",
 }

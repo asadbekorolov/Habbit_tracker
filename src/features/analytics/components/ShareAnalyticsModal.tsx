@@ -1,11 +1,12 @@
-// Tahlilni ulashish: Story (9:16) yoki Post (1:1) posterini tanlash,
-// ko'rish va PNG sifatida ulashish / Telegram / saqlash.
+// Tahlilni ulashish: Story (9:16) yoki Post (1:1) posteri — PNG sifatida
+// ulashish / Telegram / saqlash; yoki "Matn" — raqamlar oddiy matn bo'lib.
+// Rasm asosiy yo'l (u ilovani ham ko'rsatadi), matn — chat va izohlar uchun.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { toPng } from "html-to-image";
 import { Capacitor } from "@capacitor/core";
-import { X, Share2, Send, Download, Loader2, Smartphone, Square, Info } from "lucide-react";
+import { X, Share2, Send, Download, Loader2, Smartphone, Square, Info, AlignLeft, Copy, Check, ImageIcon } from "lucide-react";
 import { useScrollLock } from "../../../hooks/useScrollLock";
 import { useReferralInfoQuery } from "../../../hooks/queries";
 import { MONTHS_FULL } from "../../../utils/i18n";
@@ -13,7 +14,8 @@ import { tashkentTodayAnchor } from "../../../utils/date";
 import { getPosterFontCSS } from "../../../utils/posterFonts";
 import { PUBLIC_SITE_URL } from "../../../config/site";
 import { REFERRED_BONUS, referralLink } from "../../../utils/referral";
-import { openExternal, saveImage, shareImage, telegramShareUrl } from "../../../utils/share";
+import { copyText, openExternal, saveImage, shareImage, shareLink, telegramShareUrl } from "../../../utils/share";
+import { buildAnalyticsText } from "../../../utils/analyticsText";
 import { AnalyticsPoster, POSTER_SIZE, type PosterData, type PosterFormat, type PosterLabels } from "./AnalyticsPoster";
 import type { AnalyticsData } from "../useAnalyticsData";
 
@@ -42,8 +44,11 @@ async function waitImages(node: HTMLElement) {
 export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalProps) {
   const { t, lang, profile, bestStreak, totalMonth, avgPercent, totalHabits, heatmapData, getHeatColor, lv, coachNote } = s;
   useScrollLock(isOpen);
-  const [format, setFormat] = useState<PosterFormat>("story");
+  const [mode, setMode] = useState<PosterFormat | "text">("story");
+  const isText = mode === "text";
+  const format: PosterFormat = isText ? "story" : mode;
   const [busy, setBusy] = useState<null | "share" | "save">(null);
+  const [copied, setCopied] = useState(false);
   const posterRef = useRef<HTMLDivElement | null>(null);
   const cache = useRef<Partial<Record<PosterFormat, string>>>({});
   const { data: refInfo } = useReferralInfoQuery(profile.id);
@@ -104,6 +109,24 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
     .replace("{b}", String(REFERRED_BONUS));
   const fileName = `idrok_${format}_${Date.now()}.png`;
 
+  // Raqamli matn ko'rinishi (oxirida — taklif; havola alohida qo'shiladi)
+  const reportText = buildAnalyticsText(
+    { monthLabel: data.monthLabel, discipline: avgPercent, bestStreak, totalDone: totalMonth, totalHabits, level: lv.level, aiLine: data.aiLine },
+    {
+      title: t("share_text_report_title"),
+      discipline: t("poster_discipline"),
+      bestStreak: t("poster_best_streak"),
+      days: t("poster_days"),
+      totalDone: t("poster_total_done"),
+      habits: t("poster_habits"),
+      level: t("share_text_level"),
+      aiTitle: t("poster_ai_title"),
+      cta: code
+        ? t("ref_share_text").replace("{code}", code).replace("{b}", String(REFERRED_BONUS))
+        : t("share_text_cta_plain"),
+    },
+  );
+
   async function render(): Promise<string> {
     const hit = cache.current[format];
     if (hit) return hit;
@@ -163,7 +186,22 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
   }
 
   async function handleTelegram() {
-    await openExternal(telegramShareUrl(link, shareText));
+    await openExternal(telegramShareUrl(link, isText ? reportText : shareText));
+  }
+
+  async function handleShareText() {
+    const r = await shareLink({ title: t("share_title"), text: reportText, url: link, dialogTitle: t("share_title") });
+    if (r === "copied") toast.success(t("ref_copied"));
+    else if (r === "failed") toast.error(t("ref_copy_failed"));
+  }
+
+  async function handleCopyText() {
+    if (await copyText(`${reportText}\n${link}`)) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } else {
+      toast.error(t("ref_copy_failed"));
+    }
   }
 
   const scale = PREVIEW_SCALE[format];
@@ -203,28 +241,72 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
           </div>
 
           {/* Format tanlovi */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {([
-              { id: "story" as const, icon: Smartphone, title: t("share_format_story"), hint: t("share_format_story_hint") },
-              { id: "post" as const, icon: Square, title: t("share_format_post"), hint: t("share_format_post_hint") },
-            ]).map(({ id, icon: Icon, title, hint }) => (
+              { id: "story" as const, icon: Smartphone, title: t("share_format_story"), hint: t("share_format_story_hint"), ratio: "9:16" },
+              { id: "post" as const, icon: Square, title: t("share_format_post"), hint: t("share_format_post_hint"), ratio: "1:1" },
+              { id: "text" as const, icon: AlignLeft, title: t("share_format_text"), hint: t("share_format_text_hint"), ratio: "" },
+            ]).map(({ id, icon: Icon, title, hint, ratio }) => (
               <button
                 key={id}
                 type="button"
-                onClick={() => setFormat(id)}
+                onClick={() => setMode(id)}
                 disabled={!!busy}
-                className={`rounded-2xl p-3 text-left border transition-all ${
-                  format === id ? "bg-emerald-500/10 border-emerald-500/40" : "bg-slate-900/60 border-slate-800/80"
+                className={`rounded-2xl p-2.5 text-left border transition-all ${
+                  mode === id ? "bg-emerald-500/10 border-emerald-500/40" : "bg-slate-900/60 border-slate-800/80"
                 }`}
               >
-                <div className={`flex items-center gap-2 text-xs font-bold ${format === id ? "text-emerald-300" : "text-white"}`}>
-                  <Icon size={14} /> {title} <span className="font-mono text-[10px] text-slate-500">{id === "story" ? "9:16" : "1:1"}</span>
+                <div className={`flex items-center gap-1.5 text-xs font-bold ${mode === id ? "text-emerald-300" : "text-white"}`}>
+                  <Icon size={14} className="shrink-0" /> {title} {ratio && <span className="font-mono text-[10px] text-slate-500">{ratio}</span>}
                 </div>
                 <div className="text-[10px] text-slate-500 mt-1 leading-snug">{hint}</div>
               </button>
             ))}
           </div>
 
+          {isText ? (
+            <>
+              <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4">
+                <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-slate-200 select-text">{reportText}</p>
+                <p className="mt-2 text-[12px] text-emerald-300 break-all">{link}</p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={handleTelegram}
+                  className="flex flex-col items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[11px] leading-tight text-center font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 active:scale-[0.98]"
+                >
+                  <Send size={17} /> {t("share_btn_telegram")}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShareText}
+                  className="flex flex-col items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[11px] leading-tight text-center font-semibold bg-emerald-500 text-[#05210f] active:scale-[0.98]"
+                >
+                  <Share2 size={17} /> {t("share_btn_share")}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyText}
+                  className="flex flex-col items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[11px] leading-tight text-center font-semibold bg-slate-800/80 text-slate-200 border border-slate-700/60 active:scale-[0.98]"
+                >
+                  {copied ? <Check size={17} className="text-emerald-400" /> : <Copy size={17} />} {copied ? t("ref_copied") : t("ref_copy")}
+                </button>
+              </div>
+
+              {/* Rasmli post ilovani ham ko'rsatadi — muloyim eslatma */}
+              <button
+                type="button"
+                onClick={() => setMode("story")}
+                className="w-full flex items-start gap-2 rounded-2xl p-3 text-left bg-emerald-500/[0.06] border border-emerald-500/20 active:scale-[0.99]"
+              >
+                <ImageIcon size={14} className="shrink-0 mt-px text-emerald-400" />
+                <span className="text-[11px] leading-snug text-slate-300">{t("share_text_nudge")}</span>
+              </button>
+            </>
+          ) : (
+          <>
           {/* Ko'rinish (eksport shu DOM'dan, masshtabsiz) */}
           <div className="flex justify-center">
             <div
@@ -267,6 +349,8 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
           <p className="flex items-start gap-1.5 text-[10px] text-slate-500 leading-relaxed">
             <Info size={12} className="shrink-0 mt-px" /> {t("share_telegram_hint")}
           </p>
+          </>
+          )}
         </div>
       </div>
     </div>,
