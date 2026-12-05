@@ -8,12 +8,15 @@ import {
   Lock, Check, MessageSquarePlus, Send, ExternalLink, BookOpen, HelpCircle, Activity, Edit3,
   Users, HeartPulse, ListChecks, Clock, ShieldAlert
 } from "lucide-react";
-import { HabitIcon } from "../../components/HabitIcon";
 import {
   getProfileById, getFollowCounts, isStarActive, cleanupExpiredFrame
 } from "../../services/db";
 import { useHabitsQuery, useMyRankQuery } from "../../hooks/queries";
 import { useBadgeStats } from "../../hooks/useBadges";
+import { useDayStreak } from "../../hooks/useDayStreak";
+import { useQuery } from "@tanstack/react-query";
+import { MONTHS_FULL } from "../../utils/i18n";
+import { FollowListModal, type FollowListKind } from "./components/FollowListModal";
 import { CharacterSprite } from "../../components/character/CharacterSprite";
 import { useCharacterAvatar } from "../../hooks/useCharacterAvatar";
 import { useIsSiteAdmin } from "../../hooks/useIsSiteAdmin";
@@ -26,7 +29,6 @@ import { getLevel } from "../../utils/levels";
 import { getUsernameGlowStyle } from "../../utils/cosmetics";
 import type { Profile } from "../../services/supabase";
 import { UserBadge } from "../../components/UserBadge";
-import { AvatarFrame } from "../../components/AvatarFrame";
 import { School21BadgesModal, getBadgeCardStyle, computeNativeBadges } from "../../components/School21BadgesModal";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -50,7 +52,7 @@ const BADGE_DEFS = [
   { id: "habit_100",     titleKey: "ach_badge_habit100_title", descKey: "ach_badge_habit100_desc", icon: Target, color: "#EC4899", check: (_s: number, _str: number, total: number) => total >= 100 },
 ] as const;
 
-export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePageProps) {
+export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: ProfilePageProps) {
   const { t } = useLang();
     const profile = useProfile();
   const isAdmin = useIsSiteAdmin();
@@ -67,6 +69,14 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
   const [showAllBadgesModal, setShowAllBadgesModal] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const [followList, setFollowList] = useState<FollowListKind | null>(null);
+  const dayStreak = useDayStreak(profile.id);
+  const followQ = useQuery({
+    queryKey: ["followCounts", profile.id],
+    queryFn: () => getFollowCounts(profile.id),
+    staleTime: 60_000,
+  });
+  const follow = followQ.data ?? { followers: 0, following: 0 };
   // Sozlamalardagi "Shaxsiy parametrlarni tahrirlash" -> /profile?edit=params
   const [searchParams] = useSearchParams();
   const [showBiometricsModal, setShowBiometricsModal] = useState(() => searchParams.get("edit") === "params");
@@ -105,9 +115,11 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
 
   const memberSince = useMemo(() => {
     const d = new Date(profile.created_at);
-    const months = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"];
-    return `${months[d.getMonth()]} ${d.getFullYear()}`;
-  }, [profile.created_at]);
+    if (isNaN(d.getTime())) return "";
+    return `${MONTHS_FULL[lang][d.getMonth()]} ${d.getFullYear()}`;
+  }, [profile.created_at, lang]);
+  const activeHabits = habits.filter((h: any) => h.is_active !== false).length;
+  const displayName = profile.display_name || profile.full_name || t("profile_user_fallback");
 
   // Shohsupadagi personaj: jins + BMI rasmi (vazn o'zgarsa darhol almashadi)
   const look = useCharacterAvatar({ profile });
@@ -141,20 +153,30 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
 
   return (
     <div className="flex flex-col gap-6 max-w-2xl mx-auto pb-36 font-sans">
-      {/* Profile Header & Character Showcase */}
-      <div className="premium-card p-6 relative overflow-hidden">
+      {/* Shaxsiy profil: personaj — profilning "yuzi", ostida ism va asosiy raqamlar */}
+      <div className="premium-card p-6 pb-5 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-40 h-40 bg-primary/5 rounded-full -mr-20 -mt-20 blur-3xl pointer-events-none" />
 
         <div className="flex items-center justify-between mb-3 relative z-10">
           <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t("profile_section_title")}</span>
-          <button
-            type="button"
-            onClick={() => onNavigate("edit-profile")}
-            aria-label={t("settings_edit_profile")}
-            className="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-300 flex items-center justify-center active:scale-95 cursor-pointer"
-          >
-            <Edit3 size={16} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate("edit-profile")}
+              aria-label={t("settings_edit_profile")}
+              className="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-300 flex items-center justify-center active:scale-95 cursor-pointer"
+            >
+              <Edit3 size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("settings")}
+              aria-label={t("sec_settings")}
+              className="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-300 flex items-center justify-center active:scale-95 cursor-pointer"
+            >
+              <Settings size={16} />
+            </button>
+          </div>
         </div>
 
         {/* Shohsupa: jins va BMI'ga mos personaj, zumrad nur va "nafas olish" */}
@@ -174,58 +196,101 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
             />
           </div>
           <div className="absolute inset-x-0 bottom-3 flex justify-center">
-            <span className="px-3 py-1 rounded-full bg-slate-950/80 border border-emerald-500/30 text-[11px] font-bold font-['Geist_Mono',monospace] font-mono text-emerald-300 whitespace-nowrap">
+            <span className="px-3 py-1 rounded-full bg-slate-950/80 border border-emerald-500/30 text-[11px] font-bold font-mono text-emerald-300 whitespace-nowrap">
               BMI: {look.bmiFormatted} • {t(look.bmiCategoryKey)}
             </span>
           </div>
         </div>
 
-        <div className="flex flex-col items-center text-center relative z-10 mt-4">
-          <div className="relative mb-4">
-            <AvatarFrame frameId={profile.active_frame}>
-              <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-primary/20 shadow-xl bg-card">
-                {profile.avatar_url ? (
-                  <img src={profile.avatar_url} alt="" className="w-full h-full rounded-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-3xl font-bold bg-primary/10 text-primary">
-                    {(profile.display_name || profile.full_name || 'A')[0].toUpperCase()}
-                  </div>
-                )}
-              </div>
-            </AvatarFrame>
-            <div className="absolute -bottom-1 -right-1 w-10 h-10 rounded-full bg-card border-2 border-border flex items-center justify-center shadow-lg">
-              <HabitIcon emoji={lv.icon} size={20} noWrapper />
-            </div>
-          </div>
-
-          <h2 className="text-2xl font-black mb-1 flex items-center gap-2 justify-center" style={profile?.username_glow ? getUsernameGlowStyle() : {}}>
-            {profile?.display_name || profile?.full_name || 'Foydalanuvchi'}
+        {/* Ism, @username, daraja */}
+        <div className="relative z-10 mt-4 flex flex-col items-center text-center">
+          <h2 className="text-2xl font-black leading-tight flex items-center gap-2 justify-center max-w-full" style={profile?.username_glow ? getUsernameGlowStyle() : {}}>
+            <span className="truncate">{displayName}</span>
             <UserBadge active={isStarActive({ has_star: true, star_expires_at: starExpiresAt })} size={20} />
           </h2>
-          <p className="text-sm font-bold text-muted-foreground mb-4">@{profile?.username || 'user'}</p>
-
-          {/* Dedicated Character/Avatar Showcase Stats */}
-          <div className="flex items-center justify-center gap-2 flex-wrap">
-            <button type="button" onClick={() => onNavigate("achievements")} className="px-3.5 py-1.5 rounded-2xl bg-xp/10 border border-xp/20 text-xp text-xs font-bold flex items-center gap-2 shadow-sm active:scale-95 cursor-pointer">
-              <Zap size={15} className="fill-xp" /> <span className="font-mono">LVL {lv.level}</span> · {lv.label}
+          <p className="text-sm font-semibold text-slate-400 mt-0.5">@{profile?.username || "user"}</p>
+          <div className="mt-2.5 flex items-center justify-center gap-2 flex-wrap">
+            <button type="button" onClick={() => onNavigate("achievements")} className="px-3 py-1 rounded-full bg-xp/10 border border-xp/25 text-xp text-xs font-bold flex items-center gap-1.5 active:scale-95 cursor-pointer">
+              <Zap size={13} className="fill-xp" /> <span className="font-mono">LVL {lv.level}</span> · {lv.label}
             </button>
-            {rank > 0 && (
-              <button type="button" onClick={() => onNavigate("leaderboard")} className="px-3.5 py-1.5 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold flex items-center gap-2 shadow-sm active:scale-95 cursor-pointer">
-                <Trophy size={15} /> <span className="font-mono">#{rank}</span> {t("sec_leaderboard")}
-              </button>
+            {profile.profile_private && (
+              <span className="px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 text-[11px] font-semibold flex items-center gap-1">
+                <Lock size={11} /> {t("profile_private_badge")}
+              </span>
             )}
-            <button type="button" onClick={() => setShowAllBadgesModal(true)} className="px-3.5 py-1.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold flex items-center gap-2 shadow-sm cursor-pointer active:scale-95">
-              <Award size={15} className="text-amber-400" /> {t("sec_badges")}: <span className="font-mono">{unlockedTieredCount}/{tieredBadges.length}</span>
-              {badgeRewards.readyCoins > 0 && (
-                <span className="px-1.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black font-mono flex items-center gap-0.5 animate-pulse">
-                  <Coins size={10} />+{badgeRewards.readyCoins}
-                </span>
-              )}
-              <ChevronRight size={14} />
+          </div>
+          {memberSince && (
+            <p className="mt-2 text-[11px] text-slate-500">{t("profile_member_since").replace("{date}", memberSince)}</p>
+          )}
+        </div>
+
+        {/* Kuzatuvchilar · Kuzatilmoqda · Reyting */}
+        <div className="relative z-10 mt-4 grid grid-cols-3 rounded-2xl bg-slate-950/40 border border-slate-800 divide-x divide-slate-800">
+          {([
+            { key: "followers", value: follow.followers, label: t("profile_followers"), onClick: () => setFollowList("followers") },
+            { key: "following", value: follow.following, label: t("profile_following"), onClick: () => setFollowList("following") },
+            { key: "rank", value: rank > 0 ? `#${rank}` : "—", label: t("sec_leaderboard"), onClick: () => onNavigate("leaderboard") },
+          ]).map((x) => (
+            <button key={x.key} type="button" onClick={x.onClick} className="py-3 flex flex-col items-center active:bg-slate-800/40 transition-colors cursor-pointer first:rounded-l-2xl last:rounded-r-2xl">
+              <span className="text-lg font-black font-mono text-white leading-none">{x.value}</span>
+              <span className="text-[11px] text-slate-400 mt-1">{x.label}</span>
             </button>
+          ))}
+        </div>
+
+        {/* Keyingi darajagacha */}
+        <div className="relative z-10 mt-3 space-y-1.5">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-semibold text-slate-300">LVL <span className="font-mono">{lv.level}</span> → <span className="font-mono">{lv.level + 1}</span></span>
+            <span className="font-mono text-slate-400">{t("profile_level_left").replace("{n}", String(Math.max(0, (lv.next ?? score) - score)))}</span>
+          </div>
+          <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400" style={{ width: `${lv.progress}%` }} />
           </div>
         </div>
       </div>
+
+      {/* Asosiy ko'rsatkichlar */}
+      <div className="-mt-2 grid grid-cols-4 gap-2">
+        {([
+          { key: "streak", icon: Flame, tone: "text-orange-400", value: dayStreak.current, label: t("profile_stat_streak"), onClick: () => onNavigate("dashboard") },
+          { key: "xp", icon: Zap, tone: "text-xp", value: score, label: t("profile_stat_xp"), onClick: () => onNavigate("achievements") },
+          { key: "coins", icon: Coins, tone: "text-amber-400", value: freshCoins, label: t("profile_stat_coins"), onClick: () => onNavigate("store") },
+          { key: "habits", icon: ListChecks, tone: "text-emerald-400", value: activeHabits, label: t("profile_stat_habits"), onClick: () => onNavigate("habits") },
+        ]).map(({ key, icon: Icon, tone, value, label, onClick }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={onClick}
+            className="flex flex-col items-center gap-1 py-3 rounded-2xl bg-slate-900/50 border border-slate-800/80 active:scale-95 transition-all cursor-pointer"
+          >
+            <Icon size={17} className={tone} />
+            <span className="text-base font-black font-mono text-white leading-none">{value}</span>
+            <span className="text-[10px] text-slate-400 leading-tight text-center px-0.5">{label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Nishonlar */}
+      <button
+        type="button"
+        onClick={() => setShowAllBadgesModal(true)}
+        className="-mt-2 w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-amber-500/[0.07] border border-amber-500/25 text-left active:scale-[0.99] transition-all cursor-pointer"
+      >
+        <span className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+          <Award size={18} className="text-amber-400" />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-bold text-white">{t("sec_badges")}</span>
+          <span className="block text-[11px] text-slate-400 font-mono">{unlockedTieredCount}/{tieredBadges.length}</span>
+        </span>
+        {badgeRewards.readyCoins > 0 && (
+          <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black font-mono flex items-center gap-0.5 animate-pulse">
+            <Coins size={11} />+{badgeRewards.readyCoins}
+          </span>
+        )}
+        <ChevronRight size={16} className="text-slate-500 shrink-0" />
+      </button>
 
       {/* Barcha bo'limlar: dock'da yo'q hamma sahifalar bitta joyda */}
       <section aria-label={t("sec_all_title")} className="-mt-2 space-y-2">
@@ -281,10 +346,10 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
             </div>
             <div>
               <h3 className="text-sm font-black uppercase tracking-wider text-white group-hover:text-emerald-400 transition-colors">
-                Shaxsiy parametrlar
+                {t("profile_body_title")}
               </h3>
               <p className="text-[11px] text-slate-400 font-medium">
-                {heightCm} sm • {weightKg} kg {age !== null ? `• ${age} yosh` : ''} (BMI: {bmi})
+                {heightCm} {t("unit_cm")} • {weightKg} {t("unit_kg")}{age !== null ? ` • ${t("profile_age").replace("{n}", String(age))}` : ""}
               </p>
             </div>
           </div>
@@ -296,17 +361,17 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
             }}
             className="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 font-bold text-xs border border-emerald-500/20 hover:bg-emerald-500/20 transition-all cursor-pointer flex items-center gap-1 shrink-0"
           >
-            <Edit3 size={13} /> Tahrirlash
+            <Edit3 size={13} /> {t("profile_edit_btn")}
           </button>
         </div>
         <div className="grid grid-cols-3 gap-2.5 mt-4">
           <div className="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 text-center">
-            <span className="text-[10px] font-['Geist_Mono',monospace] font-mono uppercase text-slate-400 block mb-0.5">Bo'y</span>
-            <p className="text-sm font-bold font-['Geist_Mono',monospace] font-mono text-emerald-400">{heightCm} sm</p>
+            <span className="text-[10px] font-['Geist_Mono',monospace] font-mono uppercase text-slate-400 block mb-0.5">{t("profile_height")}</span>
+            <p className="text-sm font-bold font-['Geist_Mono',monospace] font-mono text-emerald-400">{heightCm} {t("unit_cm")}</p>
           </div>
           <div className="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 text-center">
-            <span className="text-[10px] font-['Geist_Mono',monospace] font-mono uppercase text-slate-400 block mb-0.5">Vazn</span>
-            <p className="text-sm font-bold font-['Geist_Mono',monospace] font-mono text-emerald-400">{weightKg} kg</p>
+            <span className="text-[10px] font-['Geist_Mono',monospace] font-mono uppercase text-slate-400 block mb-0.5">{t("profile_weight")}</span>
+            <p className="text-sm font-bold font-['Geist_Mono',monospace] font-mono text-emerald-400">{weightKg} {t("unit_kg")}</p>
           </div>
           <div className="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 text-center">
             <span className="text-[10px] font-['Geist_Mono',monospace] font-mono uppercase text-slate-400 block mb-0.5">
@@ -317,23 +382,6 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
         </div>
       </div>
 
-      {/* Account Info */}
-      <div className="premium-card p-5">
-        <h3 className="text-sm font-black uppercase tracking-widest mb-4 opacity-50">Hisob Ma'lumotlari</h3>
-        <div className="space-y-3">
-          {[
-            { label: 'Ro\'yxatdan o\'tgan sana', value: memberSince },
-            { label: 'Faol odatlar', value: `${habits.filter((h: any) => h.is_active !== false).length} ta` },
-            { label: 'Maxfiylik', value: profile.profile_private ? 'Yopiq profil' : 'Ochiq profil' },
-          ].map((item) => (
-            <div key={item.label} className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground">{item.label}</span>
-              <span className="text-sm font-black">{item.value}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Help & Support Section */}
       <div className="premium-card p-5">
         <div className="flex items-center gap-2.5 mb-4">
@@ -341,8 +389,8 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
             <HelpCircle size={18} />
           </div>
           <div>
-            <h3 className="text-sm font-black uppercase tracking-wider text-white">Yordam va Aloqa</h3>
-            <p className="text-[11px] text-slate-400 font-medium">Qo'llab-quvvatlash va fikr-mulohazalar</p>
+            <h3 className="text-sm font-black uppercase tracking-wider text-white">{t("help_title")}</h3>
+            <p className="text-[11px] text-slate-400 font-medium">{t("help_sub")}</p>
           </div>
         </div>
 
@@ -360,10 +408,10 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
               </div>
               <div className="min-w-0">
                 <h4 className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors truncate">
-                  Fikr va taklif bildirish
+                  {t("help_feedback")}
                 </h4>
                 <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                  Muammo yoki takliflaringizni yuboring
+                  {t("help_feedback_sub")}
                 </p>
               </div>
             </div>
@@ -383,10 +431,10 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
               </div>
               <div className="min-w-0">
                 <h4 className="text-xs font-bold text-white group-hover:text-cyan-400 transition-colors truncate">
-                  Biz bilan bog'lanish
+                  {t("help_contact")}
                 </h4>
                 <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                  Telegram qo'llab-quvvatlash xizmati
+                  {t("help_contact_sub")}
                 </p>
               </div>
             </div>
@@ -406,10 +454,10 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
               </div>
               <div className="min-w-0">
                 <h4 className="text-xs font-bold text-white group-hover:text-purple-400 transition-colors truncate">
-                  Qo'llanma va FAQ
+                  {t("help_guide")}
                 </h4>
                 <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                  XP, tangalar va Health Connect haqida
+                  {t("help_guide_sub")}
                 </p>
               </div>
             </div>
@@ -417,6 +465,17 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
           </motion.div>
         </div>
       </div>
+
+      {followList && (
+        <FollowListModal
+          userId={profile.id}
+          kind={followList}
+          onKindChange={setFollowList}
+          counts={follow}
+          onClose={() => setFollowList(null)}
+          onUserClick={onUserClick}
+        />
+      )}
 
       {/* Biometrics Onboarding / Edit Modal */}
       {showBiometricsModal && (
