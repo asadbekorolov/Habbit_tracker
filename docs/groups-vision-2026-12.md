@@ -1,0 +1,150 @@
+# Guruhlar — maqsad va to'liq funksiyalar rejasi (2026-12)
+
+## 1. Nega guruhlar kerak
+
+IDROK guruhlari — **birgalikda odat shakllantirish uchun yordamchi**. Telegram guruhisiz,
+bitta ilova ichida ishlashi kerak.
+
+Uchta asosiy foydalanuvchi:
+
+| Ssenariy | Kim | Nima kerak |
+|---|---|---|
+| **Do'stlar / yoshlar** | 3–15 kishi, teng huquqli | Bir-birini ko'rish, turtki berish, musobaqa, birga challenge |
+| **Sinf / o'quv markazi** | O'qituvchi + 10–40 o'quvchi | O'qituvchi vaqtini tejash, kim bajarmayotganini ko'rish, hisobot, sinflar orasida musobaqa |
+| **Klub / murabbiy** | Murabbiy + shogirdlar (sport, Qur'on, til) | Topshiriq berish, isbot ko'rish, natijani kuzatish |
+
+## 2. Asosiy tamoyillar
+
+1. **Ijtimoiy mas'uliyat** — "meni boshqalar ko'rib turibdi" hissi odatning eng kuchli tayanchi.
+2. **Hamkorlik > raqobat.** Reyting foydali, lekin oxirgi o'rindagilarni sharmanda qilmaslik kerak
+   (ayniqsa maktabda). Umumiy jamoa maqsadi raqobatdan ko'ra ko'proq odamni ushlab turadi.
+3. **Sardorning vaqti cheklangan.** 30 o'quvchi × 3 odat = kuniga 90 ta tasdiqlash. Buni hech bir
+   o'qituvchi qilmaydi. Shuning uchun tasdiqlash **taqsimlangan va qisman avtomatik** bo'lishi shart.
+4. **100% tekshiruv shart emas.** Maqsad — aldashni "arzimaydigan" qilish: rasm, guvohlar,
+   tasodifiy tekshiruv va ishonch bali. Ba'zi odatlar uchun esa avtomatik tekshiruv hozirning
+   o'zida mumkin (pastga qarang).
+5. **Erkin chat emas, tuzilgan lenta.** Erkin chat moderatsiya yuki va chalg'itish olib keladi.
+   Odatga bog'langan voqealar, reaksiyalar va e'lonlar yetarli.
+6. **Voyaga yetmaganlar xavfsizligi.** Minimal ma'lumot, ochiq profil yo'q, ota-ona roziligi.
+
+## 3. Hozir nima bor (G1–G3 dan keyin)
+
+- Guruh yaratish/qo'shilish (kod, havola, `idrok://group/`), sardor/co-admin/a'zo rollari
+- Guruh odatlari (maqsad soni + birlik), shaxsiy odatlarga bog'lanish
+- "Bajardim" → sardor tasdiqlaydi yoki rad etadi (izoh bilan); sardorniki avtomatik
+- Isbot — faqat matnli izoh
+- Reyting: hafta / oy / umumiy; haftalik g'olibga tanga
+- Jamoalar (subteam) va filtr; a'zo chiqarish, sardorlikni topshirish
+- Telegram havolasi (tashqi guruhga yo'naltirish)
+- Mavjud infratuzilma: in-app `notifications` jadvali, web-push funksiyasi, Telegram bot ulash,
+  ijtimoiy lenta (`feed_reactions`), mahalliy bildirishnomalar.
+  **Android push (FCM) yoqilmagan** — bu ko'p narsaga to'siq.
+
+## 4. Kerakli funksiyalar (modullar bo'yicha)
+
+Ustuvorlik: **P1** — guruh ishlashi uchun shart, **P2** — kuchli qo'shimcha, **P3** — keyinroq.
+
+### A. Telegramsiz aloqa
+
+| # | Funksiya | Ust. | Izoh |
+|---|---|---|---|
+| A1 | **Guruh lentasi** | P1 | Avtomatik voqealar: "Ali 'Kitob o'qish'ni bajardi", "Vali 7 kunlik seriyaga yetdi", "Haftaning g'olibi — …" |
+| A2 | **Reaksiyalar** | P1 | Bir bosishda: olov, qarsak, kuch (lucide ikonkalar). Bajarilgan har bir ishga |
+| A3 | **Turtki (nudge)** | P1 | Bugun bajarmagan a'zoga "Seni kutyapmiz" yuborish. Bir kishiga kuniga 1 marta, spam bo'lmasin |
+| A4 | **Sardor e'loni** | P1 | Bitta qadalgan xabar guruh tepasida ("Ertaga musobaqa oxirgi kuni") |
+| A5 | **Bildirishnomalar** | P1 | Tasdiqlandi/rad etildi, turtki, e'lon, haftalik natija. Ilova ichida + Telegram bot orqali |
+| A6 | **Android push (FCM)** | P1 | Firebase sozlash kerak. Busiz bildirishnomalar faqat ilova ochilganda ko'rinadi |
+| A7 | Qisqa izohlar | P3 | Lentadagi voqeaga 1–2 qatorli izoh. Erkin chat emas. Shikoyat tugmasi bilan |
+
+### B. Isbot va ishonch
+
+| # | Funksiya | Ust. | Izoh |
+|---|---|---|---|
+| B1 | **Rasmli isbot** | P1 | Faqat ilova kamerasidan (galereyadan emas), sana-vaqt muhri bilan. Siqiladi, 7–14 kundan keyin o'chadi (joy tejash) |
+| B2 | **Tasdiqlash rejimi har odat uchun** | P1 | `avtomatik` / `sardor` / `a'zolar` (peer). Masalan "suv ichish" — avtomatik, "kitob o'qish" — rasm + sardor |
+| B3 | **Peer tasdiqlash** | P1 | Istalgan 1–2 a'zo tasdiqlasa yetadi. Sardor yukini tushiradi |
+| B4 | **Ishonch bali** | P2 | Tasdiqlangan/rad etilgan nisbati. Yuqori ishonchli a'zolar avtomatik o'tadi, faqat tasodifiy 10–20% tekshiriladi |
+| B5 | **Tasodifiy tekshiruv** | P2 | Sardorga hamma emas, tasodifiy tanlangan qismi ko'rsatiladi |
+| B6 | **Ilova ichidagi taymer** | P2 | "30 daqiqa o'qish" — ilovada taymer ishlatilsa, o'zi isbot bo'ladi |
+| B7 | Ovozli isbot | P3 | Qur'on/til mashqi uchun 30–60 soniyalik yozuv |
+
+### C. Avtomatik tekshiruv (siz izlayotgan "haqiqiy bajarilganmi?" savoliga javob)
+
+To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirning o'zida mumkin**:
+
+| Odat turi | Qanday tekshiriladi | Ust. |
+|---|---|---|
+| Qadam, yugurish, uyqu | **Health Connect** (Android) — telefon/soat ma'lumoti avtomatik keladi | P2 |
+| Sport zali, kutubxona, masjid | **Joylashuv check-in** — belgilangan joy radiusida bo'lsa tasdiqlanadi | P3 |
+| Fokus, o'qish vaqti | **Ilova taymeri** (B6) | P2 |
+| Kitob o'qish | **Mini-savol**: sardor qisqa savol yozadi yoki o'quvchi 2 jumlada xulosa yozadi | P3 |
+| Ekran vaqti | Android **Usage Stats** ruxsati bilan | P3 |
+
+### D. Maqsad, challenge va motivatsiya
+
+| # | Funksiya | Ust. | Izoh |
+|---|---|---|---|
+| D1 | **Muddatli challenge** | P1 | "30 kunlik kitob challenge": boshlanish/tugash sanasi, qatnashchilar, yakunda natija kartasi |
+| D2 | **Umumiy jamoa maqsadi** | P1 | "Birgalikda 1000 bet o'qiymiz" — umumiy progress bar. Hamkorlik hissi |
+| D3 | **Odat jadvali** | P1 | Faqat ish kunlari / tanlangan kunlar. Maktab yakshanba ishlamaydi — reyting va seriya buni hisobga olsin |
+| D4 | **Guruh seriyasi** | P2 | "Hamma bajargan kunlar ketma-ket: 5". Kuchli jamoaviy turtki |
+| D5 | **Reytingni yumshatish** | P1 | Sozlama: "faqat top-3 ko'rsatish" yoki "faqat o'z natijam". Maktab uchun shart |
+| D6 | **Jamoalar musobaqasi** | P2 | Subteamlar (sinflar, guruhchalar) bir-biriga qarshi — o'rtacha foiz bilan, son bilan emas |
+| D7 | **Haftalik xulosa kartasi** | P2 | Har dushanba: guruh natijasi, g'olib, eng ko'p o'sgan a'zo. Ulashish mumkin |
+| D8 | Guruh nishonlari | P3 | "100 kun birga", "Mukammal hafta" |
+
+### E. Ta'lim muassasasi rejimi
+
+| # | Funksiya | Ust. | Izoh |
+|---|---|---|---|
+| E1 | **Guruh turi: "Sinf"** | P1 | O'qituvchi — kuzatuvchi rol, reytingda qatnashmaydi. Sozlamalar maktabga mos standart bilan |
+| E2 | **QR kod bilan qo'shilish** | P1 | O'qituvchi QR'ni ekranga chiqaradi, 30 o'quvchi bir daqiqada qo'shiladi |
+| E3 | **"Bugun kim bajarmadi" ro'yxati** | P1 | Bir bosishda hammasiga turtki |
+| E4 | **Faolsizlik ogohlantirishi** | P2 | "Ali 3 kundan beri faol emas" — sardorga |
+| E5 | **Hisobot eksporti** | P2 | Haftalik/oylik o'quvchi kesimida PDF yoki Excel (ota-onalar majlisi uchun) |
+| E6 | **Odat shablonlari** | P2 | Maktab uchun tayyor to'plamlar: kitob, sport, uyqu rejimi, ekran vaqti, uy vazifasi |
+| E7 | Muassasa qatlami | P3 | Maktab → sinflar → o'quvchilar; sinflar orasida umumiy reyting |
+| E8 | Ota-ona ko'rinishi | P3 | Faqat o'z farzandining natijasini ko'radi (rozilik bilan) |
+| E9 | **Voyaga yetmaganlar himoyasi** | P1 | 16 yoshgacha ochiq profil yo'q, lentada faqat ism, sardor bolaga to'g'ridan-to'g'ri xabar yoza olmaydi |
+
+### F. Boshqaruv (sardor uchun)
+
+| # | Funksiya | Ust. | Izoh |
+|---|---|---|---|
+| F1 | Guruh nomini/rasmini o'zgartirish | P1 | G4 da |
+| F2 | Odatni o'chirish o'rniga **arxivlash** | P1 | Tarix va reyting yo'qolmasin |
+| F3 | Taklif kodini yangilash / muddati | P2 | Kod tarqalib ketsa |
+| F4 | **Qo'shilish so'rovi** rejimi | P2 | Ochiq havola + sardor tasdiqlaydi |
+| F5 | A'zolar limiti | P2 | Masalan bepul — 30, ko'prog'i obuna (monetizatsiya) |
+| F6 | Guruhni ovozsiz qilish | P2 | A'zo bildirishnomalarni o'chiradi |
+
+### G. Analitika
+
+| # | Funksiya | Ust. | Izoh |
+|---|---|---|---|
+| G1 | A'zo issiqlik xaritasi | P2 | Har a'zoning oxirgi 30 kuni |
+| G2 | Odatlar kesimida bajarilish | P2 | Qaysi odat "o'lyapti" — sardor uni o'zgartirsin |
+| G3 | Tendensiya | P3 | Guruh o'rtachasi oshyaptimi, tushyaptimi |
+
+## 5. Tavsiya etilgan yo'l xaritasi
+
+| To'lqin | Nomi | Tarkibi | Natija |
+|---|---|---|---|
+| **G4** | Sayqal | Audit doc'dagi mayda ishlar + F1, F2 | Toza poydevor |
+| **G5** | Telegramsiz aloqa | A1–A5, D5 | Guruh "tirik" bo'ladi |
+| **G6** | Ishonch | B1–B3, D3 | Sardor yuki kamayadi, aldash qiyinlashadi |
+| **G7** | Challenge | D1, D2, D4, D7 | Qisqa muddatli maqsadlar, hamkorlik |
+| **G8** | Ta'lim rejimi | E1–E4, E6, E9 | Maktablarga taklif qilsa bo'ladi |
+| **G9** | Avtomatik tekshiruv | B4–B6, C (Health Connect, taymer) | "Haqiqatan bajarildimi" savoliga qisman javob |
+| keyin | Kengayish | A6 (FCM), E5, E7, E8, G1–G3 | Muassasa darajasi |
+
+**A6 (FCM push)** alohida ish: Firebase loyiha + `google-services.json` + server kaliti. U G5 bilan
+parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
+
+## 6. Xavflar
+
+- **O'qituvchi yuki** — B2/B3/B4 qilinmasa, sinf rejimi ishlamaydi.
+- **Bolalar ma'lumoti** — rasmlar va profillar uchun qat'iy qoidalar (E9, rasmlarni avtomatik o'chirish).
+- **Push yo'qligi** — lenta va turtki ilova ochilmaguncha ko'rinmaydi; Telegram bot vaqtinchalik yechim.
+- **Ortiqcha murakkablik** — oddiy do'stlar guruhi uchun ilova soddaligicha qolishi kerak. Murakkab
+  sozlamalar faqat "Sinf" turida yoki sozlamalar ichida.
