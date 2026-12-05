@@ -137,17 +137,6 @@ export async function getAllPendingApprovals() {
   return data || []
 }
 
-export async function getRecentRejections(limitCount = 30) {
-  const { data, error } = await supabase
-    .from('group_habit_logs')
-    .select('*, profiles!user_id(display_name, full_name, avatar_color, avatar_url, username), group_habits(name, emoji), groups(name)')
-    .eq('approval_status', 'rejected')
-    .order('created_at', { ascending: false })
-    .limit(limitCount)
-  if (error) throw error
-  return data || []
-}
-
 export async function approveGroupLog(logId: string) {
   // approve_group_log RPC serverda auth.uid()ni guruhning haqiqiy admin_id'si
   // bilan solishtiradi — klient endi "men adminman" deb da'vo qila olmaydi.

@@ -1,5 +1,5 @@
 // Guruh tafsilotlari — sarlavha, 4 yorliq va umumiy oynalar.
-import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield } from "lucide-react";
+import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield, Pencil } from "lucide-react";
 import { addGroupHabit, updateGroupHabit } from "../../../services/db";
 import type { Profile } from "../../../services/supabase";
 import { AddGroupHabitModal } from "../../../components/AddGroupHabitModal";
@@ -22,12 +22,13 @@ function tgHref(link: string): string {
 
 export function GroupDetail(props: { profile: Profile; group: any; initialTab?: DetailTab | null; onBack: () => void;
   onGroupRemoved: (groupId: string) => void;
+  onGroupUpdated?: (patch: Record<string, any>) => void;
   inputStyle: React.CSSProperties;
   onUserClick?: (userId: string) => void;
 }) {
   const s = useGroupDetail(props);
   const leaveConfirm = useConfirmTap();
-  const { group, onBack, inputStyle, t, activeTab, setActiveTab, members, habits, setHabits, loading, error, setError, loadError, copied, tgLink, showTgEdit, setShowTgEdit, tgInput, setTgInput, savingTg, proofHabitId, setProofHabitId, proofNote, setProofNote, proofCount, setProofCount, submitting, rejectLogId, setRejectLogId, rejectReason, setRejectReason, rejecting, showAddHabit, editingHabitId, isOwner, isAdmin, showSettings, setShowSettings, leaveError, setLeaveError, leaving, confirmDelete, setConfirmDelete, deletingGroup, submitHabit, handleRejectSubmit, resetHabitForm, handleLeaveGroup, handleDeleteGroup, handleSaveTgLink, tabs, showInvite, setShowInvite, inviteCode, inviteLink, shareInvite, copyInviteCode } = s;
+  const { group, onBack, inputStyle, t, activeTab, setActiveTab, members, habits, setHabits, loading, error, setError, loadError, copied, tgLink, showTgEdit, setShowTgEdit, tgInput, setTgInput, savingTg, proofHabitId, setProofHabitId, proofNote, setProofNote, proofCount, setProofCount, submitting, rejectLogId, setRejectLogId, rejectReason, setRejectReason, rejecting, showAddHabit, editingHabitId, isOwner, isAdmin, showSettings, setShowSettings, leaveError, setLeaveError, leaving, confirmDelete, setConfirmDelete, deletingGroup, submitHabit, handleRejectSubmit, resetHabitForm, handleLeaveGroup, handleDeleteGroup, handleSaveTgLink, groupName, showRename, setShowRename, nameInput, setNameInput, savingName, openRename, handleRename, tabs, showInvite, setShowInvite, inviteCode, inviteLink, shareInvite, copyInviteCode } = s;
 
   // Isbot oynasi uchun odat (oyna yopilayotganda undefined bo'lishi mumkin)
   const proofHabit = proofHabitId ? habits.find(h => h.id === proofHabitId) : undefined;
@@ -47,7 +48,7 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
           <ArrowLeft size={16} style={{ color: "var(--foreground)" }} />
         </button>
         <div className="flex-1 min-w-0">
-          <h2 className="text-base font-semibold truncate" style={{ color: "var(--foreground)" }}>{group.name}</h2>
+          <h2 className="text-base font-semibold truncate" style={{ color: "var(--foreground)" }}>{groupName}</h2>
           <p className="text-xs flex items-center gap-1.5 min-w-0" style={{ color: "var(--muted-foreground)" }}>
             <span className="shrink-0"><span className="font-mono">{members.length}</span> {t('groups_member')}</span>
             {roleLabel && (
@@ -203,6 +204,19 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
         )}
 
         {isAdmin && (
+          <button type="button" onClick={openRename}
+            className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
+            style={{ color: "var(--foreground)" }}>
+            <Pencil size={16} className="text-emerald-400 shrink-0" />
+            <span className="flex-1 min-w-0">
+              {t('groups_rename')}
+              <span className="block text-[11px] truncate" style={{ color: "var(--muted-foreground)" }}>{groupName}</span>
+            </span>
+            <ChevronRight size={16} style={{ color: "var(--muted-foreground)" }} />
+          </button>
+        )}
+
+        {isAdmin && (
           <button type="button" onClick={() => { setShowSettings(false); setTgInput(tgLink); setShowTgEdit(true); setError(""); }}
             className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
             style={{ color: "var(--foreground)" }}>
@@ -266,6 +280,38 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
           onChange={(e) => setRejectReason(e.target.value)}
           maxLength={500}
           rows={3} autoFocus
+        />
+        {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
+      </Sheet>
+
+      {/* Guruh nomi */}
+      <Sheet
+        open={showRename}
+        onClose={() => { setShowRename(false); setError(""); }}
+        variant="dialog"
+        title={t('groups_rename')}
+        icon={<Pencil className="w-5 h-5" />}
+        tone="neutral"
+        footer={
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { setShowRename(false); setError(""); }} className={sheetBtn.secondary}>
+              {t('cancel_short')}
+            </button>
+            <button type="button" onClick={handleRename} disabled={savingName || !nameInput.trim()} className={sheetBtn.primary}>
+              {savingName ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+              {t('save')}
+            </button>
+          </div>
+        }
+      >
+        <input
+          style={inputStyle}
+          placeholder={t('groups_name_ph')}
+          value={nameInput}
+          onChange={(e) => setNameInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleRename()}
+          maxLength={60}
+          autoFocus
         />
         {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
       </Sheet>

@@ -135,6 +135,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
             setGroups((prev) => prev.filter((g) => g.id !== id));
             backToList();
           }}
+          onGroupUpdated={(patch) => setGroups((prev) => prev.map((g) => (g.id === group.id ? { ...g, ...patch } : g)))}
           inputStyle={inputStyle}
           onUserClick={onUserClick}
         />

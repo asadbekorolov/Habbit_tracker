@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   WandSparkles, Loader2,
   ChevronDown, ChevronUp,
-  AlertTriangle
+  AlertTriangle, Check, Plus
 } from 'lucide-react';
 import { useLang } from '../store/LangContext';
 import { Sheet, sheetBtn } from './Sheet';
@@ -30,7 +30,11 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
   const [newMetricType, setNewMetricType] = useState<"check" | "count" | "time">(
     initialData?.unit === "daqiqa" ? "time" : (initialData?.target_value > 1 || initialData?.unit ? "count" : "check")
   );
-  const [newTarget, setNewTarget] = useState<number>(initialData?.target_value || 1);
+  // Matn sifatida saqlanadi — maydonni tozalab, yangi son yozish mumkin
+  const [newTarget, setNewTarget] = useState<string>(String(initialData?.target_value || 1));
+  const parsedTarget = parseInt(newTarget, 10);
+  const targetValid = newMetricType === "check" || (Number.isFinite(parsedTarget) && parsedTarget >= 1);
+  const stepTarget = (d: number) => setNewTarget((v) => String(Math.max(1, (parseInt(v, 10) || (d > 0 ? 0 : 2)) + d)));
   const [newUnit, setNewUnit] = useState(initialData?.unit || "");
 
   // Oyna har safar ochilganda (yoki boshqa odat tahrirga olinganda) forma
@@ -43,7 +47,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
     resetIcon(initialData?.emoji);
     setNewType(initialData?.type || "positive");
     setNewMetricType(initialData?.unit === "daqiqa" ? "time" : (initialData?.target_value > 1 || initialData?.unit ? "count" : "check"));
-    setNewTarget(initialData?.target_value || 1);
+    setNewTarget(String(initialData?.target_value || 1));
     setNewUnit(initialData?.unit || "");
     setError("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -51,10 +55,11 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
 
   const handleAdd = async () => {
     if (!newName.trim()) return;
+    if (!targetValid) { setError(t('groups_target_invalid')); return; }
     setSaving(true);
     setError("");
     try {
-      const targetValue = newMetricType === "check" ? 1 : newTarget;
+      const targetValue = newMetricType === "check" ? 1 : parsedTarget;
       const unit = newMetricType === "time" ? "daqiqa" : newMetricType === "count" ? (newUnit || "ta") : "";
 
       await onAdd({
@@ -84,7 +89,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
           <button type="button" onClick={onClose} className={`${sheetBtn.secondary} flex-1`}>
             {t('cancel_short')}
           </button>
-          <button type="button" onClick={handleAdd} disabled={saving || !newName.trim()} className={`${sheetBtn.primary} flex-1`}>
+          <button type="button" onClick={handleAdd} disabled={saving || !newName.trim() || !targetValid} className={`${sheetBtn.primary} flex-1`}>
             {saving ? <Loader2 size={15} className="animate-spin" /> : (initialData ? <Check size={15} /> : <Plus size={15} />)}
             {initialData ? t('save') : t('add')}
           </button>
@@ -158,14 +163,16 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
                       {newMetricType === "time" ? t('groups_how_many_min') : t('groups_how_many')}
                     </p>
                     <div className="flex items-center gap-2">
-                      <button type="button" onClick={() => setNewTarget(v => Math.max(1, v - 1))} aria-label={t('tp_down')} className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-slate-100 dark:bg-white/5"><ChevronDown size={14}/></button>
+                      <button type="button" onClick={() => stepTarget(-1)} aria-label={t('tp_down')} className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-slate-100 dark:bg-white/5"><ChevronDown size={14}/></button>
                       <input
-                        type="number"
+                        type="text"
+                        inputMode="numeric"
                         className="flex-1 min-w-0 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-2 py-2 text-center font-mono font-bold"
                         value={newTarget}
-                        onChange={(e) => setNewTarget(parseInt(e.target.value) || 1)}
+                        placeholder="1"
+                        onChange={(e) => { setNewTarget(e.target.value.replace(/\D/g, "").slice(0, 5)); setError(""); }}
                       />
-                      <button type="button" onClick={() => setNewTarget(v => v + 1)} aria-label={t('tp_up')} className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-slate-100 dark:bg-white/5"><ChevronUp size={14}/></button>
+                      <button type="button" onClick={() => stepTarget(1)} aria-label={t('tp_up')} className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-slate-100 dark:bg-white/5"><ChevronUp size={14}/></button>
                     </div>
                   </div>
                   {newMetricType === "count" && (
@@ -186,42 +193,3 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
     </Sheet>
   );
 };
-
-function Check(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  );
-}
-
-function Plus(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
-    </svg>
-  );
-}

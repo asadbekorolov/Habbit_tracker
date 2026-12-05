@@ -81,39 +81,6 @@ export async function getGroupMembers(groupId: string) {
   return data
 }
 
-// ─── MEMBER GOALS (Adaptiv ball tizimi) ───────────────────
-export async function setMemberGoal(
-  groupHabitId: string,
-  userId: string,
-  groupId: string,
-  target: number,
-  intervalDays = 10
-) {
-  const { data, error } = await supabase
-    .from('member_goals')
-    .upsert({
-      group_habit_id: groupHabitId,
-      user_id: userId,
-      group_id: groupId,
-      initial_target: target,
-      current_target: target,
-      review_interval_days: intervalDays,
-    }, { onConflict: 'group_habit_id,user_id' })
-    .select()
-    .single()
-  if (error) throw error
-  return data
-}
-
-export async function getMemberGoals(groupId: string) {
-  const { data, error } = await supabase
-    .from('member_goals')
-    .select('*, profiles(display_name, full_name, username), group_habits(name, emoji)')
-    .eq('group_id', groupId)
-  if (error) throw error
-  return data
-}
-
 // ─── GROUP RATING ──────────────────────────────────────────
 // Reyting uchun faqat tasdiqlangan (yoki avtomatik tasdiqlangan) bajarilishlar.
 // Ball mijozda hisoblanadi (utils/groupScore.ts): 1 bajarilish = 1 ball.
@@ -219,6 +186,12 @@ export async function getPendingGroupApprovals(groupId: string) {
 // Sardor yoki co-admin (065-migratsiya). Server faqat t.me / telegram.me
 // havolasi yoki @nomni qabul qiladi ('invalid_link'); saqlangan qiymatni
 // qaytaradi (bo'sh — havola o'chirildi).
+export async function renameGroup(groupId: string, name: string): Promise<string> {
+  const { data, error } = await supabase.rpc('rename_group', { p_group_id: groupId, p_name: name })
+  if (error) throw error
+  return data as string
+}
+
 export async function updateGroupTelegramLink(groupId: string, link: string | null): Promise<string | null> {
   const { data, error } = await supabase.rpc('set_group_telegram_link', { p_group_id: groupId, p_link: link })
   if (error) throw error

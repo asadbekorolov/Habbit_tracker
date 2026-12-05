@@ -51,10 +51,18 @@ Supabase'da ishga tushirish kerak bo'ladi.
 - **360px**: guruh sarlavhasi (Telegram havola + kod) va admin odat qatorlari siqilgan; tahrirlash/o'chirish — "Tahrirlash rejimi"ga.
 - Tasdiqlash kartasida a'zo kiritgan son yo'q, sana xom ISO ko'rinishida.
 
-## G4-to'lqin. Mayda ishlar
+## G4-to'lqin. Mayda ishlar — bajarildi (066 + mijoz)
 
 Matnlar ("Hammasini tekshirilgan!", "Emoji" yorlig'i, "✗" belgisi, video yuklash
 haqida eskirgan matn, "invite kod"), `"A'zo"` qattiq yozilgan, guruh nomini
 o'zgartirib bo'lmaydi, maqsad maydonini tozalab bo'lmaydi, o'lik kod
 (`getRecentRejections`, `setMemberGoal`/`getMemberGoals`, ishlamaydigan
 moslashuvchan ball), har realtime hodisada butun tarix qayta yuklanadi.
+
+Qilingan: matnlar tuzatildi ("Hammasi tekshirildi!", "Belgi", eskirgan video
+matni, "invite kod"), ishlatilmagan `groups_rejected_retry` / `grp_today_summary`
+olib tashlandi; guruh nomini sardor/co-admin `rename_group` RPC orqali
+o'zgartiradi (066); maqsad maydonini tozalab yozish mumkin; `getRecentRejections`,
+`setMemberGoal`/`getMemberGoals` o'chirildi; realtime hodisalar 0,7 soniyada
+bitta yangilanishga yig'iladi, "kutilmoqda" logi ballarni qayta yuklamaydi.
+Qattiq yozilgan `"A'zo"` G3 da rollar kalitlariga o'tgan edi.

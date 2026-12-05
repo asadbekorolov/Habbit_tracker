@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useLang } from "../../../store/LangContext";
 import { Trophy, CheckCircle2, ShieldCheck, Users, Target, Zap, Sparkles, Flame, Rocket, Gem, Star, Crown, Shield, Heart, Mountain } from "lucide-react";
 import { tashkentTodayAnchor, toDateStr, getTashkentToday, diffDays } from "../../../utils/date";
-import { getGroupMembers, getGroupHabits, deleteGroupHabit, getGroupScoreLogs, settleGroupWeek, logGroupHabit, getTodayGroupLogs, getMyRecentGroupRejections, getPendingGroupApprovals, approveGroupLog, rejectGroupLog, getGroupMembersMonthlyStats, updateGroupTelegramLink, getGroupSubteams, createSubteam, addSubteamMember, removeSubteamMember, deleteSubteam, leaveGroup, kickMember, deleteGroup, setGroupMemberRole, transferGroupOwnership, isStarActive, type GroupWeekWinner } from "../../../services/db";
+import { getGroupMembers, getGroupHabits, deleteGroupHabit, getGroupScoreLogs, settleGroupWeek, logGroupHabit, getTodayGroupLogs, getMyRecentGroupRejections, getPendingGroupApprovals, approveGroupLog, rejectGroupLog, getGroupMembersMonthlyStats, updateGroupTelegramLink, renameGroup, getGroupSubteams, createSubteam, addSubteamMember, removeSubteamMember, deleteSubteam, leaveGroup, kickMember, deleteGroup, setGroupMemberRole, transferGroupOwnership, isStarActive, type GroupWeekWinner } from "../../../services/db";
 import { supabase } from "../../../services/supabase";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../hooks/queries";
@@ -20,9 +20,10 @@ import { periodStart, rankMembers, type RatingPeriod, type ScoreLog } from "../.
 
 export type MemberConfirm = "kick" | "transfer" | null;
 
-export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemoved, inputStyle, onUserClick
+export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemoved, onGroupUpdated, inputStyle, onUserClick
 }: { profile: Profile; group: any; initialTab?: DetailTab | null; onBack: () => void;
   onGroupRemoved: (groupId: string) => void;
+  onGroupUpdated?: (patch: Record<string, any>) => void;
   inputStyle: React.CSSProperties;
   onUserClick?: (userId: string) => void;
 }) {
@@ -77,6 +78,13 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   const [tgInput, setTgInput] = useState("");
   const [savingTg, setSavingTg] = useState(false);
 
+  // Guruh nomini o'zgartirish (sardor / co-admin)
+  const [groupName, setGroupName] = useState<string>(group.name || "");
+  const [showRename, setShowRename] = useState(false);
+  const [nameInput, setNameInput] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  useEffect(() => { setGroupName(group.name || ""); }, [group.name]);
+
   // Proof modal
   const [proofHabitId, setProofHabitId] = useState<string | null>(null);
   const [proofNote, setProofNote] = useState("");
@@ -110,20 +118,32 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   // Real-time sync: a'zo odat bajarganda/tasdiqlanganda yoki
   // qo'shilganda/chiqib ketganda barcha ochiq oynalarda darhol
   // yangilanishi uchun — faqat ta'sirlangan qismlarni qayta yuklaymiz.
+  // Hodisalar ketma-ket kelsa (masalan sardor 10 ta logni tasdiqlasa) —
+  // bitta yangilanishga yig'iladi. Yangi "kutilmoqda" logi ballga ta'sir
+  // qilmaydi — butun tarix qayta yuklanmaydi.
+  const rtPending = useRef({ scores: false, timer: 0 as any });
   useEffect(() => {
+    const flush = () => {
+      const st = rtPending.current;
+      st.timer = 0;
+      if (st.scores) refreshScores();
+      st.scores = false;
+      // A'zo o'z logi tasdiqlangani/rad etilganini darhol ko'radi
+      getTodayGroupLogs(group.id, profile.id).then((logs) => setTodayLogs(toLogMap(logs || []))).catch(() => {});
+      getMyRecentGroupRejections(group.id, profile.id).then((r) => setRecentRejections(r || [])).catch(() => {});
+      if (isAdmin) {
+        getPendingGroupApprovals(group.id).then((p) => setPendingApprovals(p || [])).catch(() => {});
+      }
+    };
     const channel = supabase
       .channel('group:' + group.id)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'group_habit_logs', filter: `group_id=eq.${group.id}` },
-        async () => {
-          refreshScores();
-          // A'zo o'z logi tasdiqlangani/rad etilganini darhol ko'radi
-          getTodayGroupLogs(group.id, profile.id).then((logs) => setTodayLogs(toLogMap(logs || []))).catch(() => {});
-          getMyRecentGroupRejections(group.id, profile.id).then((r) => setRecentRejections(r || [])).catch(() => {});
-          if (isAdmin) {
-            getPendingGroupApprovals(group.id).then((p) => setPendingApprovals(p || [])).catch(() => {});
-          }
+        (payload: any) => {
+          const st = rtPending.current;
+          if (payload?.new?.approval_status !== 'pending') st.scores = true;
+          if (!st.timer) st.timer = setTimeout(flush, 700);
         }
       )
       .on(
@@ -134,7 +154,13 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
         }
       )
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      const st = rtPending.current;
+      if (st.timer) clearTimeout(st.timer);
+      st.timer = 0;
+      st.scores = false;
+      supabase.removeChannel(channel);
+    };
   }, [group.id, isAdmin]);
 
   function toLogMap(logs: any[]): Record<string, LogState> {
@@ -222,6 +248,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       not_group_admin: 'groups_err_not_admin',
       not_member: 'groups_err_not_member',
       invalid_link: 'groups_err_invalid_tg_link',
+      invalid_name: 'groups_err_invalid_name',
     };
     for (const [code, key] of Object.entries(codes)) if (msg.includes(code)) return t(key);
     return msg || t(fallbackKey);
@@ -489,8 +516,8 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   }
 
   async function shareInvite() {
-    const text = t('groups_invite_share_text').replace('{name}', group.name).replace('{code}', inviteCode);
-    const r = await shareLink({ title: group.name, text, url: inviteLink, dialogTitle: t('groups_invite') });
+    const text = t('groups_invite_share_text').replace('{name}', groupName).replace('{code}', inviteCode);
+    const r = await shareLink({ title: groupName, text, url: inviteLink, dialogTitle: t('groups_invite') });
     if (r === "copied") toast.success(t('copied'));
     else if (r === "failed") toast.error(t('groups_copy_failed'));
   }
@@ -515,11 +542,11 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
         new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 15000)),
       ]);
       const monthLabel = monthYear(lang, tashkentTodayAnchor());
-      const safeName = `${group.name}-${monthLabel}`.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 60);
+      const safeName = `${groupName}-${monthLabel}`.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 60);
       const r = await shareImage(png, {
         fileName: `${safeName || "group-stats"}.png`,
-        title: group.name,
-        text: `${group.name} — ${monthLabel}`,
+        title: groupName,
+        text: `${groupName} — ${monthLabel}`,
         dialogTitle: t('groups_download_btn'),
       });
       if (r === "saved") toast.success(t('share_saved'));
@@ -544,6 +571,32 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       setError(errText(e));
     } finally {
       setSavingTg(false);
+    }
+  }
+
+  function openRename() {
+    setShowSettings(false);
+    setNameInput(groupName);
+    setError("");
+    setShowRename(true);
+  }
+
+  async function handleRename() {
+    const name = nameInput.trim();
+    if (!name || savingName) return;
+    if (name === groupName) { setShowRename(false); return; }
+    setSavingName(true);
+    setError("");
+    try {
+      const saved = await renameGroup(group.id, name);
+      setGroupName(saved);
+      onGroupUpdated?.({ name: saved });
+      setShowRename(false);
+      toast.success(t('groups_renamed'));
+    } catch (e: any) {
+      setError(errText(e));
+    } finally {
+      setSavingName(false);
     }
   }
 
@@ -726,6 +779,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     showCreateTeam, setShowCreateTeam, newTeamName, setNewTeamName, newTeamEmoji, setNewTeamEmoji, creatingTeam,
     managingTeam, setManagingTeam, managingSelected, setManagingSelected, savingTeamMembers, deletingTeam,
     tgLink, showTgEdit, setShowTgEdit, tgInput, setTgInput, savingTg,
+    groupName, showRename, setShowRename, nameInput, setNameInput, savingName, openRename, handleRename,
     proofHabitId, setProofHabitId, proofNote, setProofNote, proofCount, setProofCount, submitting, openProof,
     rejectLogId, setRejectLogId, rejectReason, setRejectReason, rejecting,
     showAddHabit, setShowAddHabit, editingHabitId, setEditingHabitId,

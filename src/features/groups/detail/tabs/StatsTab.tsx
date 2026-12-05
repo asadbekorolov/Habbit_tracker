@@ -36,7 +36,7 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
               <Users size={16} className="stroke-[2.2]" />
             </div>
             <div>
-              <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{group.name}</p>
+              <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{s.groupName}</p>
               <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
                 {monthYear(lang, tashkentTodayAnchor())} {t('groups_month_report_suffix')}
               </p>

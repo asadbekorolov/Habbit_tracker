@@ -292,7 +292,7 @@ export const uz = {
   groups_add_habit: "Guruhga odat qo'shish",
   groups_edit_habit: "Odatni tahrirlash",
   groups_habit_type: "Odat turi",
-  groups_emoji: "Emoji",
+  groups_emoji: "Belgi",
   groups_habit_name: "Odat nomi",
   groups_habit_name_ph: "Masalan: Yugurish, Kitob o'qish...",
   groups_measure: "O'lchov",
@@ -308,7 +308,7 @@ export const uz = {
   groups_pending_count: "{n} ta isbotni tasdiqlash kerak",
   groups_reject_reason: "Rad etish sababi",
   groups_reject_hint: "A'zoga rad etish sababi yuboriladi",
-  groups_reject_ph: "Masalan: video isboti ko'rinmayapti, qayta yuklang...",
+  groups_reject_ph: "Sababini qisqa yozing — a'zo buni ko'radi",
   groups_tg_link: "Telegram guruh havolasi",
   groups_tg_hint: "A'zolar ushbu havola orqali Telegram guruhga kiradi. Bo'sh qoldirsangiz havola o'chiriladi.",
   groups_tg_ph: "https://t.me/guruhingiz",
@@ -325,7 +325,7 @@ export const uz = {
   groups_member: "a'zo",
   groups_manage: "Boshqarish",
   groups_no_members_team: "Hali a'zo yo'q — boshqarish tugmasini bosing",
-  groups_all_checked: "Hammasini tekshirilgan!",
+  groups_all_checked: "Hammasi tekshirildi!",
   groups_no_pending: "Kutilayotgan tasdiqlar yo'q",
 
   // ── Leaderboard ──────────────────────────────────────────────
@@ -720,7 +720,6 @@ export const uz = {
   groups_add_tg_link: "TG havola qo'shish",
   groups_negative_badge_lower: "salbiy",
   groups_pending_leader_approval: "Sardor tasdig'i kutilmoqda",
-  groups_rejected_retry: "✗ Rad etildi{reason} — qayta belgilash mumkin",
   groups_no_members: "A'zolar yo'q",
   groups_settings_title: "Guruh sozlamalari",
   groups_leave: "Guruhdan chiqish",
@@ -1323,7 +1322,7 @@ export const uz = {
   svc_upload_failed: "Yuklashda xatolik: {msg}",
   svc_not_owned: "Bu buyum sizda yo'q yoki muddati tugagan",
   svc_profile_not_found: "Profil topilmadi",
-  svc_group_not_found: "Guruh topilmadi. Invite kod noto'g'ri.",
+  svc_group_not_found: "Guruh topilmadi. Taklif kodini tekshiring.",
   svc_group_already_member: "Siz allaqachon bu guruhdasiz.",
   svc_group_join_error: "Guruhga qo'shilishda xatolik yuz berdi.",
   svc_insufficient_coins: "Tangalar yetarli emas",
@@ -1819,7 +1818,6 @@ export const uz = {
   auth_show_password: "Parolni ko'rsatish",
   auth_hide_password: "Parolni yashirish",
   grp_count_times: "{n} ta",
-  grp_today_summary: "{approved} tasdiqlangan / {pending} kutilmoqda / {total} ta odat",
   grp_months_short: "Yan,Fev,Mar,Apr,May,Iyn,Iyl,Avg,Sen,Okt,Noy,Dek",
   anl_no_change: "= O'zgarishsiz",
   anl_active_days: "{n}/7 faol kun",
@@ -1988,6 +1986,10 @@ export const uz = {
   groups_today_progress: "{done}/{total} tasdiqlangan · {pending} kutilmoqda",
   groups_transfer_explain: "Sardorlik {name}ga o'tadi. Siz co-admin bo'lib qolasiz; guruhni o'chirish va co-adminlarni tayinlash endi uning qo'lida bo'ladi.",
   groups_view_profile: "Profilni ko'rish",
+  groups_rename: "Guruh nomini o'zgartirish",
+  groups_renamed: "Guruh nomi o'zgartirildi",
+  groups_err_invalid_name: "Nom 1–60 belgi bo'lishi kerak",
+  groups_target_invalid: "Maqsad kamida 1 bo'lishi kerak",
 }
 
 export type Dict = typeof uz
