@@ -143,6 +143,12 @@ test('shouldPersistQuery: faqat muvaffaqiyatli va persist=false bo\'lmaganlar', 
   assert.equal(shouldPersistQuery({ state: { status: 'error' } }), false);
 });
 
+test("shouldPersistQuery: Set/Map diskka yozilmaydi (JSON'da {} bo'lib qoladi)", () => {
+  assert.equal(shouldPersistQuery({ state: { status: 'success', data: new Set(['a']) } }), false);
+  assert.equal(shouldPersistQuery({ state: { status: 'success', data: new Map() } }), false);
+  assert.equal(shouldPersistQuery({ state: { status: 'success', data: ['a'] } }), true);
+});
+
 // ── Navbat -> kesh ulanishi ─────────────────────────────────────────────────
 
 test('navbat: har bosishda onEnqueue saqlangan element bilan chaqiriladi', () => {

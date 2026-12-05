@@ -10,7 +10,7 @@ import type { Persister } from '@tanstack/react-query-persist-client';
 export const CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 /** Kesh tuzilmasi o'zgarsa oshiriladi — eski persist qilingan kesh tashlanadi. */
-export const CACHE_BUSTER = 'idrok-cache-v1';
+export const CACHE_BUSTER = 'idrok-cache-v2';
 
 const PERSIST_KEY = 'idrok_query_cache';
 
@@ -106,8 +106,14 @@ export function onHabitSyncRejected(d: { userId: string; habitId: string; date: 
   }
 }
 
-/** Faqat muvaffaqiyatli va `meta.persist !== false` so'rovlar diskka yoziladi. */
-export function shouldPersistQuery(query: { state: { status: string }; meta?: Record<string, unknown> }) {
+/**
+ * Faqat muvaffaqiyatli va `meta.persist !== false` so'rovlar diskka yoziladi.
+ * Set/Map JSON'da `{}` bo'lib qoladi va qayta ochilganda ilovani yiqitadi —
+ * bunday ma'lumot umuman yozilmaydi.
+ */
+export function shouldPersistQuery(query: { state: { status: string; data?: unknown }; meta?: Record<string, unknown> }) {
+  const data = query.state.data;
+  if (data instanceof Set || data instanceof Map) return false;
   return query.state.status === 'success' && query.meta?.persist !== false;
 }
 

@@ -43,12 +43,13 @@ export function isStarActive(profile: { has_star?: boolean; star_expires_at?: st
 }
 
 // ─── SCHOOL21 NISHONLARI (shartlar serverda tekshiriladi) ─────────
-export async function getBadgeClaims(userId: string): Promise<Set<string>> {
+/** Olingan nishon id'lari. Massiv — kesh diskka JSON bo'lib yoziladi (Set yo'qoladi). */
+export async function getBadgeClaims(userId: string): Promise<string[]> {
   const { data } = await supabase
     .from('badge_claims')
     .select('badge_id')
     .eq('user_id', userId)
-  return new Set((data || []).map((r: any) => r.badge_id))
+  return (data || []).map((r: any) => String(r.badge_id))
 }
 
 export async function claimBadgeReward(badgeId: string): Promise<{ coins: number; score: number; rewardXp: number; rewardCoins: number }> {

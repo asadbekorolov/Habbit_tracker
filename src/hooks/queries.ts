@@ -237,10 +237,17 @@ export function useReferralInfoQuery(uid: string | null | undefined) {
 
 // Olingan nishon mukofotlari (badge_claims) — Profil, Nishonlar sahifasi va
 // oyna bitta keshdan o'qiydi; mukofot olingach shu kalit yangilanadi.
+// Keshda massiv turadi (diskka yoziladi), komponentlar Set oladi.
+// Eski keshdan kelgan noto'g'ri shakl (`{}`) — bo'sh to'plam, ilova yiqilmaydi.
+export function toIdSet(ids: unknown): Set<string> {
+  return new Set(Array.isArray(ids) ? ids.map(String) : []);
+}
+
 export const badgeClaimsQuery = (uid: string) =>
-  queryOptions<Set<string>>({
+  queryOptions<string[], Error, Set<string>>({
     queryKey: queryKeys.badgeClaims(uid),
     queryFn: () => getBadgeClaims(uid),
+    select: toIdSet,
     staleTime: 5 * 60_000,
   });
 
