@@ -35,6 +35,7 @@ const BY_ICON: Record<string, HabitActivity> = {
   // Ruhiyat
   Heart: "meditate", Flower2: "meditate", Leaf: "meditate", Wind: "meditate",
   "\u{1F9D8}": "meditate", "\u{1F9D8}‍♂️": "meditate", "\u{1F33F}": "meditate",
+  MoonStar: "pray",
   "\u{1F54C}": "pray", "\u{1F6D0}": "pray",
   // Ichish va ovqat
   Droplets: "drink", GlassWater: "drink", CupSoda: "drink",

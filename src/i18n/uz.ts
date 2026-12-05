@@ -1671,6 +1671,7 @@ export const uz = {
   share_text_level: "Daraja",
   share_text_cta_plain: "Men IDROK'da odatlarimni kuzatyapman — sen ham qo'shil!",
   share_text_nudge: "Rasmli Story va post ko'proq e'tibor tortadi — do'stlaringiz natijangizni ko'rib, IDROK'ka qo'shilishi mumkin.",
+  habits_icon_auto: "Ikonka nomga qarab tanlandi",
 }
 
 export type Dict = typeof uz

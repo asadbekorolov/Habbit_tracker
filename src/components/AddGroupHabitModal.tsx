@@ -1,37 +1,14 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  BookOpen, Dumbbell, Wallet, Moon, Sun, Utensils, Droplets,
-  Target, PenTool, Music, Smartphone, Zap, Activity, Flame,
-  Gamepad2, Shield, Heart, Sparkles, Trophy, Coffee, X, Loader2,
+  Sparkles, WandSparkles, X, Loader2,
   ChevronDown, ChevronUp,
   AlertTriangle
 } from 'lucide-react';
 import { useLang } from '../store/LangContext';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { HabitIconPicker, HabitIconBadge, useAutoHabitIcon } from './HabitIconPicker';
 
-const ICON_PALETTE = [
-  { key: 'BookOpen', Icon: BookOpen, bg: 'bg-amber-100 dark:bg-amber-950/60', text: 'text-amber-600 dark:text-amber-400', ring: 'ring-amber-400' },
-  { key: 'Dumbbell', Icon: Dumbbell, bg: 'bg-emerald-100 dark:bg-emerald-950/60', text: 'text-emerald-600 dark:text-emerald-400', ring: 'ring-emerald-400' },
-  { key: 'Wallet', Icon: Wallet, bg: 'bg-rose-100 dark:bg-rose-950/60', text: 'text-rose-600 dark:text-rose-400', ring: 'ring-rose-400' },
-  { key: 'Moon', Icon: Moon, bg: 'bg-indigo-100 dark:bg-indigo-950/60', text: 'text-indigo-600 dark:text-indigo-400', ring: 'ring-indigo-400' },
-  { key: 'Sun', Icon: Sun, bg: 'bg-orange-100 dark:bg-orange-950/60', text: 'text-orange-600 dark:text-orange-400', ring: 'ring-orange-400' },
-  { key: 'Utensils', Icon: Utensils, bg: 'bg-yellow-100 dark:bg-yellow-950/60', text: 'text-yellow-600 dark:text-yellow-400', ring: 'ring-yellow-400' },
-  { key: 'Droplets', Icon: Droplets, bg: 'bg-cyan-100 dark:bg-cyan-950/60', text: 'text-cyan-600 dark:text-cyan-400', ring: 'ring-cyan-400' },
-  { key: 'Target', Icon: Target, bg: 'bg-purple-100 dark:bg-purple-950/60', text: 'text-purple-600 dark:text-purple-400', ring: 'ring-purple-400' },
-  { key: 'PenTool', Icon: PenTool, bg: 'bg-blue-100 dark:bg-blue-950/60', text: 'text-blue-600 dark:text-blue-400', ring: 'ring-blue-400' },
-  { key: 'Music', Icon: Music, bg: 'bg-pink-100 dark:bg-pink-950/60', text: 'text-pink-600 dark:text-pink-400', ring: 'ring-pink-400' },
-  { key: 'Smartphone', Icon: Smartphone, bg: 'bg-slate-100 dark:bg-slate-800/60', text: 'text-slate-600 dark:text-slate-400', ring: 'ring-slate-400' },
-  { key: 'Zap', Icon: Zap, bg: 'bg-yellow-100 dark:bg-yellow-950/60', text: 'text-yellow-600 dark:text-yellow-400', ring: 'ring-yellow-400' },
-  { key: 'Activity', Icon: Activity, bg: 'bg-teal-100 dark:bg-teal-950/60', text: 'text-teal-600 dark:text-teal-400', ring: 'ring-teal-400' },
-  { key: 'Flame', Icon: Flame, bg: 'bg-red-100 dark:bg-red-950/60', text: 'text-red-600 dark:text-red-400', ring: 'ring-red-400' },
-  { key: 'Gamepad2', Icon: Gamepad2, bg: 'bg-indigo-100 dark:bg-indigo-950/60', text: 'text-indigo-600 dark:text-indigo-400', ring: 'ring-indigo-400' },
-  { key: 'Shield', Icon: Shield, bg: 'bg-gray-100 dark:bg-gray-800/60', text: 'text-gray-600 dark:text-gray-400', ring: 'ring-gray-400' },
-  { key: 'Heart', Icon: Heart, bg: 'bg-pink-100 dark:bg-pink-950/60', text: 'text-pink-600 dark:text-pink-400', ring: 'ring-pink-400' },
-  { key: 'Sparkles', Icon: Sparkles, bg: 'bg-emerald-100 dark:bg-emerald-950/60', text: 'text-emerald-600 dark:text-emerald-400', ring: 'ring-emerald-400' },
-  { key: 'Trophy', Icon: Trophy, bg: 'bg-amber-100 dark:bg-amber-950/60', text: 'text-amber-600 dark:text-amber-400', ring: 'ring-amber-400' },
-  { key: 'Coffee', Icon: Coffee, bg: 'bg-amber-100 dark:bg-amber-900/40', text: 'text-amber-700 dark:text-amber-400', ring: 'ring-amber-500' },
-];
 
 interface AddGroupHabitModalProps {
   isOpen: boolean;
@@ -49,7 +26,8 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
   const [error, setError] = useState("");
 
   const [newName, setNewName] = useState(initialData?.name || "");
-  const [newEmoji, setNewEmoji] = useState(initialData?.emoji || "Sparkles");
+  const icon = useAutoHabitIcon(initialData?.emoji);
+  const newEmoji = icon.emoji;
   const [newType, setNewType] = useState<"positive" | "negative">(initialData?.type || "positive");
   const [newMetricType, setNewMetricType] = useState<"check" | "count" | "time">(
     initialData?.unit === "daqiqa" ? "time" : (initialData?.target_value > 1 || initialData?.unit ? "count" : "check")
@@ -127,33 +105,28 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
               {/* Dribbble-style Icon Picker */}
               <div>
                 <p className="text-xs font-medium mb-2" style={{ color: "var(--muted-foreground)" }}>{t('groups_emoji')}</p>
-                <div className="grid grid-cols-4 sm:grid-cols-5 gap-3 my-4">
-                  {ICON_PALETTE.map(({ key, Icon, bg, text, ring }) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setNewEmoji(key)}
-                      className={`h-12 rounded-xl flex items-center justify-center transition-all ${bg} ${text} ${
-                        newEmoji === key
-                          ? `ring-2 ${ring} scale-105 shadow-md`
-                          : 'opacity-80 hover:opacity-100'
-                      }`}
-                    >
-                      <Icon className="w-5 h-5 stroke-[2]"/>
-                    </button>
-                  ))}
-                </div>
+                <HabitIconPicker value={newEmoji} onPick={icon.pick} />
               </div>
 
               {/* Nomi */}
               <div>
                 <p className="text-xs font-medium mb-1.5" style={{ color: "var(--muted-foreground)" }}>{t('groups_habit_name')}</p>
-                <input
-                  className="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 outline-none focus:border-emerald-500 text-slate-900 dark:text-white"
-                  placeholder={t('groups_habit_name_ph')}
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                />
+                <div className="relative">
+                  <span className="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">
+                    <HabitIconBadge value={newEmoji} />
+                  </span>
+                  <input
+                    className="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl pl-12 pr-4 py-2.5 outline-none focus:border-emerald-500 text-slate-900 dark:text-white"
+                    placeholder={t('groups_habit_name_ph')}
+                    value={newName}
+                    onChange={(e) => { setNewName(e.target.value); icon.onNameChange(e.target.value); }}
+                  />
+                </div>
+                {icon.suggested && (
+                    <p className="mt-1.5 flex items-center gap-1 text-[11px] text-emerald-400">
+                      <WandSparkles size={12} className="shrink-0" /> {t('habits_icon_auto')}
+                    </p>
+                  )}
               </div>
 
               {/* O'lchov */}

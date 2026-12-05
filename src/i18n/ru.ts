@@ -1673,4 +1673,5 @@ export const ru: Dict = {
   share_text_level: "Уровень",
   share_text_cta_plain: "Я отслеживаю привычки в IDROK — присоединяйся!",
   share_text_nudge: "Story и пост с картинкой привлекают больше внимания — друзья увидят ваш результат и смогут присоединиться к IDROK.",
+  habits_icon_auto: "Иконка подобрана по названию",
 }

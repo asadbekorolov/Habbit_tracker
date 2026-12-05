@@ -10,7 +10,8 @@ import {
   CheckSquare, Activity, HeartPulse, GraduationCap,
   Mail, Check, CheckCheck, Lock, MessageSquare, UserPlus, Users, Bell,
   Sunrise, Gamepad2, Smartphone, ShieldAlert,
-  Cigarette, Beer
+  Cigarette, Beer,
+  MoonStar, Bed, Languages, Laptop, Leaf, Phone, Pill, Wallet
 } from 'lucide-react';
 import { getHabitCategory, getCategoryTheme } from '../utils/categoryTheme';
 import { normalizeApostrophes } from '../utils/text';
@@ -144,6 +145,17 @@ export const EMOJI_MAP: Record<string, React.ElementType> = {
   // Bad Habits
   '\u{1F6AC}': Cigarette,
   'Cigarette': Cigarette,
+  // Odat oynasidagi yangi ikonkalar (HabitIconPicker)
+  'MoonStar': MoonStar,
+  'Bed': Bed,
+  'Languages': Languages,
+  'GraduationCap': GraduationCap,
+  'Laptop': Laptop,
+  'Leaf': Leaf,
+  'Phone': Phone,
+  'Pill': Pill,
+  'Wallet': Wallet,
+  'Shield': Shield,
   '\u{1F4B8}': Coins,
   'ShoppingCart': Coins,
   '\u{1F624}': ShieldAlert,
