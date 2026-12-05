@@ -81,7 +81,7 @@ export function useHardwareBackButton() {
           return;
         case 'confirm-exit':
           lastPressRef.current = now;
-          toast(getT(currentLang())('back_exit_confirm', "Ilovadan chiqish uchun yana bir marta bosing"), { duration: 2000 });
+          toast(getT(currentLang())('back_exit_confirm'), { duration: 2000 });
           return;
         case 'exit':
           lastPressRef.current = 0;

@@ -51,6 +51,7 @@ import { StreakPill } from "./components/streak/StreakPill";
 import { StreakOverlay } from "./components/streak/StreakOverlay";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { levelName } from "./utils/localizeData";
 
 // Lazy-loaded routes for code splitting & instant rendering
 const HabitsManager = lazy(() => import("./features/habits/HabitsManager").then(m => ({ default: m.HabitsManager })));
@@ -87,7 +88,6 @@ function ScreenSkeleton() {
   );
 }
 
-const LEVEL_LABELS = ["", "level_1", "level_2", "level_3", "level_4", "level_5", "level_6", "level_7", "level_8", "level_9", "level_10"] as const;
 
 export default function App() {
   const queryClient = useQueryClient();
@@ -552,7 +552,7 @@ export default function App() {
                     return (
                       <div className="space-y-1">
                         <div className="flex justify-between text-[8px] font-black uppercase tracking-widest text-muted-foreground">
-                          <span>{lv.label}</span>
+                          <span>{levelName(t, lv.level)}</span>
                           <span>{profile.score || 0} / {nextThresh} XP</span>
                         </div>
                         <div className="h-1 w-full bg-secondary rounded-full overflow-hidden">
@@ -640,7 +640,7 @@ export default function App() {
             <Suspense fallback={null}>
               <LevelUpToast
                 level={getLevel(profile.score || 0).level}
-                levelName={t(LEVEL_LABELS[getLevel(profile.score || 0).level] as any)}
+                levelName={levelName(t, getLevel(profile.score || 0).level)}
                 onClose={() => setShowLevelToast(false)}
               />
             </Suspense>
@@ -720,7 +720,7 @@ export default function App() {
       console.error("Layout Render Error:", e);
       return (
         <div className="p-10 text-center text-white bg-app min-h-screen flex flex-col items-center justify-center">
-          <h1 className="text-xl font-bold mb-4">Render hatosi yuz berdi</h1>
+          <h1 className="text-xl font-bold mb-4">{t("prf_render_error")}</h1>
           <div className="w-full max-w-md text-left bg-black/40 p-4 rounded-xl border border-red-500/20 overflow-auto max-h-96">
             <p className="text-red-400 text-xs font-mono whitespace-pre-wrap">
               {e?.toString()}
@@ -732,7 +732,7 @@ export default function App() {
             onClick={() => window.location.reload()}
             className="mt-6 px-6 py-2 bg-primary text-white font-bold rounded-xl active:scale-95 transition-transform"
           >
-            Qayta yuklash
+            {t("crash_reload")}
           </button>
         </div>
       );
@@ -770,7 +770,7 @@ export default function App() {
         <Route path="/login" element={
           profile ? <Navigate to="/dashboard" replace /> : (
             <Suspense fallback={<ScreenSkeleton />}>
-              <LoginPage onLogin={handleLogin} />
+              <LoginPage onLogin={handleLogin} onLangChange={handleLangChange} />
             </Suspense>
           )
         } />
@@ -857,9 +857,9 @@ export default function App() {
               }
               habitCache.added(queryClient, profile.id, habit);
               setShowAddHabitModal(false);
-              toast.success("Yangi odat muvaffaqiyatli qo'shildi!");
+              toast.success(t("prf_habit_added"));
             } catch (err: any) {
-              toast.error(err?.message || "Odat qo'shishda xatolik yuz berdi");
+              toast.error(err?.message || t("prf_habit_add_error"));
             }
           }}
         />

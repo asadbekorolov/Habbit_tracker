@@ -64,28 +64,28 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
   const bmiVal = heightM > 0 ? weightKg / (heightM * heightM) : 0;
   const bmiFormatted = bmiVal.toFixed(1);
 
-  let bmiCategory = "Normal";
+  let bmiCategory = t('hab_bio_bmi_normal');
   let bmiColor = "text-emerald-400 border-emerald-500/30 bg-emerald-950/40";
 
   if (bmiVal < 18.5) {
-    bmiCategory = "Yengil vazn";
+    bmiCategory = t('hab_bio_bmi_light');
     bmiColor = "text-amber-400 border-amber-500/30 bg-amber-950/40";
   } else if (bmiVal >= 25.0) {
-    bmiCategory = "Mustahkam vazn";
+    bmiCategory = t('hab_bio_bmi_heavy');
     bmiColor = "text-blue-400 border-blue-500/30 bg-blue-950/40";
   }
 
   const handleSave = async () => {
     if (!birthDate) {
-      setError("Tug'ilgan sanani kiriting");
+      setError(t('hab_bio_err_birth'));
       return;
     }
     if (heightCm < 50 || heightCm > 250) {
-      setError("Bo'yingizni to'g'ri kiriting (50 - 250 sm)");
+      setError(t('hab_bio_err_height'));
       return;
     }
     if (weightKg < 20 || weightKg > 300) {
-      setError("Vazningizni to'g'ri kiriting (20 - 300 kg)");
+      setError(t('hab_bio_err_weight'));
       return;
     }
 
@@ -105,7 +105,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
 
     if (!targetUserId) {
       console.error("No authenticated user ID available for biometrics update.");
-      setError("Foydalanuvchi seansi topilmadi. Qayta kiring.");
+      setError(t('hab_bio_err_session'));
       setSaving(false);
       return;
     }
@@ -169,7 +169,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Shaxsiy ko'rsatkichlar"
+        aria-label={t('hab_bio_title')}
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-app/95 backdrop-blur-2xl overscroll-contain"
         onClick={handleClose}
       >
@@ -189,10 +189,10 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
               </div>
               <div>
                 <h3 className="text-lg font-bold text-slate-100 tracking-wide leading-snug">
-                  Shaxsiy ko'rsatkichlar
+                  {t('hab_bio_title')}
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                  Odatlar va intizomingizni aniq hisoblash uchun kiritiladi
+                  {t('hab_bio_sub')}
                 </p>
               </div>
             </div>
@@ -201,7 +201,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
               type="button"
               onClick={handleClose}
               data-modal-close-trigger
-              aria-label="Yopish"
+              aria-label={t('close')}
               className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer"
             >
               <X className="w-5 h-5 stroke-[2.2]" />
@@ -240,11 +240,11 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Tug'ilgan sana</span>
+                  <span>{t('hab_bio_birth_date')}</span>
                 </label>
                 {age !== null && (
                   <span className="text-xs font-bold font-['Geist_Mono',monospace] font-mono text-emerald-400 bg-emerald-950/50 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-                    {age} yosh
+                    {t('profile_age').replace('{n}', String(age))}
                   </span>
                 )}
               </div>
@@ -260,7 +260,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                 <Ruler className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Bo'y uzunligi (sm)</span>
+                <span>{t('hab_bio_height')}</span>
               </label>
               <div className="flex items-center gap-2">
                 <button
@@ -292,7 +292,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                 <Scale className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Vazn (kg)</span>
+                <span>{t('hab_bio_weight')}</span>
               </label>
               <div className="flex items-center gap-2">
                 <button
@@ -325,7 +325,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
           {/* Dynamic Live Preview Bar */}
           <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800/80 flex items-center justify-between">
             <div className="flex items-center gap-2 font-['Geist_Mono',monospace] font-mono text-xs font-bold text-slate-300">
-              <span className="text-slate-500 uppercase tracking-widest text-[10px]">BMI:</span>
+              <span className="text-slate-500 uppercase tracking-widest text-[10px]">{t('hab_bio_bmi')}</span>
               <span className="text-emerald-400 text-sm">{bmiFormatted}</span>
             </div>
 
@@ -347,7 +347,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
               <Loader2 className="w-5 h-5 animate-spin text-slate-950" />
             ) : (
               <>
-                <span>Saqlash va davom etish</span>
+                <span>{t('hab_bio_save_continue')}</span>
                 <ArrowRight className="w-4 h-4 stroke-[2.5]" />
               </>
             )}

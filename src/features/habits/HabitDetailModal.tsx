@@ -20,7 +20,8 @@ import { applyStreakFreeze, FREE_FREEZES_PER_MONTH, getHabitCompletionTimes } fr
 import { analyzeCompletionTimes, MIN_TIMED, type DayPart } from "../../utils/habitTiming";
 import { detectPreset, normalizeDays } from "../../utils/weekdays";
 import { addDays, getTashkentToday, isTashkentDateOpen } from "../../utils/date";
-import { getHabitDomain, type HabitDomain } from "../../utils/habitCategory";
+import { getHabitDomain, domainLabel } from "../../utils/habitCategory";
+import { unitLabel } from "../../utils/habitUnit";
 import {
   buildMonthCalendar, isMeasurable, longestStreak, monthResult, progressPct, valueStep, type DayStatus,
 } from "../../utils/habitMetrics";
@@ -31,12 +32,6 @@ import type { Habit } from "../../services/supabase";
 
 const AddHabitModal = lazy(() => import("../../components/AddHabitModal").then((m) => ({ default: m.AddHabitModal })));
 
-const DOMAIN_KEY: Record<HabitDomain, "domain_growth" | "domain_health" | "domain_mind" | "domain_work"> = {
-  Rivojlanish: "domain_growth",
-  "Sog'lik": "domain_health",
-  Ruhiyat: "domain_mind",
-  Mehnat: "domain_work",
-};
 const MON_FIRST = [1, 2, 3, 4, 5, 6, 0];
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -213,7 +208,7 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
       toast.success(t("hd_deleted"));
       onClose();
     } catch (e: any) {
-      toast.error(e?.message || "Error");
+      toast.error(e?.message || t("error"));
     }
   };
 
@@ -227,7 +222,7 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
       <div className="min-w-0 flex-1">
         <h2 className="text-base font-bold text-white truncate">{cleanHabitName(live.name)}</h2>
         <div className="flex items-center gap-1.5 mt-0.5">
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">{t(DOMAIN_KEY[domain])}</span>
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">{domainLabel(t, domain)}</span>
           <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${negative ? "bg-rose-500/10 text-rose-300" : "bg-emerald-500/10 text-emerald-300"}`}>
             {t(negative ? "hd_type_negative" : "hd_type_positive")}
           </span>
@@ -384,16 +379,16 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
           ) : measurable ? (
             <div className="rounded-2xl border border-slate-800 bg-slate-950/40 p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-3">
-                <button type="button" onClick={() => day.setValue(live, todayEntry.value - valueStep(target))} disabled={todayEntry.value <= 0} aria-label="minus" className="w-11 h-11 rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center disabled:opacity-30 cursor-pointer active:scale-90">
+                <button type="button" onClick={() => day.setValue(live, todayEntry.value - valueStep(target))} disabled={todayEntry.value <= 0} aria-label={t("log_decrease")} className="w-11 h-11 rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center disabled:opacity-30 cursor-pointer active:scale-90">
                   <Minus className="w-5 h-5" />
                 </button>
                 <div className="text-center">
                   <p className="font-mono text-2xl font-bold text-white">
                     {todayEntry.value}<span className="text-sm text-slate-400"> / {target}</span>
                   </p>
-                  <p className="text-[11px] text-slate-400">{live.unit || t("minutes")}</p>
+                  <p className="text-[11px] text-slate-400">{live.unit ? unitLabel(t, live.unit) : t("minutes")}</p>
                 </div>
-                <button type="button" onClick={() => day.setValue(live, todayEntry.value + valueStep(target))} aria-label="plus" className="w-11 h-11 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center cursor-pointer active:scale-90">
+                <button type="button" onClick={() => day.setValue(live, todayEntry.value + valueStep(target))} aria-label={t("log_increase")} className="w-11 h-11 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center cursor-pointer active:scale-90">
                   <Plus className="w-5 h-5" />
                 </button>
               </div>

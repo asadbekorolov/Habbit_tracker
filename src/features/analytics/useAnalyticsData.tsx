@@ -14,7 +14,8 @@ import { getLevel } from "../../utils/levels";
 import { useUser, useProfile } from "../../store/UserContext";
 import { tashkentTodayAnchor, toDateStr, addDays, getTashkentToday } from "../../utils/date";
 import { useLang } from "../../store/LangContext";
-import { AnalyticsProps, uzMonths } from "./analyticsShared";
+import { AnalyticsProps } from "./analyticsShared";
+import { MONTHS_SHORT, DAYS_SHORT } from "../../utils/i18n";
 import { useIntegrityAudit } from "./useIntegrityAudit";
 import { describeFlagForAi } from "../../utils/integrityRules";
 import { themeService } from "../../services/themeService";
@@ -563,10 +564,10 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
       else if (rate > 0.75) score = 4;
 
       const day = d.getDate();
-      const mon = uzMonths[d.getMonth()];
+      const mon = MONTHS_SHORT[lang][d.getMonth()];
       return { date: `${day}-${mon.toLowerCase()}`, score, ds, done, rate: Math.round(rate * 100) };
     });
-  }, [heatmapByDate, totalHabits]);
+  }, [heatmapByDate, totalHabits, lang]);
 
   // Yo'nalishlar balansi: tanlangan davrda har yo'nalishda necha marta odat
   // bajarilgani va bu qancha alohida odatdan kelgani.
@@ -605,7 +606,7 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
   }, [healthLogs]);
 
   // Weekly trend: last 7 days completion %
-  const uzDays = ["Ya", "Du", "Se", "Ch", "Pa", "Ju", "Sh"];
+  const dayLabels = DAYS_SHORT[lang];
   const weeklyData = useMemo(() => {
     const now = tashkentTodayAnchor();
     return Array.from({ length: 7 }, (_, i) => {
@@ -614,9 +615,9 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
       const ds = toDateStr(d);
       const done = heatmapByDate[ds] || 0;
       const pct = totalHabits > 0 ? Math.round((Math.min(done, totalHabits) / totalHabits) * 100) : 0;
-      return { day: uzDays[d.getDay()], pct, done, isToday: ds === today };
+      return { day: dayLabels[d.getDay()], pct, done, isToday: ds === today };
     });
-  }, [heatmapByDate, totalHabits, today]);
+  }, [heatmapByDate, totalHabits, today, dayLabels]);
 
   // Weekly comparison: bu 7 kun vs oldingi 7 kun
   const weeklyComparison = useMemo(() => {
@@ -655,14 +656,14 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
       const ds = toDateStr(d);
       const done = heatmapByDate[ds] || 0;
       const pct = totalHabits > 0 ? Math.round((Math.min(done, totalHabits) / totalHabits) * 100) : 0;
-      return { label: `${d.getDate()} ${uzMonths[d.getMonth()]}`, pct };
+      return { label: `${d.getDate()} ${MONTHS_SHORT[lang][d.getMonth()]}`, pct };
     });
     return days.map((d, i) => {
       const win = days.slice(Math.max(0, i - 6), i + 1);
       const avg = Math.round(win.reduce((s, w) => s + w.pct, 0) / win.length);
       return { ...d, avg };
     });
-  }, [heatmapByDate, totalHabits]);
+  }, [heatmapByDate, totalHabits, lang]);
 
   // Ilovadagi boshqa kartalar bilan bir xil: slate-900/50 fon, slate-800 chegara, 24px squircle
   const card = {
@@ -713,7 +714,7 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
   const lv = getLevel(profile.score || 0);
   const initials = profile.display_name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2);
   const now = tashkentTodayAnchor();
-  const monthName = uzMonths[now.getMonth()];
+  const monthName = MONTHS_SHORT[lang][now.getMonth()];
 
   return {
     integrity,
@@ -781,7 +782,7 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
     heatmapData,
     categoryBalance,
     totalMetrics,
-    uzDays,
+    dayLabels,
     weeklyData,
     weeklyComparison,
     trendData,

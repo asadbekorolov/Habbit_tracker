@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Check, RotateCcw, Loader2 } from "lucide-react";
 import { getCroppedImg } from "../utils/cropImage";
 import { useScrollLock } from "../hooks/useScrollLock";
+import { useLang } from "../store/LangContext";
 
 interface AvatarCropperModalProps {
   imageSrc: string | null;
@@ -13,6 +14,7 @@ interface AvatarCropperModalProps {
 }
 
 export function AvatarCropperModal({ imageSrc, isOpen, onClose, onCropComplete }: AvatarCropperModalProps) {
+  const { t } = useLang();
   useScrollLock(isOpen);
   const [crop, setCrop] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState<number>(1);
@@ -63,12 +65,12 @@ export function AvatarCropperModal({ imageSrc, isOpen, onClose, onCropComplete }
         >
           {/* Header */}
           <div className="p-4 border-b border-slate-800 bg-slate-900/80 flex items-center justify-between shrink-0 z-10">
-            <h3 className="text-sm font-black text-white uppercase tracking-wider">Rasmni Qirqish va Masshtablash</h3>
+            <h3 className="text-sm font-black text-white uppercase tracking-wider">{t("prf_crop_title")}</h3>
             <button
               type="button"
               onClick={onClose}
               data-modal-close-trigger
-              aria-label="yopish"
+              aria-label={t("close")}
               className="p-2 rounded-full bg-slate-800 text-slate-400 hover:text-white transition-all cursor-pointer"
             >
               <X size={16} />
@@ -100,7 +102,7 @@ export function AvatarCropperModal({ imageSrc, isOpen, onClose, onCropComplete }
                 min={1}
                 max={3}
                 step={0.05}
-                aria-label="Zoom"
+                aria-label={t("prf_crop_zoom")}
                 onChange={(e) => setZoom(Number(e.target.value))}
                 className="w-full accent-emerald-500 bg-slate-800 h-1.5 rounded-lg cursor-pointer"
               />
@@ -108,7 +110,7 @@ export function AvatarCropperModal({ imageSrc, isOpen, onClose, onCropComplete }
                 type="button"
                 onClick={() => { setCrop({ x: 0, y: 0 }); setZoom(1); }}
                 className="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white shrink-0"
-                title="Qayta tiklash"
+                title={t("prf_crop_reset")}
               >
                 <RotateCcw size={14} />
               </button>
@@ -121,7 +123,7 @@ export function AvatarCropperModal({ imageSrc, isOpen, onClose, onCropComplete }
                 onClick={onClose}
                 className="px-5 py-3 rounded-2xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all active:scale-95"
               >
-                Bekor qilish
+                {t("cancel")}
               </button>
 
               <button
@@ -133,12 +135,12 @@ export function AvatarCropperModal({ imageSrc, isOpen, onClose, onCropComplete }
                 {processing ? (
                   <>
                     <Loader2 size={16} className="animate-spin" />
-                    <span>Tayyorlanmoqda...</span>
+                    <span>{t("analytics_preparing")}</span>
                   </>
                 ) : (
                   <>
                     <Check size={16} strokeWidth={3} />
-                    <span>Tanlash</span>
+                    <span>{t("prf_crop_select")}</span>
                   </>
                 )}
               </button>

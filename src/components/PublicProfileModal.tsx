@@ -27,6 +27,7 @@ import { useScrollLock } from "../hooks/useScrollLock";
 import { publicName, nameInitials } from "../utils/publicName";
 import { computeNativeBadges } from "./School21BadgesModal";
 import type { PublicProfileStats } from "../services/db";
+import { levelName } from "../utils/localizeData";
 
 interface PublicProfileModalProps {
   viewingId: string;
@@ -34,7 +35,6 @@ interface PublicProfileModalProps {
   onClose: () => void;
 }
 
-const LEVEL_LABELS = ["", "level_1", "level_2", "level_3", "level_4", "level_5", "level_6", "level_7", "level_8", "level_9", "level_10"] as const;
 
 /** Avatar atrofidagi daraja halqasi — keyingi darajaga qancha qolganini ko'rsatadi */
 function LevelRing({ progress, color, children }: { progress: number; color: string; children: React.ReactNode }) {
@@ -187,7 +187,7 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
   const score = profile.score || 0;
   const name = publicName(profile, t('pp_user'));
   const initials = nameInitials(name);
-  const earnedBadges = isPrivate ? [] : computeNativeBadges({ score, totalCompleted, activeDays, bestStreak }).filter((b) => b.isUnlocked);
+  const earnedBadges = isPrivate ? [] : computeNativeBadges({ score, totalCompleted, activeDays, bestStreak }, undefined, t).filter((b) => b.isUnlocked);
   const xpLeft = lv.next != null ? Math.max(0, lv.next - score) : 0;
   const diff = (myProfile.score || 0) - score;
 
@@ -260,7 +260,7 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: lv.color }}>
                   <HabitIcon emoji={lv.icon} size={13} noWrapper />
-                  {t('levelup_level').replace('{n}', String(lv.level))} · {t(LEVEL_LABELS[Math.min(lv.level, 10)] as any)}
+                  {t('levelup_level').replace('{n}', String(lv.level))} · {levelName(t, lv.level)}
                 </span>
                 <span className="inline-flex items-center gap-1 text-slate-300">
                   <Sparkles size={12} className="text-amber-400" />

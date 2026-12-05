@@ -16,6 +16,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import type { Profile } from "../../services/supabase";
 import { useLang } from "../../store/LangContext";
 import { tashkentTodayAnchor, toDateStr, addDays } from "../../utils/date";
+import { DAYS_SHORT } from "../../utils/i18n";
 import { HabitIcon } from "../../components/HabitIcon";
 import { getHabitCategory, getCategoryTheme } from "../../utils/categoryTheme";
 import { useScrollLock } from "../../hooks/useScrollLock";
@@ -28,7 +29,8 @@ interface HealthPageProps {
 
 type Metric = "steps" | "water_glasses" | "screen_time_hours" | "sleep_hours" | "calories" | "heart_rate";
 
-const WEEKDAY_LABELS = ['Sh', 'Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju'];
+// Hafta Shanbadan boshlanadi (getCustomDayIndex bilan mos) — DAYS_SHORT indekslari
+const SAT_FIRST_DAYS = [6, 0, 1, 2, 3, 4, 5];
 
 const getCustomDayIndex = (date: Date) => {
   const jsDay = date.getDay();
@@ -47,7 +49,7 @@ export function HealthPage({}: HealthPageProps) {
       label: t('health_steps_title'),
       icon: Footprints,
       color: "#10B981",
-      unit: "qadam",
+      unit: t('health_steps_unit'),
       goal: 10000,
       max: 25000,
       step: 100,
@@ -69,7 +71,7 @@ export function HealthPage({}: HealthPageProps) {
       label: t('health_screen_time'),
       icon: Smartphone,
       color: "#A855F7",
-      unit: "soat",
+      unit: t('hours'),
       goal: 4,
       max: 12,
       step: 0.5,
@@ -81,7 +83,7 @@ export function HealthPage({}: HealthPageProps) {
       label: t('health_deep_sleep'),
       icon: Moon,
       color: "#6366F1",
-      unit: "soat",
+      unit: t('hours'),
       goal: 8,
       max: 12,
       step: 0.5,
@@ -92,7 +94,7 @@ export function HealthPage({}: HealthPageProps) {
       label: t('health_calories'),
       icon: Flame,
       color: "#F59E0B",
-      unit: "kkal",
+      unit: t('health_kcal'),
       goal: 2500,
       max: 5000,
       step: 50,
@@ -388,9 +390,9 @@ export function HealthPage({}: HealthPageProps) {
       // Yagona yo'l — sinxronizatsiya navbati: kesh darhol yangilanadi,
       // header balansi server javobidan olinadi, oflaynda ham yo'qolmaydi.
       habitSyncQueue.enqueue({ habitId: habit.id, userId: profile.id, completed, value: dbVal, date: today });
-      toast.success("Odat belgilandi");
+      toast.success(t('hab_health_habit_marked'));
     } catch (e: any) {
-      toast.error("Odatni saqlashda xatolik");
+      toast.error(t('hab_health_habit_save_error'));
       console.error(e);
     } finally {
       setAutoFilling(null);
@@ -410,7 +412,8 @@ export function HealthPage({}: HealthPageProps) {
     }
 
     const todayDate = tashkentTodayAnchor();
-    return WEEKDAY_LABELS.map((label, idx) => {
+    return SAT_FIRST_DAYS.map((jsDay, idx) => {
+      const label = DAYS_SHORT[lang][jsDay];
       const offsetDays = idx - currentDayIndex;
       const d = new Date(todayDate);
       d.setDate(d.getDate() + offsetDays);
@@ -427,11 +430,11 @@ export function HealthPage({}: HealthPageProps) {
   })();
 
   const formatHourMin = (hrsVal: number | null) => {
-    if (hrsVal === null || hrsVal === undefined) return "-- soat";
+    if (hrsVal === null || hrsVal === undefined) return `-- ${t('hours')}`;
     const totalMinutes = Math.round(hrsVal * 60);
     const h = Math.floor(totalMinutes / 60);
     const m = totalMinutes % 60;
-    return `${h}s ${m}d`;
+    return t('hab_hm_format').replace('{h}', String(h)).replace('{m}', String(m));
   };
 
   if (loading) {
@@ -671,7 +674,7 @@ export function HealthPage({}: HealthPageProps) {
                 <span className="text-lg font-bold font-['Geist_Mono',monospace] font-mono text-white">
                   {values.sleep_hours !== null && values.sleep_hours !== undefined
                     ? formatHourMin(values.sleep_hours)
-                    : "-- soat"}
+                    : `-- ${t('hours')}`}
                 </span>
                 <p className="text-[10px] font-['Geist_Mono',monospace] font-mono text-slate-400 mt-0.5">
                   {t('health_sleep_goal')}
@@ -693,8 +696,8 @@ export function HealthPage({}: HealthPageProps) {
               <div>
                 <span className="text-lg font-bold font-['Geist_Mono',monospace] font-mono text-white">
                   {values.calories !== null && values.calories !== undefined
-                    ? `${values.calories} kkal`
-                    : "-- kkal"}
+                    ? `${values.calories} ${t('health_kcal')}`
+                    : `-- ${t('health_kcal')}`}
                 </span>
                 <p className="text-[10px] font-['Geist_Mono',monospace] font-mono text-slate-400 mt-0.5">
                   {t('health_calories_goal')}
@@ -832,7 +835,7 @@ export function HealthPage({}: HealthPageProps) {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-white truncate">{habit.name}</p>
                   <p className="text-[10px] font-['Geist_Mono',monospace] font-mono text-slate-400 mt-0.5">
-                    {metric.label}: {val !== null ? `${val} ${metric.unit}` : "kiritilmagan"}
+                    {metric.label}: {val !== null ? `${val} ${metric.unit}` : t('hab_not_entered')}
                   </p>
                 </div>
                 <button
@@ -850,7 +853,7 @@ export function HealthPage({}: HealthPageProps) {
                   {isAutoFilling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : (
                     <>
                       <RefreshCw className={`w-3.5 h-3.5 ${isDone ? 'hidden' : ''}`} />
-                      {isDone ? <><Check className="w-3.5 h-3.5 stroke-[3] mr-0.5" /> {t('done')}</> : "Sinxronlash"}
+                      {isDone ? <><Check className="w-3.5 h-3.5 stroke-[3] mr-0.5" /> {t('done')}</> : t('health_sync_aria')}
                     </>
                   )}
                 </button>
@@ -959,7 +962,7 @@ export function HealthPage({}: HealthPageProps) {
                   ))}
                   {activeEditingMetricDef.key === 'sleep_hours' && [0.5, 1, 7.5].map(v => (
                     <button key={v} type="button" onClick={() => setTempVal(v === 7.5 ? 7.5 : Math.round(((typeof tempValue === 'number' ? tempValue : 0) + v) * 10) / 10)} className="px-3.5 py-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
-                      {v === 7.5 ? t('health_sleep_ph') : v === 1 ? "+1s" : "+30m"}
+                      {v === 7.5 ? t('health_sleep_ph') : v === 1 ? t('hab_plus_1h') : t('hab_plus_30m')}
                     </button>
                   ))}
                   {activeEditingMetricDef.key === 'calories' && [100, 250, 500].map(v => (

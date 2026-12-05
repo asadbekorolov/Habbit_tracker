@@ -47,6 +47,16 @@ const DOMAIN_BY_CATEGORY: Record<CategoryType, HabitDomain> = {
 export const getHabitDomain = (name: string, emoji: string): HabitDomain =>
   DOMAIN_BY_CATEGORY[getHabitCategory(name, emoji)];
 
+// Yo'nalish nomi ma'lumot kaliti sifatida o'zbekcha qoladi; ekranda — joriy tilda.
+const DOMAIN_LABEL_KEY: Record<HabitDomain, string> = {
+  Rivojlanish: 'domain_growth', "Sog'lik": 'domain_health', Ruhiyat: 'domain_mind', Mehnat: 'domain_work',
+};
+
+export const domainLabel = (t: (key: any, fallback?: string) => string, domain: HabitDomain | string): string => {
+  const key = DOMAIN_LABEL_KEY[domain as HabitDomain];
+  return key ? t(key, domain) : domain;
+};
+
 // ─── Odat ikonkasi rangi (HabitItem) ─────────────────────────────────────────
 // Erta turish — amber, Dasturlash — cyan, Oila — rose, Kundalik/O'ziga qarash —
 // violet, Sport/Salomatlik — orange, Kitob/Til o'rganish va boshqalar — emerald.

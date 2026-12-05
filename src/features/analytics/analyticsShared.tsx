@@ -7,6 +7,3 @@ export interface AnalyticsProps {
   onUserClick?: (userId: string) => void;
   onProfileUpdate?: (p: Profile) => void;
 }
-
-
-export const uzMonths = ["Yan","Fev","Mar","Apr","May","Iyn","Iyl","Avg","Sen","Okt","Noy","Dek"];

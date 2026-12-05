@@ -6,6 +6,7 @@ import { getHabitCategory, getCategoryTheme } from "../utils/categoryTheme";
 import type { Habit } from "../services/supabase";
 import { useLang } from "../store/LangContext";
 import { useScrollLock } from "../hooks/useScrollLock";
+import { unitLabel } from "../utils/habitUnit";
 
 interface QuickLogModalProps {
   isOpen?: boolean;
@@ -89,7 +90,7 @@ export function QuickLogModal({
               </h3>
               <div className="flex items-center gap-2 mt-1">
                 <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">
-                  {habit.unit || t('pieces')}
+                  {habit.unit ? unitLabel(t, habit.unit) : t('pieces')}
                 </span>
                 <span className="flex items-center gap-1 text-[10px] font-black text-gold uppercase bg-gold/10 px-1.5 py-0.5 rounded">
                   <Coins className="w-3.5 h-3.5 text-amber-400 fill-amber-400" /> {habit.type === 'negative' ? '+10' : '+1'}
@@ -140,7 +141,7 @@ export function QuickLogModal({
           <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-600">
             <span>0%</span>
             <span style={{ color: theme.color }}>{pct}% {t('done').toLowerCase()}</span>
-            <span>{target} {habit.unit}</span>
+            <span>{target} {unitLabel(t, habit.unit)}</span>
           </div>
         </div>
 
@@ -152,7 +153,7 @@ export function QuickLogModal({
               className="py-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center gap-2"
             >
               <Plus size={14} className="text-emerald-600 dark:text-emerald-400" />
-              +{amt} {isTime ? 'DAQ' : ''}
+              +{amt} {isTime ? t('hab_min_short') : ''}
             </button>
           ))}
           <button
@@ -160,7 +161,7 @@ export function QuickLogModal({
             className="py-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
           >
             <Zap size={14} fill="currentColor" />
-            MAKSIMAL
+            {t('hab_quicklog_max')}
           </button>
         </div>
 

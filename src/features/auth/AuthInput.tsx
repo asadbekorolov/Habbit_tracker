@@ -1,6 +1,7 @@
 // Kirish/ro'yxatdan o'tish va parolni tiklash sahifalari uchun umumiy input
 // (chapda belgi, parol uchun ko'rsatish/yashirish tugmasi).
 import { Eye, EyeOff } from "lucide-react";
+import { useLang } from "../../store/LangContext";
 
 export const InputField = ({
   label,
@@ -14,7 +15,9 @@ export const InputField = ({
   onTogglePassword = () => {},
   autoFocus = false,
   hint,
-}: any) => (
+}: any) => {
+  const { t } = useLang();
+  return (
   <div className="relative mb-3.5 w-full">
     <div className="flex items-center justify-between mb-1.5 px-0.5">
       <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -40,6 +43,7 @@ export const InputField = ({
         <button
           type="button"
           onClick={onTogglePassword}
+          aria-label={showPassword ? t("auth_hide_password") : t("auth_show_password")}
           className="absolute right-3.5 p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-white transition-colors rounded-lg"
         >
           {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -48,3 +52,4 @@ export const InputField = ({
     </div>
   </div>
 );
+};

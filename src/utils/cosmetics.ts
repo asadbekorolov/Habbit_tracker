@@ -25,6 +25,11 @@ export const FRAMES: ShopFrameItem[] = [
   { id: "frame_gold", name: "Oltin ramka", price: 600, icon: "Crown", border: "3px solid #FBBF24", shadow: "0 0 16px rgba(251,191,36,0.7)" },
 ];
 
+/** Ramka / premium rang nomi joriy tilda (id o'zgarmaydi; lug'atda bo'lmasa — asl nom). */
+export function cosmeticName(t: (key: any, fallback?: string) => string, item: { id: string; name: string }): string {
+  return t(`prf_cosmetic_${item.id}`, item.name);
+}
+
 // Ramkalar va "Yaltiroq ism" — 20 kunlik xarid. Tugash vaqti serverda
 // coin_purchases.expires_at ga yoziladi (056-migratsiya); narxlar
 // shop_items katalogi bilan bir xil bo'lishi shart.

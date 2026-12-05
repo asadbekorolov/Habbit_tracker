@@ -11,6 +11,7 @@ import { useBadgeStats, useClaimBadgeRewards } from "../../hooks/useBadges";
 import { badgeRewardState } from "../../utils/badges";
 import { BadgeRewardPill, BadgeRewardsBanner } from "../../components/BadgeReward";
 import { useProfile } from "../../store/UserContext";
+import { levelName } from "../../utils/localizeData";
 
 interface AchievementsProps {
 }
@@ -35,7 +36,7 @@ export function Achievements({}: AchievementsProps) {
   const score = freshScore !== null ? freshScore : (profile.score ?? 0);
   // Nishonlar — yagona manba (Profil va "Barcha nishonlar" oynasi bilan bir xil)
   const { stats: statsForBadges, claimed, claimsReady, rewards, unlockedCount: unlockedTieredCount, total: badgesTotal, isLoading: loading } = useBadgeStats(profile.id, score);
-  const tieredBadges = useMemo(() => computeNativeBadges(statsForBadges, claimed), [statsForBadges, claimed]);
+  const tieredBadges = useMemo(() => computeNativeBadges(statsForBadges, claimed, t), [statsForBadges, claimed, t]);
   const { claim, claiming } = useClaimBadgeRewards(profile.id);
 
   if (loading) {
@@ -43,7 +44,6 @@ export function Achievements({}: AchievementsProps) {
   }
 
   const lv = getLevel(score);
-  const LEVEL_LABELS = ["", "level_1", "level_2", "level_3", "level_4", "level_5", "level_6", "level_7", "level_8", "level_9", "level_10"] as const;
 
   return (
     <div className="max-w-3xl">
@@ -83,7 +83,7 @@ export function Achievements({}: AchievementsProps) {
                 {t('ach_current_level')}
               </p>
               <p className="text-xl font-bold leading-none" style={{ color: lv.color }}>
-                LVL {lv.level} — {t(LEVEL_LABELS[lv.level] as any)}
+                LVL {lv.level} — {levelName(t, lv.level)}
               </p>
               <p className="text-xs mt-1" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
                 {score} {t('pp_points')}
@@ -100,7 +100,7 @@ export function Achievements({}: AchievementsProps) {
                 <div
                   key={lvNum}
                   className="flex flex-col items-center gap-0.5"
-                  title={t(LEVEL_LABELS[lvNum] as any)}
+                  title={levelName(t, lvNum)}
                 >
                   <div style={{ opacity: active ? 1 : 0.25 }}>
                     <HabitIcon emoji={iconNames[lvNum - 1]} size={18} noWrapper color={active ? lv.color : "var(--muted-foreground)"} />
@@ -118,7 +118,7 @@ export function Achievements({}: AchievementsProps) {
           <>
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                {t('ach_next_level').replace('{n}', String(lv.level + 1)).replace('{name}', t(LEVEL_LABELS[lv.level + 1] as any))}
+                {t('ach_next_level').replace('{n}', String(lv.level + 1)).replace('{name}', levelName(t, lv.level + 1))}
               </span>
               <span className="text-xs font-bold" style={{ color: lv.color, fontFamily: "'Geist Mono', monospace" }}>
                 {score} / {lv.next}

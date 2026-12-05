@@ -36,7 +36,7 @@ export function Sidebar({ activeTab, onTabChange, profile, onProfileClick }: Sid
     { id: "dashboard", label: t('nav_dashboard'), icon: LayoutGrid },
     { id: "journal", label: t('nav_logs'), icon: ClipboardList },
     { id: "analytics", label: t('nav_analytics'), icon: BarChart3 },
-    { id: "store", label: "Do'kon", icon: ShoppingBag },
+    { id: "store", label: t('sec_store'), icon: ShoppingBag },
     { id: "habits", label: t('nav_habits'), icon: ListChecks },
     { id: "achievements", label: t('nav_achievements'), icon: Award },
     { id: "profile", label: t('nav_profile'), icon: UserIcon },

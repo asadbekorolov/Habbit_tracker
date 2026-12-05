@@ -37,7 +37,7 @@ export const ResetPasswordPage = ({ onComplete }: { onComplete: () => void }) =>
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col justify-center items-center px-4 py-8 relative overflow-hidden">
+    <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col justify-center items-center px-4 py-8 relative overflow-clip">
       <div className="absolute top-1/4 -left-32 w-96 h-96 bg-emerald-500/15 rounded-full blur-[128px] pointer-events-none" />
       <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-teal-500/15 rounded-full blur-[128px] pointer-events-none" />
 

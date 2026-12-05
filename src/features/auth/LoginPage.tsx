@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Zap, ArrowRight, Loader2, ArrowLeft,
+  Zap, ArrowRight, Languages, Loader2, ArrowLeft,
   Mail, User as UserIcon, Lock, CheckCircle2, AtSign, ShieldCheck, Sparkles, AlertCircle
 } from "lucide-react";
 import {
@@ -18,14 +18,24 @@ import { trackEvent } from "../../utils/analytics";
 import { soundService } from "../../services/soundService";
 import { toast } from "sonner";
 import { InputField } from "./AuthInput";
+import type { Lang } from "../../utils/i18n";
 
 interface LoginPageProps {
   onLogin: (profile: Profile) => void;
+  /** Kirishdan oldin interfeys tilini tanlash */
+  onLangChange?: (lang: Lang) => void;
 }
+
+// Til nomlari o'z tilida yoziladi — tarjima qilinmaydi
+const LANG_OPTIONS: { id: Lang; label: string }[] = [
+  { id: "uz", label: "O'zbek" },
+  { id: "ru", label: "Русский" },
+  { id: "en", label: "English" },
+];
 
 type Tab = "login" | "register" | "forgot" | "verify-email" | "complete-google";
 
-export function LoginPage({ onLogin }: LoginPageProps) {
+export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
   const { t, lang } = useLang();
   const [tab, setTab] = useState<Tab>("login");
 
@@ -303,7 +313,32 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   }
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col justify-center items-center px-4 py-8 relative overflow-hidden font-sans">
+    <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col justify-center items-center px-4 pt-20 pb-8 relative overflow-clip font-sans">
+      {/* Til tanlash — ro'yxatdan o'tishdan oldin ham */}
+      {onLangChange && (
+        <div
+          role="radiogroup"
+          aria-label={t("settings_lang")}
+          className="absolute right-4 top-[calc(env(safe-area-inset-top)+12px)] z-20 flex items-center gap-0.5 p-1 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-xl"
+        >
+          <Languages size={14} className="text-slate-400 mx-1.5" aria-hidden="true" />
+          {LANG_OPTIONS.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={lang === o.id}
+              onClick={() => onLangChange(o.id)}
+              className={`h-8 px-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                lang === o.id ? "bg-emerald-500/20 text-emerald-300" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Ambient Radial Gradient Background Elements */}
       <div className="absolute top-1/4 -left-32 w-96 h-96 bg-emerald-500/15 rounded-full blur-[128px] pointer-events-none" />
       <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-teal-500/15 rounded-full blur-[128px] pointer-events-none" />
@@ -495,7 +530,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   placeholder="username"
                   value={regUsername}
                   onChange={(v: string) => setRegUsername(v.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
-                  hint="Faqat lotin va sonlar"
+                  hint={t('login_username_hint')}
                 />
                 <InputField
                   icon={Mail}
@@ -617,7 +652,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   placeholder="username"
                   value={googleRegUsername}
                   onChange={(v: string) => setGoogleRegUsername(v.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
-                  hint="Faqat lotin va sonlar"
+                  hint={t('login_username_hint')}
                 />
               </div>
             )}

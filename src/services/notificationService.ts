@@ -1,5 +1,18 @@
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
+import { getT, loadLang } from '../utils/i18n';
+import { currentLang } from '../utils/serviceT';
+
+/**
+ * Bildirishnoma matnlari uchun tarjimon: foydalanuvchi tanlagan til
+ * (localStorage "lang"). ru/en lug'ati alohida yuklanadi — avval kutiladi,
+ * yuklanmasa getT o'zbekchaga qaytadi.
+ */
+async function notifT() {
+  const lang = currentLang();
+  try { await loadLang(lang); } catch { /* o'zbekchada qolinadi */ }
+  return getT(lang);
+}
 
 export const notificationService = {
   async initNotifications(): Promise<boolean> {
@@ -14,10 +27,11 @@ export const notificationService = {
     if (!Capacitor.isNativePlatform()) return;
 
     try {
+      const t = await notifT();
       await LocalNotifications.createChannel({
         id: 'habit-reminders',
-        name: 'Odatlar Eslatmasi',
-        description: 'Kunlik odatlar va motivatsiya eslatmalari',
+        name: t('anl_notif_channel_name'),
+        description: t('anl_notif_channel_desc'),
         importance: 5,
         visibility: 1,
         vibration: true,
@@ -73,21 +87,22 @@ export const notificationService = {
       }
 
       // 2. Context-aware title & body based on scheduled target time
-      let title = "Kun yakuni va sarhisob";
-      let body = "Bugungi odatlaringizni belgilashni unutmadingizmi? Seriyangizni saqlab qoling!";
+      const t = await notifT();
+      let title = t('anl_notif_evening_title');
+      let body = t('anl_notif_evening_body');
 
       if (targetHour >= 7 && targetHour < 12) {
         // Morning
-        title = "Yangi kun, yangi imkoniyat!";
-        body = "Bugungi odatlaringizni ko'zdan kechiring va kunni samarali boshlang!";
+        title = t('anl_notif_morning_title');
+        body = t('anl_notif_morning_body');
       } else if (targetHour >= 12 && targetHour < 18) {
         // Afternoon
-        title = "Kunlik intizom davom etmoqda";
-        body = "Kun yarmiga yetdi. Rejalashtirilgan odatlaringizni unutmang!";
+        title = t('anl_notif_afternoon_title');
+        body = t('anl_notif_afternoon_body');
       } else {
         // Evening / Night (18:00 - 06:59)
-        title = "Kun yakuni va sarhisob";
-        body = "Bugungi odatlaringizni belgilashni unutmadingizmi? Seriyangizni saqlab qoling!";
+        title = t('anl_notif_evening_title');
+        body = t('anl_notif_evening_body');
       }
 
       await LocalNotifications.schedule({
@@ -146,11 +161,12 @@ export const notificationService = {
 
       await LocalNotifications.cancel({ notifications: [{ id }] });
 
+      const t = await notifT();
       await LocalNotifications.schedule({
         notifications: [
           {
-            title: "Odat vaqti keldi",
-            body: `"${habitTitle}" odatini bajarish vaqti bo'ldi. Seriyangizni saqlab qoling`,
+            title: t('anl_notif_habit_title'),
+            body: t('anl_notif_habit_body').split('{name}').join(habitTitle),
             id,
             schedule: {
               at: targetDate,
@@ -184,11 +200,12 @@ export const notificationService = {
     if (!Capacitor.isNativePlatform()) return;
 
     try {
+      const t = await notifT();
       await LocalNotifications.schedule({
         notifications: [
           {
-            title: "Sinov bildirishnomasi",
-            body: "Eslatmalar tizimi muvaffaqiyatli ishlamoqda",
+            title: t('st_notif_test'),
+            body: t('anl_notif_test_body'),
             id: Math.floor(Math.random() * 100000),
             schedule: { at: new Date(Date.now() + 2000), allowWhileIdle: true },
             channelId: 'habit-reminders',

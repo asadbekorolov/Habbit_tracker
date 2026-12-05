@@ -132,7 +132,7 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
             {needsCount && (
               <div className="mb-3">
                 <label className="text-xs font-medium mb-1.5 block" style={{ color: "var(--muted-foreground)" }}>
-                  {t('groups_how_many')} {proofHabit?.unit ? `(${proofHabit.unit})` : ""}
+                  {t('groups_how_many')} {proofHabit?.unit ? `(${s.unitLabel(proofHabit.unit)})` : ""}
                 </label>
                 <input
                   type="number" min={1} max={9999}

@@ -2,6 +2,7 @@
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import type { AnalyticsData } from "../useAnalyticsData";
+import { domainLabel } from "../../../utils/habitCategory";
 
 const DOMAIN_COLOR: Record<string, string> = {
   Rivojlanish: "#A855F7",
@@ -33,10 +34,10 @@ export function CategoryBalance({ s }: { s: AnalyticsData }) {
             <div key={domain}>
               <div className="flex justify-between items-baseline text-[11px] mb-1 font-medium">
                 <span className="text-slate-300">
-                  {domain}
-                  {habitCount > 0 && <span className="text-slate-500 font-normal"> · {habitCount} ta odat</span>}
+                  {domainLabel(t, domain)}
+                  {habitCount > 0 && <span className="text-slate-500 font-normal"> · {t("hab_n_habits").replace("{n}", String(habitCount))}</span>}
                 </span>
-                <span className="text-white font-mono">{done} marta</span>
+                <span className="text-white font-mono">{t("anl_n_times").replace("{n}", String(done))}</span>
               </div>
               <div className="w-full h-2 rounded-full bg-white/5 overflow-hidden">
                 <motion.div

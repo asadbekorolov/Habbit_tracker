@@ -14,6 +14,7 @@ import { normalizeApostrophes } from "../../../utils/text";
 import { cleanHabitName, EMOJI_MAP } from "../../../components/HabitIcon";
 import { HABIT_REWARD, isMeasurable, progressPct } from "../../../utils/habitMetrics";
 import { getHabitTone, type HabitTone } from "../../../utils/habitCategory";
+import { unitLabel } from "../../../utils/habitUnit";
 
 const ICON_MAP: Record<string, React.ElementType> = {
   BookOpen, Dumbbell, Activity, Code, Sparkles, Brain, Droplets,
@@ -90,7 +91,7 @@ export function HabitItem({ habit, entry, streak, onCheck, onFail, onOpen, locke
   // O'lchanadigan odatda qisman qiymat — "jarayonda", qizil emas
   const failed = entry.status === "fail" && !(measurable && value > 0);
   const reward = negative ? HABIT_REWARD.negative : HABIT_REWARD.positive;
-  const unit = habit.unit || t("minutes");
+  const unit = habit.unit ? unitLabel(t, habit.unit) : t("minutes");
 
   const press = (fn?: (h: Habit) => void) => (e: React.MouseEvent) => {
     e.stopPropagation();

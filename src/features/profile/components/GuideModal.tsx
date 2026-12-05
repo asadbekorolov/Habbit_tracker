@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { X, BookOpen, Zap, Coins, Heart, ChevronDown, ChevronUp, Sparkles, HelpCircle } from "lucide-react";
 import { useScrollLock } from "../../../hooks/useScrollLock";
+import { useLang } from "../../../store/LangContext";
 
 interface GuideModalProps {
   isOpen: boolean;
@@ -9,6 +10,7 @@ interface GuideModalProps {
 }
 
 export function GuideModal({ isOpen, onClose }: GuideModalProps) {
+  const { t } = useLang();
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   useScrollLock(isOpen);
 
@@ -18,30 +20,26 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
     {
       icon: Zap,
       color: "#38BDF8",
-      question: "XP (Tajriba) va Darajalar qanday hisoblanadi?",
-      answer:
-        "Har kuni rejalashtirilgan odatlarni bajarganingizda sizga XP va daraja (Level) ballari beriladi. Har bir bajarilgan ijobiy odat uchun 5 XP beriladi. XP to'plaganingiz sari darajangiz va unvonlaringiz oshadi.",
+      question: t("prf_guide_q_xp"),
+      answer: t("prf_guide_a_xp"),
     },
     {
       icon: Coins,
       color: "#FBBF24",
-      question: "Tangalar nimaga kerak va qanday to'planadi?",
-      answer:
-        "Tangalar — IDROK ichki valyutasi bo'lib, uning yordamida Do'kondan profil ramkalari, unvonlar, streak qalqonlari va AI murabbiy tahlilini xarid qilishingiz mumkin. Kunlik odat bajarganda tangalar mukofot sifatida beriladi.",
+      question: t("prf_guide_q_coins"),
+      answer: t("prf_guide_a_coins"),
     },
     {
       icon: Heart,
       color: "#F43F5E",
-      question: "Health Connect va Salomatlik integratsiyasi",
-      answer:
-        "IDROK ilovasi qurilmangizning Health Connect servisi bilan sinxronlashib, kunlik qadamlar, uyqu vaqti va jismoniy faollik ko'rsatkichlarini avtomatik ravishda jurnalga kiritib boradi.",
+      question: t("prf_guide_q_health"),
+      answer: t("prf_guide_a_health"),
     },
     {
       icon: HelpCircle,
       color: "#10B981",
-      question: "Streak (Uzluksiz seriya) nima?",
-      answer:
-        "Streak — ketma-ket har kuni odatni o'tkazib yubormasdan bajarilgan kunlar soni. Agar biror kun kutilmaganda qolib ketsa, Do'kondan Streak Qalqoni yoki Tiklash qalqonini ishlatishingiz mumkin.",
+      question: t("prf_guide_q_streak"),
+      answer: t("prf_guide_a_streak"),
     },
   ];
 
@@ -63,15 +61,15 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
               <BookOpen size={20} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Qo'llanma va FAQ</h3>
-              <p className="text-xs text-slate-400 mt-0.5">Asosiy imkoniyatlar bo'yicha ko'rsatma</p>
+              <h3 className="text-base font-bold text-white">{t("prf_guide_title")}</h3>
+              <p className="text-xs text-slate-400 mt-0.5">{t("prf_guide_sub")}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             data-modal-close-trigger
-            aria-label="Yopish"
+            aria-label={t("close")}
             className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-400 hover:text-white transition-all cursor-pointer"
           >
             <X size={16} />
@@ -122,7 +120,7 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
             onClick={onClose}
             className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition-all cursor-pointer"
           >
-            Tushundim
+            {t("prf_got_it")}
           </button>
         </div>
       </div>

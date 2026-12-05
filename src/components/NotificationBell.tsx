@@ -186,7 +186,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
           setIsOpen(!isOpen);
         }}
         className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 text-white transition-all duration-200 active:scale-95 cursor-pointer hover:bg-slate-700"
-        aria-label="Bildirishnomalar"
+        aria-label={t('notif_title')}
       >
         <BellIcon size={18} />
         {unreadCount > 0 && (
@@ -221,7 +221,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
               <div className="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
                 <div className="flex items-center gap-2.5">
                   <h3 className="font-bold text-base text-white tracking-tight">
-                    Bildirishnomalar
+                    {t('notif_title')}
                   </h3>
                   {unreadCount > 0 && (
                     <span className="text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -256,7 +256,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                       setIsOpen(false);
                     }}
                     data-modal-close-trigger
-                    aria-label="Close"
+                    aria-label={t('close')}
                     className="w-8 h-8 rounded-xl flex items-center justify-center bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white active:scale-90 transition-all cursor-pointer"
                   >
                     <X size={16} />
@@ -279,10 +279,10 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                     </div>
                     <div>
                       <p className="text-sm font-bold text-white mb-1">
-                        Hozircha yangi xabarlar yo'q
+                        {t('prf_notif_empty_title')}
                       </p>
                       <p className="text-xs text-slate-400 max-w-[240px] mx-auto">
-                        Barcha muhim yangiliklar va eslatmalar shu yerda ko'rinadi
+                        {t('prf_notif_empty_sub')}
                       </p>
                     </div>
                   </div>

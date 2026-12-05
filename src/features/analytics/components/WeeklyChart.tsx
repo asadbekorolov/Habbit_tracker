@@ -82,7 +82,7 @@ export function WeeklyChart({ s }: { s: AnalyticsData }) {
           <div className="flex items-center justify-end mt-3 gap-1.5">
             <div className="w-4 h-px border-t border-dashed" style={{ borderColor: "rgba(74,222,128,0.4)" }} />
             <span className="text-[10px]" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
-              100% = {totalHabits} ta odat
+              {t('anl_target_line').replace('{n}', String(totalHabits))}
             </span>
           </div>
         </>

@@ -22,7 +22,7 @@ import { supabase } from "../services/supabase";
 import { postApi } from "../services/apiClient";
 import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
-import { FRAMES, PREMIUM_AVATAR_COLORS, USERNAME_GLOW_ID, USERNAME_GLOW_PRICE, getUsernameGlowStyle, cosmeticState, cosmeticDaysLeft } from "../utils/cosmetics";
+import { FRAMES, PREMIUM_AVATAR_COLORS, USERNAME_GLOW_ID, USERNAME_GLOW_PRICE, getUsernameGlowStyle, cosmeticState, cosmeticDaysLeft, cosmeticName } from "../utils/cosmetics";
 import { AvatarFrame } from "../components/AvatarFrame";
 import type { Profile } from "../services/supabase";
 import { useScrollLock } from "../hooks/useScrollLock";
@@ -52,7 +52,7 @@ const TOP_UP_PACKAGES: TopUpPackage[] = [
     name: "Kichik xalta",
     coins: 500,
     bonus: 0,
-    priceSom: "9 900 so'm",
+    priceSom: "9 900",
     color: "#38BDF8",
   },
   {
@@ -60,7 +60,7 @@ const TOP_UP_PACKAGES: TopUpPackage[] = [
     name: "Oltin qop",
     coins: 1500,
     bonus: 150,
-    priceSom: "24 900 so'm",
+    priceSom: "24 900",
     popular: true,
     color: "#FBBF24",
   },
@@ -69,7 +69,7 @@ const TOP_UP_PACKAGES: TopUpPackage[] = [
     name: "Xazina sandig'i",
     coins: 5000,
     bonus: 550,
-    priceSom: "59 900 so'm",
+    priceSom: "59 900",
     color: "#A855F7",
   },
 ];
@@ -615,7 +615,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                         </div>
                       </AvatarFrame>
                       <p className="text-xs font-bold text-white tracking-tight mt-3 text-center line-clamp-1">
-                        {frame.name}
+                        {cosmeticName(t, frame)}
                       </p>
                       {isEquipped && (
                         <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-400">
@@ -662,7 +662,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                         <button
                           type="button"
                           disabled={isBuying}
-                          onClick={() => triggerBuyWithConfirmation({ id: frame.id, name: frame.name, price: frame.price }, () => buyCosmetic(frame.id, frame.price, true, false))}
+                          onClick={() => triggerBuyWithConfirmation({ id: frame.id, name: cosmeticName(t, frame), price: frame.price }, () => buyCosmetic(frame.id, frame.price, true, false))}
                           className="w-full h-10 px-3 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer whitespace-nowrap"
                         >
                           {isBuying ? (
@@ -697,7 +697,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-white truncate" style={getUsernameGlowStyle()}>
-                      {profile.display_name || "Yaltiroq Ism Effekti"}
+                      {profile.display_name || t('prf_glow_preview')}
                     </p>
                     {glowState === "active" ? (
                       <p className="text-[11px] font-mono font-bold text-emerald-400 truncate mt-0.5">{t('store_days_left').replace('{n}', String(glowDaysLeft))}</p>
@@ -801,7 +801,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                         <button
                           type="button"
                           disabled={isBuying}
-                          onClick={() => triggerBuyWithConfirmation(tItem, () => buyCosmetic(tItem.id, tItem.price, false, true))}
+                          onClick={() => triggerBuyWithConfirmation({ ...tItem, name: tItem.id in TITLE_NAME_KEYS ? t(TITLE_NAME_KEYS[tItem.id as keyof typeof TITLE_NAME_KEYS]) : tItem.name }, () => buyCosmetic(tItem.id, tItem.price, false, true))}
                           className="h-9 px-3.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer whitespace-nowrap"
                         >
                           {isBuying ? (
@@ -904,7 +904,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
 
                       <div className="flex items-center justify-between sm:flex-col sm:items-end gap-3 shrink-0 border-t sm:border-t-0 border-slate-700/50 pt-3 sm:pt-0">
                         <span className="text-base font-semibold text-white/90 font-mono">
-                          {pack.priceSom}
+                          {pack.priceSom} {t('prf_currency_som')}
                         </span>
                         <button
                           type="button"

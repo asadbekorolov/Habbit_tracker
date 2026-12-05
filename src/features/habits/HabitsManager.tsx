@@ -33,6 +33,7 @@ import { ShareHabitsModal } from "./ShareHabitsModal";
 import { EnterPackCodeModal } from "./EnterPackCodeModal";
 import { ImportHabitPackModal } from "./ImportHabitPackModal";
 import { Share2, KeyRound } from "lucide-react";
+import { unitLabel } from "../../utils/habitUnit";
 
 interface HabitsManagerProps {
 }
@@ -313,7 +314,7 @@ export function HabitsManager({}: HabitsManagerProps) {
           }`}
         >
           <CheckSquare className="w-4 h-4"/>
-          <span>Odatlar</span>
+          <span>{t('nav_habits')}</span>
         </button>
 
         {/* Tab 2: Kun Tartibi */}
@@ -327,7 +328,7 @@ export function HabitsManager({}: HabitsManagerProps) {
           }`}
         >
           <Clock className="w-4 h-4"/>
-          <span>Kun Tartibi</span>
+          <span>{t('routine_title')}</span>
         </button>
       </div>
 
@@ -468,7 +469,7 @@ export function HabitsManager({}: HabitsManagerProps) {
                         <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{t(g.labelKey as any)}</p>
                         <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{t(g.descKey as any)}</p>
                         <p className="text-[10px] mt-1.5 font-semibold" style={{ color: g.color }}>
-                          {g.habits.length} ta odat
+                          {t('hab_n_habits').replace('{n}', String(g.habits.length))}
                         </p>
                       </div>
                     </button>
@@ -505,8 +506,8 @@ export function HabitsManager({}: HabitsManagerProps) {
                                 <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{h.name}</p>
                                 <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
                                   {h.metric === "check" ? t('habits_yesno_label')
-                                    : h.metric === "time" ? `${h.target} daqiqa`
-                                    : `${h.target} ${h.unit}`}
+                                    : h.metric === "time" ? `${h.target} ${t('minutes')}`
+                                    : `${h.target} ${unitLabel(t, h.unit)}`}
                                   {h.type === "negative" && <span className="ml-1.5 px-1 rounded text-[10px]" style={{ background: "rgba(248,113,113,0.15)", color: "#F87171" }}>{t('habits_restriction_badge')}</span>}
                                 </p>
                               </div>
@@ -542,7 +543,7 @@ export function HabitsManager({}: HabitsManagerProps) {
           <CheckCircle2 size={16} style={{ color: "var(--neon-green)" }} />
           <h3 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{t('habits_positive_section')}</h3>
           <span className="ml-auto text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: "rgba(74,222,128,0.1)", color: "var(--neon-green)" }}>
-            {positiveHabits.length} ta
+            {t('hab_count_n').replace('{n}', String(positiveHabits.length))}
           </span>
           {reorderToggle(positiveHabits.length)}
         </div>
@@ -568,7 +569,7 @@ export function HabitsManager({}: HabitsManagerProps) {
           <XCircle size={16} style={{ color: "var(--coral-red)" }} />
           <h3 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{t('habits_negative_section')}</h3>
           <span className="ml-auto text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: "rgba(248,113,113,0.1)", color: "var(--coral-red)" }}>
-            {negativeHabits.length} ta
+            {t('hab_count_n').replace('{n}', String(negativeHabits.length))}
           </span>
           {reorderToggle(negativeHabits.length)}
         </div>
@@ -597,12 +598,12 @@ export function HabitsManager({}: HabitsManagerProps) {
         <div className="flex items-center gap-2.5">
           <BookOpen className="w-5 h-5 text-white stroke-[2.2] shrink-0" />
           <span className="text-sm font-bold text-white tracking-wide">
-            Kunlik Jurnalga o'tish
+            {t('hab_go_journal')}
           </span>
         </div>
         <div className="flex items-center gap-2.5">
           <span className="px-2.5 py-1 rounded-lg bg-black/20 text-emerald-100 text-xs font-semibold backdrop-blur-sm">
-            {habits.length} ta odat
+            {t('hab_n_habits').replace('{n}', String(habits.length))}
           </span>
           <ArrowRight className="w-4 h-4 text-white stroke-[2.5] shrink-0" />
         </div>
@@ -678,7 +679,7 @@ function HabitRow({
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
             {habit.target_value && (habit.target_value > 1 || habit.unit) ? (
               <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
-                {habit.target_value} {habit.unit || 'daqiqa'}
+                {habit.target_value} {unitLabel(t, habit.unit || 'daqiqa')}
               </span>
             ) : null}
             {habit.scheduled_start && (

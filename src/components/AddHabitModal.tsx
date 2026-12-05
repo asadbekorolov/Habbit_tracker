@@ -214,9 +214,9 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                     <label className="text-[10px] font-black uppercase tracking-widest mb-2 block text-slate-500">{t('habits_measure')}</label>
                     <div className="flex gap-1 bg-slate-100 dark:bg-white/5 p-1 rounded-xl">
                       {[
-                        { key: 'check' as const, label: "ODDIY" },
-                        { key: 'count' as const, label: "SONI" },
-                        { key: 'time' as const, label: "VAQT" },
+                        { key: 'check' as const, label: t('hab_metric_check') },
+                        { key: 'count' as const, label: t('hab_metric_count') },
+                        { key: 'time' as const, label: t('hab_metric_time') },
                       ].map(({ key, label }) => (
                         <button key={key} type="button" onClick={() => setMetricType(key)} className={`flex-1 py-2 rounded-lg text-[10px] font-bold uppercase transition-all ${metricType === key ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
                           {label}
@@ -261,7 +261,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                         exit={{ opacity: 0, height: 0 }}
                         className="pt-2 border-t border-slate-200 dark:border-white/5 flex items-center justify-between"
                       >
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Vaqtni tanlang</span>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('tp_title')}</span>
                         <button
                           type="button"
                           onClick={() => setTimePickerTarget('reminder')}
@@ -310,7 +310,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                             onChange={(e) => setNewUnit(e.target.value)}
                           />
                         )}
-                        {metricType === 'time' && <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">MIN</span>}
+                        {metricType === 'time' && <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('hab_min_label')}</span>}
                       </div>
 
                       <button

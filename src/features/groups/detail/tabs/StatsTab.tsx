@@ -131,7 +131,7 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
                             <span className="text-sm font-medium truncate" style={{ color: "var(--foreground)" }}>{h.name}</span>
                           </div>
                           <span className="text-xs shrink-0" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
-                            {h.approved} ta · {h.participants} {t('groups_stats_participants_suffix')}
+                            {t('grp_count_times').replace('{n}', String(h.approved))} ·{h.participants} {t('groups_stats_participants_suffix')}
                           </span>
                         </div>
                         <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.07)" }}>

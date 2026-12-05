@@ -6,7 +6,7 @@ import type { GroupDetailState } from "../useGroupDetail";
 import { ConfirmIconButton } from "../../../../components/ConfirmIconButton";
 
 export function HabitsTab({ s }: { s: GroupDetailState }) {
-  const { card, t, habits, todayLogs, error, setError, proofHabitId, setProofHabitId, setProofCount, showAddHabit, isAdmin, openEditHabit, handleDeleteHabit, statusIcon, statusBg, statusBorder } = s;
+  const { card, t, habits, todayLogs, error, setError, proofHabitId, setProofHabitId, setProofCount, showAddHabit, isAdmin, openEditHabit, handleDeleteHabit, unitLabel, statusIcon, statusBg, statusBorder } = s;
 
   return (
     <div className="flex flex-col gap-3">
@@ -75,7 +75,7 @@ export function HabitsTab({ s }: { s: GroupDetailState }) {
                     {habit.target_value > 1 && habit.unit && (
                       <span className="text-[11px] px-1.5 py-0.5 rounded-md font-medium"
                         style={{ background: "rgba(255,255,255,0.07)", color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
-                        {habit.target_value} {habit.unit}
+                        {habit.target_value} {unitLabel(habit.unit)}
                       </span>
                     )}
                     {habit.type === "negative" && (
@@ -115,11 +115,10 @@ export function HabitsTab({ s }: { s: GroupDetailState }) {
         })
       )}
       <p className="text-xs text-center mt-1" style={{ color: "var(--muted-foreground)" }}>
-        {Object.values(todayLogs).filter((l) => l.completed && (l.status === "approved" || l.status === "auto")).length} tasdiqlangan
-        {" / "}
-        {Object.values(todayLogs).filter((l) => l.completed && l.status === "pending").length} kutilmoqda
-        {" / "}
-        {habits.length} ta odat
+        {t('grp_today_summary')
+          .replace('{approved}', String(Object.values(todayLogs).filter((l) => l.completed && (l.status === "approved" || l.status === "auto")).length))
+          .replace('{pending}', String(Object.values(todayLogs).filter((l) => l.completed && l.status === "pending").length))
+          .replace('{total}', String(habits.length))}
       </p>
     </div>
   );

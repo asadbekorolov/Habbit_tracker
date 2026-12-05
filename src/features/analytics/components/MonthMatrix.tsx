@@ -79,7 +79,7 @@ export function MonthMatrix({ userId, onSelectDate }: MonthMatrixProps) {
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <button type="button" onClick={() => shiftMonth(-1)} aria-label="prev" className="p-1.5 rounded-lg bg-slate-800/70 text-slate-300 cursor-pointer">
+          <button type="button" onClick={() => shiftMonth(-1)} aria-label={t("anl_prev_month")} className="p-1.5 rounded-lg bg-slate-800/70 text-slate-300 cursor-pointer">
             <ChevronLeft className="w-4 h-4" />
           </button>
           <span className="font-mono text-xs text-slate-200 w-24 text-center">
@@ -89,7 +89,7 @@ export function MonthMatrix({ userId, onSelectDate }: MonthMatrixProps) {
             type="button"
             onClick={() => shiftMonth(1)}
             disabled={isCurrentMonth}
-            aria-label="next"
+            aria-label={t("anl_next_month")}
             className="p-1.5 rounded-lg bg-slate-800/70 text-slate-300 cursor-pointer disabled:opacity-30"
           >
             <ChevronRight className="w-4 h-4" />

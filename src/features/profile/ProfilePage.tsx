@@ -31,6 +31,7 @@ import type { Profile } from "../../services/supabase";
 import { UserBadge } from "../../components/UserBadge";
 import { School21BadgesModal, getBadgeCardStyle, computeNativeBadges } from "../../components/School21BadgesModal";
 import { motion, AnimatePresence } from "framer-motion";
+import { levelName } from "../../utils/localizeData";
 
 type Lang = "uz" | "ru" | "en";
 
@@ -111,7 +112,7 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
   const lv = getLevel(score);
   // Nishonlar — yagona manba (barcha davr loglari, server sharti bilan bir xil)
   const { stats: statsForBadges, unlockedCount: unlockedTieredCount, rewards: badgeRewards } = useBadgeStats(profile.id, score);
-  const tieredBadges = useMemo(() => computeNativeBadges(statsForBadges), [statsForBadges]);
+  const tieredBadges = useMemo(() => computeNativeBadges(statsForBadges, undefined, t), [statsForBadges, t]);
 
   const memberSince = useMemo(() => {
     const d = new Date(profile.created_at);
@@ -211,7 +212,7 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
           <p className="text-sm font-semibold text-slate-400 mt-0.5">@{profile?.username || "user"}</p>
           <div className="mt-2.5 flex items-center justify-center gap-2 flex-wrap">
             <button type="button" onClick={() => onNavigate("achievements")} className="px-3 py-1 rounded-full bg-xp/10 border border-xp/25 text-xp text-xs font-bold flex items-center gap-1.5 active:scale-95 cursor-pointer">
-              <Zap size={13} className="fill-xp" /> <span className="font-mono">LVL {lv.level}</span> · {lv.label}
+              <Zap size={13} className="fill-xp" /> <span className="font-mono">LVL {lv.level}</span> · {levelName(t, lv.level)}
             </button>
             {profile.profile_private && (
               <span className="px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 text-[11px] font-semibold flex items-center gap-1">

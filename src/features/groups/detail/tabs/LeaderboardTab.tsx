@@ -59,7 +59,7 @@ export function LeaderboardTab({ s }: { s: GroupDetailState }) {
                       background: isMe ? "#4ADE80" : "rgba(255,255,255,0.15)",
                     }} />
                   <span className="text-xs" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
-                    {entry.completed} ta
+                    {t('grp_count_times').replace('{n}', String(entry.completed))}
                   </span>
                 </div>
               </div>

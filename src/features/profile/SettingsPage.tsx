@@ -327,7 +327,7 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
                 placeholder={t("settings_new_pass")}
                 className="w-full rounded-xl bg-slate-950/60 border border-slate-800 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500/50"
               />
-              <button type="button" onClick={() => setShowPass((v) => !v)} aria-label="show" className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 cursor-pointer">
+              <button type="button" onClick={() => setShowPass((v) => !v)} aria-label={t("prf_show_password")} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 cursor-pointer">
                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>

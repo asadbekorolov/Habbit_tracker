@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { addHabit } from '../services/db';
 import type { Habit } from '../services/supabase';
 import { toast } from 'sonner';
+import { useLang } from '../store/LangContext';
 
 interface NewHabitArgs {
   userId: string;
@@ -18,6 +19,7 @@ interface NewHabitArgs {
 
 export const useAddHabit = () => {
   const queryClient = useQueryClient();
+  const { t } = useLang();
 
   return useMutation({
     mutationFn: async (args: NewHabitArgs) => {
@@ -71,13 +73,13 @@ export const useAddHabit = () => {
       if (context?.previousHabits) {
         queryClient.setQueryData(['habits', newHabit.userId], context.previousHabits);
       }
-      toast.error("Odatni qo'shib bo'lmadi", {
+      toast.error(t('hab_add_failed'), {
         description: err?.message || String(err),
       });
     },
     // 3. Muvaffaqiyatli bo'lsa, xabar ko'rsatish
     onSuccess: (data, variables) => {
-      toast.success(`"${variables.name}" odati muvaffaqiyatli qo'shildi!`);
+      toast.success(t('hab_added_success').replace('{name}', variables.name));
     },
     // 4. Yakunlanganda keshni serverdan qayta yuklash (refetch)
     onSettled: (_data, _error, variables) => {

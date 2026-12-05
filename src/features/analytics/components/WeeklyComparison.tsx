@@ -27,7 +27,7 @@ export function WeeklyComparison({ s }: { s: AnalyticsData }) {
             fontFamily: "'Geist Mono', monospace",
           }}
         >
-          {weeklyComparison.diff > 0 ? `↑ +${weeklyComparison.pct}%` : weeklyComparison.diff < 0 ? `↓ ${weeklyComparison.pct}%` : "= O'zgarishsiz"}
+          {weeklyComparison.diff > 0 ? `↑ +${weeklyComparison.pct}%` : weeklyComparison.diff < 0 ? `↓ ${weeklyComparison.pct}%` : t('anl_no_change')}
         </span>
       </div>
 
@@ -46,7 +46,7 @@ export function WeeklyComparison({ s }: { s: AnalyticsData }) {
           </p>
           <p className="text-[10px] mt-1" style={{ color: "var(--muted-foreground)" }}>{t('done')}</p>
           <p className="text-[10px] mt-2 font-medium" style={{ color: "var(--muted-foreground)" }}>
-            {weeklyComparison.thisDays}/7 faol kun
+            {t('anl_active_days').replace('{n}', String(weeklyComparison.thisDays))}
           </p>
         </div>
         {/* Oldingi hafta */}
@@ -63,7 +63,7 @@ export function WeeklyComparison({ s }: { s: AnalyticsData }) {
           </p>
           <p className="text-[10px] mt-1" style={{ color: "var(--muted-foreground)" }}>{t('done')}</p>
           <p className="text-[10px] mt-2 font-medium" style={{ color: "var(--muted-foreground)" }}>
-            {weeklyComparison.prevDays}/7 faol kun
+            {t('anl_active_days').replace('{n}', String(weeklyComparison.prevDays))}
           </p>
         </div>
       </div>

@@ -40,11 +40,11 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
   const myRank = rankQ.data && rankQ.data > 0 ? rankQ.data - 1 : listIdx;
 
   const periods: { id: LeaderboardPeriod; label: string }[] = [
-    { id: 'daily', label: 'Kunlik' },
-    { id: 'monthly', label: 'Oylik' },
-    { id: '6months', label: '6 Oylik' },
-    { id: 'yearly', label: 'Yillik' },
-    { id: 'all', label: 'Barchasi' },
+    { id: 'daily', label: t('prf_lb_daily') },
+    { id: 'monthly', label: t('prf_lb_monthly') },
+    { id: '6months', label: t('prf_lb_6months') },
+    { id: 'yearly', label: t('prf_lb_yearly') },
+    { id: 'all', label: t('prf_lb_all') },
   ];
 
   return (
@@ -85,12 +85,12 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
       ) : error ? (
         <div className="py-12 flex flex-col items-center justify-center text-center">
           <AlertCircle className="w-8 h-8 text-amber-400/80 mb-2"/>
-          <p className="text-sm text-slate-300 font-medium">Reyting ma'lumotlarini yuklab bo'lmadi</p>
+          <p className="text-sm text-slate-300 font-medium">{t('prf_lb_load_error')}</p>
           <button
             onClick={() => { lbQ.refetch(); rankQ.refetch(); }}
             className="mt-3 px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-emerald-400 hover:bg-slate-700 transition-colors"
           >
-            Qayta urinish
+            {t('retry')}
           </button>
         </div>
       ) : (

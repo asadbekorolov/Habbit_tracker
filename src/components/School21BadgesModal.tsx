@@ -16,6 +16,7 @@ import {
   evaluateBadges, summarizeBadgeRewards, badgeRewardState,
   type BadgeTier, type BadgeStats, type EvaluatedBadge,
 } from "../utils/badges";
+import { localizeBadge } from "../utils/localizeData";
 
 export type { BadgeTier };
 
@@ -38,8 +39,8 @@ export type TieredBadge = NativeBadge;
 /** Nishon statistikasi — useBadgeStats() dan (barcha davr, server bilan bir xil). */
 export type UserStatsForBadges = BadgeStats;
 
-export function computeNativeBadges(stats: UserStatsForBadges, claimedBadgeIds: ReadonlySet<string> = new Set()): NativeBadge[] {
-  return evaluateBadges(stats, claimedBadgeIds).map((b) => ({ ...b, icon: BADGE_ICONS[b.id] || Award }));
+export function computeNativeBadges(stats: UserStatsForBadges, claimedBadgeIds: ReadonlySet<string> = new Set(), t?: (key: any, fallback?: string) => string): NativeBadge[] {
+  return evaluateBadges(stats, claimedBadgeIds).map((b) => ({ ...(t ? localizeBadge(t, b) : b), icon: BADGE_ICONS[b.id] || Award }));
 }
 
 export const computeTieredBadges = computeNativeBadges;
@@ -93,7 +94,7 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
   if (!isOpen) return null;
 
   const claimedIds = claimsQ.data ?? new Set<string>();
-  const badges = computeNativeBadges(stats, claimedIds);
+  const badges = computeNativeBadges(stats, claimedIds, t);
   const totalUnlocked = badges.filter((b) => b.isUnlocked).length;
   const summary = summarizeBadgeRewards(badges);
   const rewards = claimsQ.isSuccess ? summary : { ...summary, readyIds: [], readyCoins: 0, readyXp: 0 };
@@ -133,10 +134,10 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
               </div>
               <div>
                 <h2 className="text-lg font-black tracking-tight text-white">
-                  Barcha Nishonlar
+                  {t("prf_badges_all_title")}
                 </h2>
                 <p className="text-xs text-slate-400 font-medium">
-                  Erishilgan marralar va nishonlar to'plami ({totalUnlocked}/{badges.length})
+                  {t("prf_badges_all_sub").replace("{n}", String(totalUnlocked)).replace("{total}", String(badges.length))}
                 </p>
               </div>
             </div>
@@ -144,7 +145,7 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
             <button
               onClick={onClose}
               data-modal-close-trigger
-              aria-label="Close"
+              aria-label={t("close")}
               className="p-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-all"
             >
               <X size={18} />
@@ -195,7 +196,7 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
                         </span>
                         {badge.isUnlocked ? (
                           <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 flex items-center gap-1">
-                            <Check size={11} /> Bajarildi
+                            <Check size={11} /> {t("done")}
                           </span>
                         ) : (
                           <span className="text-[10px] font-mono font-bold text-slate-400">
@@ -223,7 +224,7 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
                       {!badge.isUnlocked && (
                         <div className="mt-3 pt-2 border-t border-white/5">
                           <div className="flex justify-between items-center mb-1">
-                            <span className="text-[9px] text-slate-500 font-medium">Jarayon</span>
+                            <span className="text-[9px] text-slate-500 font-medium">{t("prf_badge_progress")}</span>
                             <span className="text-[10px] text-slate-400 font-mono font-bold">
                               {badge.progress.current}/{badge.progress.target}
                             </span>
@@ -249,7 +250,7 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
               onClick={onClose}
               className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black active:scale-95 transition-all shadow-md"
             >
-              Yopish
+              {t("close")}
             </button>
           </div>
         </motion.div>
@@ -310,7 +311,7 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
                 <div className="w-full text-left p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2 mb-5">
                   <div className="flex items-center justify-between text-xs font-bold">
                     <span className="flex items-center gap-1.5 text-slate-400">
-                      <Target size={14} className="text-emerald-400" /> Erishish sharti
+                      <Target size={14} className="text-emerald-400" /> {t("prf_badge_condition")}
                     </span>
                     <span className="text-emerald-400 font-mono">
                       {selectedBadge.progress.current} / {selectedBadge.progress.target}
@@ -377,7 +378,7 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
                     onClick={() => setSelectedBadge(null)}
                     className="w-full py-3 rounded-2xl bg-slate-800 text-slate-300 font-bold text-xs hover:bg-slate-700 transition-all"
                   >
-                    Tushundim
+                    {t("prf_got_it")}
                   </button>
                 )}
               </div>

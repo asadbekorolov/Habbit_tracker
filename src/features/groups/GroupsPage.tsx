@@ -162,7 +162,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
                 <label className="text-[10px] font-black uppercase tracking-widest mb-2 block text-slate-500">{t('groups_name')}</label>
                 <input
                   className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3.5 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-white transition-all"
-                  placeholder={t('groups_name_ph') || 'Guruh nomini kiriting'}
+                  placeholder={t('groups_name_ph')}
                   value={newGroupName}
                   onChange={(e) => setNewGroupName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleCreate()} autoFocus

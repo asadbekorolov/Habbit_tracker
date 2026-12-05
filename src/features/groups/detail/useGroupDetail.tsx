@@ -7,8 +7,9 @@ import { getGroupMembers, getGroupHabits, deleteGroupHabit, getGroupLeaderboard,
 import { supabase } from "../../../services/supabase";
 import type { Profile } from "../../../services/supabase";
 import { postApi } from "../../../services/apiClient";
-import { DetailTab, LogState } from "../groupsShared";
+import { DetailTab, LogState, DATE_LOCALE } from "../groupsShared";
 import { publicName, nameInitials } from "../../../utils/publicName";
+import { unitLabel as formatUnit } from "../../../utils/habitUnit";
 
 export function useGroupDetail({ profile, group, onBack, onGroupRemoved, card, inputStyle, onUserClick
 }: { profile: Profile; group: any; onBack: () => void;
@@ -383,7 +384,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, card, i
         useCORS: true,
       });
       const link = document.createElement("a");
-      const monthLabel = tashkentTodayAnchor().toLocaleDateString("uz-UZ", { month: "long", year: "numeric" });
+      const monthLabel = tashkentTodayAnchor().toLocaleDateString(DATE_LOCALE[lang] || "uz-UZ", { month: "long", year: "numeric" });
       link.download = `${group.name}-${monthLabel}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
@@ -432,6 +433,10 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, card, i
   };
   const TEAM_ICON_NAMES = ['Zap', 'Flame', 'Trophy', 'Rocket', 'Gem', 'Star', 'Target', 'Crown', 'Shield', 'Heart', 'Sparkles', 'Mountain'];
 
+  // Bazadagi standart birliklar ("daqiqa", "ta") ilova tomonidan yoziladi —
+  // ko'rsatishda tanlangan tilga o'giramiz; foydalanuvchi kiritgani o'zgarmaydi.
+  const unitLabel = (unit?: string | null): string => formatUnit(t, unit);
+
   function statusIcon(state?: LogState) {
     if (!state || !state.completed) return null;
     if (state.status === "approved" || state.status === "auto") return <CheckCircle2 size={22} style={{ color: "#4ADE80" }} />;
@@ -478,7 +483,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, card, i
   // Kunlik trend: shu oy boshidan buguni gacha, guruh bo'yicha tasdiqlangan
   // (approved/auto) loglar soni — bo'sh kunlar ham 0 bilan chizilishi uchun
   // to'liq sana ro'yxati generatsiya qilinadi (faqat log bo'lgan kunlar emas).
-  const uzMonthsShort = ["Yan", "Fev", "Mar", "Apr", "May", "Iyn", "Iyl", "Avg", "Sen", "Okt", "Noy", "Dek"];
+  const uzMonthsShort = t('grp_months_short').split(",");
   const nowForStats = tashkentTodayAnchor();
   const daysElapsed = nowForStats.getDate();
   const dailyTrendMap: Record<string, number> = {};
@@ -644,6 +649,7 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, card, i
     tabs,
     EMOJI_MAP,
     TEAM_ICON_NAMES,
+    unitLabel,
     statusIcon,
     statusBg,
     statusBorder,
