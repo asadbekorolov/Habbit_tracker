@@ -1563,6 +1563,15 @@ export const uz = {
   skills_hours: "{h} soat",
   skill_name: "{stat} +{bonus}, {h} soat",
   skill_bought: "{name} faollashdi",
+  badge_reward_label: "Mukofot",
+  badge_reward_claim: "Olish",
+  badge_reward_claim_coins: "+{c} tanga olish",
+  badge_reward_claimed: "Mukofot olingan",
+  badge_reward_claiming: "Olinmoqda...",
+  badge_reward_toast: "Nishon mukofoti: +{c} tanga, +{x} XP",
+  badge_rewards_ready: "{n} ta nishon mukofoti kutmoqda",
+  badge_rewards_claim_all: "Hammasini olish",
+  badge_rewards_left: "Nishonlarni ochib, yana {c} tanga olishingiz mumkin",
 }
 
 export type Dict = typeof uz

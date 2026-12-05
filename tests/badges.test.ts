@@ -3,7 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BADGE_DEFS, computeBadgeStats, evaluateBadges } from '../src/utils/badges.ts';
+import {
+  BADGE_DEFS, TOTAL_BADGE_COINS, badgeRewardState, computeBadgeStats, evaluateBadges, summarizeBadgeRewards,
+} from '../src/utils/badges.ts';
 
 const logs = (dates: string[]) => dates.map((log_date) => ({ log_date, completed: true }));
 
@@ -34,4 +36,28 @@ test('ID, chegara va mukofotlar serverdagi claim_badge_reward bilan mos', () => 
     assert.match(fn, new RegExp(`WHEN '${b.id}'\\s+THEN ${metricSql[b.metric]} >= ${b.target}\\b`), `${b.id} sharti`);
   }
   assert.equal(new Set(BADGE_DEFS.map((b) => b.id)).size, 7);
+});
+
+test('tanga mukofotlari: jami 385, holatlar va kutayotgan/qolgan tangalar', () => {
+  assert.equal(TOTAL_BADGE_COINS, 385);
+  assert.ok(BADGE_DEFS.every((b) => b.reward.coins > 0), 'har nishon tanga beradi');
+
+  assert.equal(badgeRewardState({ isUnlocked: false, isClaimed: false }), 'locked');
+  assert.equal(badgeRewardState({ isUnlocked: true, isClaimed: false }), 'ready');
+  assert.equal(badgeRewardState({ isUnlocked: true, isClaimed: true }), 'claimed');
+
+  // 7 bajarilgan, 7 faol kun, seriya 6, 1300 XP → 4 ta ochiq; first_step olingan
+  const stats = computeBadgeStats(logs(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-08']), 1300);
+  const s = summarizeBadgeRewards(evaluateBadges(stats, new Set(['first_step'])));
+  assert.deepEqual(s.readyIds.sort(), ['health_ambassador', 'knowledge_miner', 'morning_hero']);
+  assert.equal(s.readyCoins, 25 + 30 + 60);
+  assert.equal(s.readyXp, 75 + 100 + 200);
+  // ochilmaganlar: consistency_7/30/100
+  assert.equal(s.lockedCoins, 15 + 50 + 200);
+  assert.equal(s.readyCoins + s.lockedCoins + 5, TOTAL_BADGE_COINS);
+});
+
+test('hech narsa ochilmagan: kutayotgan yo\'q, hamma tanga "qolgan"', () => {
+  const s = summarizeBadgeRewards(evaluateBadges(computeBadgeStats([], 0)));
+  assert.deepEqual(s, { readyIds: [], readyCoins: 0, readyXp: 0, lockedCoins: TOTAL_BADGE_COINS });
 });

@@ -1565,4 +1565,13 @@ export const en: Dict = {
   skills_hours: "{h} h",
   skill_name: "{stat} +{bonus}, {h} h",
   skill_bought: "{name} activated",
+  badge_reward_label: "Reward",
+  badge_reward_claim: "Claim",
+  badge_reward_claim_coins: "Claim +{c} coins",
+  badge_reward_claimed: "Reward claimed",
+  badge_reward_claiming: "Claiming...",
+  badge_reward_toast: "Badge reward: +{c} coins, +{x} XP",
+  badge_rewards_ready: "{n} badge rewards waiting",
+  badge_rewards_claim_all: "Claim all",
+  badge_rewards_left: "Unlock badges to earn {c} more coins",
 }

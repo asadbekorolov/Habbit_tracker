@@ -63,6 +63,7 @@ export const queryKeys = {
   referral: (uid: string) => ['referral', uid] as const,
   wearables: (uid: string) => ['wearables', uid] as const,
   characterStats: (uid: string) => ['character-stats', uid] as const,
+  badgeClaims: (uid: string) => ['badge-claims', uid] as const,
 };
 
 // ─── ODAT BELGILARI → KESH ──────────────────────────────────────────────

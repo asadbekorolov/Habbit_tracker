@@ -180,6 +180,12 @@ test("047: xavfsiz iqtisod va RPC'lar", async () => {
   expectErr('claim twice', await user(A, `SELECT claim_badge_reward('first_step')`), /already_claimed/);
   expectErr('not eligible', await user(A, `SELECT claim_badge_reward('consistency_7')`), /not_eligible/);
   expectErr('unknown badge', await user(A, `SELECT claim_badge_reward('free')`), /unknown_badge/);
+  // Ilova olingan nishonlarni to'g'ridan-to'g'ri o'qiydi (getBadgeClaims): faqat o'ziniki.
+  r = await user(A, `SELECT badge_id FROM badge_claims WHERE user_id = '${A}'`);
+  ok('owner reads own badge claims', !r.error && r.rows.length === 1 && r.rows[0].badge_id === 'first_step', JSON.stringify(r));
+  r = await user(B, `SELECT badge_id FROM badge_claims WHERE user_id = '${A}'`);
+  ok('other user cannot see badge claims', !r.error && r.rows.length === 0, JSON.stringify(r));
+  expectErr('client cannot insert badge claim', await user(A, `INSERT INTO badge_claims (user_id, badge_id) VALUES ('${A}', 'consistency_100')`), /permission denied/);
   await toggle(A, HP, 'neutral');
 
 

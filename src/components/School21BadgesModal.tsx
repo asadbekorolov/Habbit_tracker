@@ -1,16 +1,21 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Zap, Flame, Crown, Award, Footprints, CalendarCheck, Star,
-  Lock, X, Check, Gift, Sparkles, Target, Coins
+  Lock, X, Check, Gift, Sparkles, Target
 } from "lucide-react";
-import { toast } from "sonner";
 import type { Profile } from "../services/supabase";
-import { getBadgeClaims, claimBadgeReward } from "../services/db";
 import { useUser } from "../store/UserContext";
+import { useLang } from "../store/LangContext";
 import { useScrollLock } from "../hooks/useScrollLock";
+import { useBadgeClaimsQuery } from "../hooks/queries";
+import { useClaimBadgeRewards } from "../hooks/useBadges";
+import { BadgeRewardPill, BadgeRewardsBanner } from "./BadgeReward";
 
-import { evaluateBadges, type BadgeTier, type BadgeStats, type EvaluatedBadge } from "../utils/badges";
+import {
+  evaluateBadges, summarizeBadgeRewards, badgeRewardState,
+  type BadgeTier, type BadgeStats, type EvaluatedBadge,
+} from "../utils/badges";
 
 export type { BadgeTier };
 
@@ -33,7 +38,7 @@ export type TieredBadge = NativeBadge;
 /** Nishon statistikasi — useBadgeStats() dan (barcha davr, server bilan bir xil). */
 export type UserStatsForBadges = BadgeStats;
 
-export function computeNativeBadges(stats: UserStatsForBadges, claimedBadgeIds: Set<string> = new Set()): NativeBadge[] {
+export function computeNativeBadges(stats: UserStatsForBadges, claimedBadgeIds: ReadonlySet<string> = new Set()): NativeBadge[] {
   return evaluateBadges(stats, claimedBadgeIds).map((b) => ({ ...b, icon: BADGE_ICONS[b.id] || Award }));
 }
 
@@ -76,48 +81,33 @@ export function getBadgeCardStyle(tier: BadgeTier, isUnlocked: boolean) {
 
 export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, stats }: School21BadgesModalProps) {
   useScrollLock(isOpen);
-  const { profile: contextProfile, setProfile, updateCoins } = useUser();
+  const { profile: contextProfile } = useUser();
   const profile = contextProfile || propsProfile;
+  const { t } = useLang();
 
   const [selectedBadge, setSelectedBadge] = useState<NativeBadge | null>(null);
-  const [claimedIds, setClaimedIds] = useState<Set<string>>(new Set());
-  const [claiming, setClaiming] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (!profile) return;
-    // Olingan nishonlar serverdagi badge_claims jadvalidan o'qiladi.
-    getBadgeClaims(profile.id).then(setClaimedIds).catch(() => {});
-  }, [profile?.id]);
+  // Olingan nishonlar serverdagi badge_claims jadvalidan (umumiy kesh).
+  const claimsQ = useBadgeClaimsQuery(profile?.id);
+  const { claim, claiming } = useClaimBadgeRewards(profile?.id);
 
   if (!isOpen) return null;
 
+  const claimedIds = claimsQ.data ?? new Set<string>();
   const badges = computeNativeBadges(stats, claimedIds);
   const totalUnlocked = badges.filter((b) => b.isUnlocked).length;
+  const summary = summarizeBadgeRewards(badges);
+  const rewards = claimsQ.isSuccess ? summary : { ...summary, readyIds: [], readyCoins: 0, readyXp: 0 };
+  // Olingan holat yuklanmaguncha "Olish" tugmalari ko'rsatilmaydi.
+  const rewardState = (b: NativeBadge) => {
+    const s = badgeRewardState(b);
+    return s === "ready" && !claimsQ.isSuccess ? "locked" : s;
+  };
 
   async function handleClaimReward(badge: NativeBadge) {
-    if (!profile || !badge.isUnlocked || claimedIds.has(badge.id)) return;
-    setClaiming(true);
-
-    try {
-      // Shartlar va mukofot miqdori serverda tekshiriladi (claim_badge_reward).
-      const res = await claimBadgeReward(badge.id);
-
-      const nextClaimed = new Set(claimedIds).add(badge.id);
-      setClaimedIds(nextClaimed);
-
-      updateCoins(res.coins);
-      setProfile({ ...profile, coins: res.coins, score: res.score });
-
-      toast.success(`${badge.title} mukofoti olindi! +${res.rewardXp} XP, +${res.rewardCoins} Tanga`, {
-        duration: 4000,
-      });
-
-      setSelectedBadge(null);
-    } catch (e: any) {
-      toast.error(e?.message || "Mukofotni olishda xatolik yuz berdi.");
-    } finally {
-      setClaiming(false);
-    }
+    if (!badge.isUnlocked || claimedIds.has(badge.id)) return;
+    // Shartlar va mukofot miqdori serverda tekshiriladi (claim_badge_reward).
+    const ok = await claim([badge.id], badge.id);
+    if (ok) setSelectedBadge(null);
   }
 
   return (
@@ -163,6 +153,11 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
 
           {/* Badges Body - Modern Vertical Stack List */}
           <div className="p-6 overflow-y-auto flex-1 space-y-3">
+            <BadgeRewardsBanner
+              rewards={rewards}
+              busy={claiming === "all"}
+              onClaimAll={() => void claim(rewards.readyIds, "all")}
+            />
             {badges.map((badge) => {
               const Icon = badge.icon;
               const cardStyle = getBadgeCardStyle(badge.tier, badge.isUnlocked);
@@ -213,6 +208,16 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
                       <p className="text-xs text-slate-400 leading-snug mt-0.5">
                         {badge.isUnlocked ? badge.description : badge.howToEarn}
                       </p>
+
+                      <div className="mt-2 flex items-center gap-2">
+                        <BadgeRewardPill
+                          coins={badge.reward.coins}
+                          state={rewardState(badge)}
+                          busy={claiming === badge.id || claiming === "all"}
+                          onClaim={() => void handleClaimReward(badge)}
+                        />
+                        <span className="text-[10px] font-mono font-bold text-slate-500">+{badge.reward.xp} XP</span>
+                      </div>
 
                       {/* In-Card Progress Bar for Locked Badges */}
                       {!badge.isUnlocked && (
@@ -334,32 +339,36 @@ export function School21BadgesModal({ isOpen, onClose, profile: propsProfile, st
                 {/* Reward Section */}
                 <div className="w-full p-3 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-emerald-500/10 border border-amber-500/20 mb-5 flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                    <Gift className="w-4 h-4 text-amber-400" /> Mukofot:
+                    <Gift className="w-4 h-4 text-amber-400" /> {t("badge_reward_label")}
                   </span>
                   <span className="text-xs font-black text-amber-400 font-mono">
-                    +{selectedBadge.reward.xp} XP, +{selectedBadge.reward.coins} Tanga
+                    +{selectedBadge.reward.coins} {t("store_coin_unit")} · +{selectedBadge.reward.xp} XP
                   </span>
                 </div>
 
                 {/* Claim / Close Button */}
-                {selectedBadge.isUnlocked ? (
+                {selectedBadge.isUnlocked && claimsQ.isSuccess ? (
                   claimedIds.has(selectedBadge.id) ? (
                     <button
                       type="button"
                       disabled
                       className="w-full py-3 rounded-2xl bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center gap-2 border border-emerald-500/30 opacity-80"
                     >
-                      <Check className="w-4 h-4" /> Mukofot qabul qilingan ✓
+                      <Check className="w-4 h-4" /> {t("badge_reward_claimed")}
                     </button>
                   ) : (
                     <button
                       type="button"
-                      disabled={claiming}
+                      disabled={claiming !== null}
                       onClick={() => handleClaimReward(selectedBadge)}
                       className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
                     >
                       <Sparkles className="w-4 h-4" />
-                      <span>{claiming ? "Qabul qilinmoqda..." : "Qabul qilish (+Mukofot)"}</span>
+                      <span>
+                        {claiming
+                          ? t("badge_reward_claiming")
+                          : t("badge_reward_claim_coins").replace("{c}", String(selectedBadge.reward.coins))}
+                      </span>
                     </button>
                   )
                 ) : (

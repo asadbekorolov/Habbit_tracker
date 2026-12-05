@@ -89,10 +89,18 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
     }).catch(() => {});
   }, [profile.id]);
 
+  // Kontekstdagi o'zgarish (nishon mukofoti, xarid) shu sahifada ham darhol ko'rinsin.
+  useEffect(() => {
+    if (profile.coins != null) setFreshCoins(profile.coins);
+  }, [profile.coins]);
+  useEffect(() => {
+    if (profile.score != null) setFreshScore(profile.score);
+  }, [profile.score]);
+
   const score = freshScore !== null ? freshScore : (profile.score || 0);
   const lv = getLevel(score);
   // Nishonlar — yagona manba (barcha davr loglari, server sharti bilan bir xil)
-  const { stats: statsForBadges, unlockedCount: unlockedTieredCount } = useBadgeStats(profile.id, score);
+  const { stats: statsForBadges, unlockedCount: unlockedTieredCount, rewards: badgeRewards } = useBadgeStats(profile.id, score);
   const tieredBadges = useMemo(() => computeNativeBadges(statsForBadges), [statsForBadges]);
 
   const memberSince = useMemo(() => {
@@ -207,7 +215,13 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
               </button>
             )}
             <button type="button" onClick={() => setShowAllBadgesModal(true)} className="px-3.5 py-1.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold flex items-center gap-2 shadow-sm cursor-pointer active:scale-95">
-              <Award size={15} className="text-amber-400" /> {t("sec_badges")}: {unlockedTieredCount}/{tieredBadges.length} <ChevronRight size={14} />
+              <Award size={15} className="text-amber-400" /> {t("sec_badges")}: <span className="font-mono">{unlockedTieredCount}/{tieredBadges.length}</span>
+              {badgeRewards.readyCoins > 0 && (
+                <span className="px-1.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black font-mono flex items-center gap-0.5 animate-pulse">
+                  <Coins size={10} />+{badgeRewards.readyCoins}
+                </span>
+              )}
+              <ChevronRight size={14} />
             </button>
           </div>
         </div>

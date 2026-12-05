@@ -7,7 +7,9 @@ import { getProfileById } from "../../services/db";
 import type { Profile } from "../../services/supabase";
 import { getLevel } from "../../utils/levels";
 import { School21BadgesModal, computeNativeBadges } from "../../components/School21BadgesModal";
-import { useBadgeStats } from "../../hooks/useBadges";
+import { useBadgeStats, useClaimBadgeRewards } from "../../hooks/useBadges";
+import { badgeRewardState } from "../../utils/badges";
+import { BadgeRewardPill, BadgeRewardsBanner } from "../../components/BadgeReward";
 import { useProfile } from "../../store/UserContext";
 
 interface AchievementsProps {
@@ -23,13 +25,18 @@ export function Achievements({}: AchievementsProps) {
       .then((p) => setFreshScore(p?.score ?? 0))
       .catch(() => {});
   }, [profile.id]);
+  // Mukofot olingach XP darhol yangilansin.
+  useEffect(() => {
+    if (profile.score != null) setFreshScore(profile.score);
+  }, [profile.score]);
 
   const [showSchool21Modal, setShowSchool21Modal] = useState(false);
 
   const score = freshScore !== null ? freshScore : (profile.score ?? 0);
   // Nishonlar — yagona manba (Profil va "Barcha nishonlar" oynasi bilan bir xil)
-  const { stats: statsForBadges, unlockedCount: unlockedTieredCount, total: badgesTotal, isLoading: loading } = useBadgeStats(profile.id, score);
-  const tieredBadges = useMemo(() => computeNativeBadges(statsForBadges), [statsForBadges]);
+  const { stats: statsForBadges, claimed, claimsReady, rewards, unlockedCount: unlockedTieredCount, total: badgesTotal, isLoading: loading } = useBadgeStats(profile.id, score);
+  const tieredBadges = useMemo(() => computeNativeBadges(statsForBadges, claimed), [statsForBadges, claimed]);
+  const { claim, claiming } = useClaimBadgeRewards(profile.id);
 
   if (loading) {
     return <div className="flex justify-center items-center h-64"><Loader2 size={24} className="animate-spin" style={{ color: "var(--neon-green)" }} /></div>;
@@ -134,15 +141,26 @@ export function Achievements({}: AchievementsProps) {
         )}
       </div>
 
+      {/* Tanga mukofotlari: kutayotganlarini olish yoki yana qanchasi qolgani */}
+      <BadgeRewardsBanner
+        rewards={rewards}
+        busy={claiming === "all"}
+        onClaimAll={() => void claim(rewards.readyIds, "all")}
+        className="mb-4"
+      />
+
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
         {tieredBadges.map(badge => {
           const Icon = badge.icon;
+          const state = badgeRewardState(badge);
           return (
-            <button
-              type="button"
+            <div
+              role="button"
+              tabIndex={0}
               key={badge.id}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setShowSchool21Modal(true); }}
               onClick={() => setShowSchool21Modal(true)}
-              className={`p-5 rounded-2xl flex flex-col items-center text-center transition-all cursor-pointer ${badge.isUnlocked ? "opacity-100" : "opacity-40 grayscale hover:grayscale-0"}`}
+              className={`p-5 rounded-2xl flex flex-col items-center text-center transition-all cursor-pointer ${badge.isUnlocked ? "opacity-100" : "opacity-70"}`}
               style={{ background: "rgba(22,27,34,0.85)", border: "1px solid rgba(255,255,255,0.06)" }}
             >
               <div className="w-14 h-14 rounded-full flex items-center justify-center mb-3 transition-colors" style={{ background: badge.isUnlocked ? `${badge.color}25` : "#30363D", border: `2px solid ${badge.isUnlocked ? badge.color : "transparent"}` }}>
@@ -157,7 +175,14 @@ export function Achievements({}: AchievementsProps) {
                   {badge.progress.current}/{badge.progress.target}
                 </p>
               )}
-            </button>
+              <BadgeRewardPill
+                className="mt-3"
+                coins={badge.reward.coins}
+                state={state === "ready" && !claimsReady ? "locked" : state}
+                busy={claiming === badge.id || claiming === "all"}
+                onClaim={() => void claim([badge.id], badge.id)}
+              />
+            </div>
           )
         })}
       </div>

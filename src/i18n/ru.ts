@@ -1565,4 +1565,13 @@ export const ru: Dict = {
   skills_hours: "{h} ч",
   skill_name: "{stat} +{bonus}, {h} ч",
   skill_bought: "{name}: активировано",
+  badge_reward_label: "Награда",
+  badge_reward_claim: "Забрать",
+  badge_reward_claim_coins: "Забрать +{c} монет",
+  badge_reward_claimed: "Награда получена",
+  badge_reward_claiming: "Получаем...",
+  badge_reward_toast: "Награда за значок: +{c} монет, +{x} XP",
+  badge_rewards_ready: "Ждут награды за значки: {n}",
+  badge_rewards_claim_all: "Забрать всё",
+  badge_rewards_left: "Открывайте значки и получите ещё {c} монет",
 }

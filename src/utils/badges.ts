@@ -131,3 +131,42 @@ export function evaluateBadges(stats: BadgeStats, claimed: ReadonlySet<string> =
     };
   });
 }
+
+// ─── Tanga mukofotlari ─────────────────────────────────────────────────────
+// Har nishon tanga beradi (serverdagi claim_badge_reward). Foydalanuvchi
+// mukofotni nishon ochilmasidan OLDIN ko'radi — bu nishonga intilishni
+// kuchaytiradi; ochilgach esa "Olish" tugmasi darhol ko'rinadi.
+
+/** Barcha nishonlardan olinadigan jami tanga */
+export const TOTAL_BADGE_COINS = BADGE_DEFS.reduce((sum, b) => sum + b.reward.coins, 0);
+
+export type BadgeRewardState = 'locked' | 'ready' | 'claimed';
+
+export function badgeRewardState(b: Pick<EvaluatedBadge, 'isUnlocked' | 'isClaimed'>): BadgeRewardState {
+  if (b.isClaimed) return 'claimed';
+  return b.isUnlocked ? 'ready' : 'locked';
+}
+
+export interface BadgeRewardSummary {
+  /** Ochilgan, lekin mukofoti hali olinmagan nishonlar */
+  readyIds: string[];
+  readyCoins: number;
+  readyXp: number;
+  /** Hali ochilmagan nishonlardagi tangalar — "yana shuncha olish mumkin" */
+  lockedCoins: number;
+}
+
+export function summarizeBadgeRewards(badges: readonly EvaluatedBadge[]): BadgeRewardSummary {
+  const out: BadgeRewardSummary = { readyIds: [], readyCoins: 0, readyXp: 0, lockedCoins: 0 };
+  for (const b of badges) {
+    const state = badgeRewardState(b);
+    if (state === 'ready') {
+      out.readyIds.push(b.id);
+      out.readyCoins += b.reward.coins;
+      out.readyXp += b.reward.xp;
+    } else if (state === 'locked') {
+      out.lockedCoins += b.reward.coins;
+    }
+  }
+  return out;
+}

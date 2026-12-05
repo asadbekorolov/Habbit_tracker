@@ -17,6 +17,7 @@ import {
   getMonthlyFreezeCount,
   getExtraFreezeCount,
   getMyReferralInfo,
+  getBadgeClaims,
   type ReferralInfo,
   type CompactLog,
   type HabitMeta,
@@ -232,4 +233,17 @@ export const referralInfoQuery = (uid: string) =>
 
 export function useReferralInfoQuery(uid: string | null | undefined) {
   return useQuery({ ...referralInfoQuery(uid || ''), enabled: enabledFor(uid) });
+}
+
+// Olingan nishon mukofotlari (badge_claims) — Profil, Nishonlar sahifasi va
+// oyna bitta keshdan o'qiydi; mukofot olingach shu kalit yangilanadi.
+export const badgeClaimsQuery = (uid: string) =>
+  queryOptions<Set<string>>({
+    queryKey: queryKeys.badgeClaims(uid),
+    queryFn: () => getBadgeClaims(uid),
+    staleTime: 5 * 60_000,
+  });
+
+export function useBadgeClaimsQuery(uid: string | null | undefined) {
+  return useQuery({ ...badgeClaimsQuery(uid || ''), enabled: enabledFor(uid) });
 }
