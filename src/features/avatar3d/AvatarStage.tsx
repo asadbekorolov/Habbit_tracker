@@ -1,7 +1,8 @@
 // Bosh sahifa — 3D avatar sahnasi. three.js alohida yuklanadi; shu paytgacha
 // (yoki WebGL ishlamasa) jins + BMI rasmi ko'rinadi.
 //  - Holat: navbatdagi odat ikonkasiga qarab (shtanga — mashq, kitob — o'qish,
-//    tomchi — suv ichish...); mos kelmasa — vaqtga qarab (tong, kun, kech)
+//    tomchi — suv ichish...), lekin faqat o'sha odat vaqti kelganda
+//    (activityForNow); aks holda vaqtga qarab (tong, kun, tunda — dam olish)
 //  - Odat belgilansa — g'alaba; avatarni bossangiz — tasodifiy harakat
 //  - Pastda: 4 ta kuch va jami kuch (062), bosilsa — Do'kon → Skillar
 //    (CHARACTER_STATS_ENABLED o'chiq bo'lsa — ko'rsatilmaydi va so'ralmaydi)
@@ -18,7 +19,8 @@ import { CHARACTER_STATS_ENABLED } from "../../config/features";
 import { CharacterSprite } from "../../components/character/CharacterSprite";
 import { STAT_KINDS, STAT_LABEL_KEY } from "../../utils/characterStats";
 import type { TKey } from "../../utils/i18n";
-import { habitActivityOf, type HabitActivity } from "../../utils/habitActivity";
+import { activityForNow, habitActivityOf, type HabitActivity } from "../../utils/habitActivity";
+import { tashkentMinutes } from "../../utils/characterState";
 import { stateForActivity, stateForContext, type AvatarAction } from "./clips";
 
 const Avatar3DCanvas = lazy(() => import("./Avatar3DCanvas"));
@@ -60,17 +62,26 @@ interface AvatarStageProps {
   nextHabitName?: string | null;
   /** Navbatdagi odat ikonkasi (habits.emoji: Lucide nomi yoki eski emoji) */
   nextHabitIcon?: string | null;
+  /** Navbatdagi odat vaqti ("HH:MM") — harakat faqat shu oynada ko'rsatiladi */
+  nextHabitStart?: string | null;
+  nextHabitEnd?: string | null;
   /** Har oshganda — g'alaba (odat belgilandi) */
   celebrateKey?: number;
   footer?: ReactNode;
   onOpenStats?: () => void;
 }
 
-export function AvatarStage({ profile, nextHabitName, nextHabitIcon, celebrateKey = 0, footer, onOpenStats }: AvatarStageProps) {
+export function AvatarStage({ profile, nextHabitName, nextHabitIcon, nextHabitStart, nextHabitEnd, celebrateKey = 0, footer, onOpenStats }: AvatarStageProps) {
   const { t } = useLang();
   const look = useCharacterAvatar({ profile, activeHabitName: nextHabitName });
   const { stats } = useCharacterStats(CHARACTER_STATS_ENABLED ? profile.id : null);
-  const activity = habitActivityOf(nextHabitIcon, nextHabitName);
+  // Daqiqa sayin yangilanadi: harakat navbatdagi odatga emas, HOZIRGI vaqtga mos
+  const [nowMin, setNowMin] = useState(() => tashkentMinutes());
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMin(tashkentMinutes()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const activity = activityForNow(habitActivityOf(nextHabitIcon, nextHabitName), nowMin, nextHabitStart, nextHabitEnd);
   const timeState = stateForContext(look.contextState);
   const state = activity ? stateForActivity(activity) : timeState;
 

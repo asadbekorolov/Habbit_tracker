@@ -86,3 +86,43 @@ export function habitActivityOf(icon: string | null | undefined, name: string | 
   if (byIcon) return byIcon;
   return name ? activityByName(name) : null;
 }
+
+/** "HH:MM" yoki "HH:MM:SS" -> kun boshidan daqiqa; noto'g'ri bo'lsa null */
+function toMin(hm: string | null | undefined): number | null {
+  if (!hm) return null;
+  const m = /^(\d{1,2}):(\d{2})/.exec(hm.trim());
+  if (!m) return null;
+  return (+m[1] % 24) * 60 + +m[2];
+}
+
+/**
+ * Personaj HOZIR shu odat harakatini qilsinmi? Navbatdagi odat ertangi tong
+ * bo'lsa ham, yarim tunda u "tetik uyg'onish"ni ko'rsatmasligi kerak.
+ *  - Vaqti belgilangan odat: faqat o'z oynasida (boshlanishdan 15 daqiqa
+ *    oldin — tugashigacha; tugash yo'q bo'lsa — boshlanishdan 60 daqiqa).
+ *  - Vaqtsiz odat: tunda (22:00–04:59) hech narsa — faqat uyquga tayyorgarlik;
+ *    tonggi harakat faqat 04:00–11:59, uyqu harakati faqat 20:00–04:59.
+ * `nowMin` — Toshkent vaqti bo'yicha kun boshidan daqiqa.
+ */
+export function activityForNow(
+  activity: HabitActivity | null,
+  nowMin: number,
+  scheduledStart?: string | null,
+  scheduledEnd?: string | null,
+): HabitActivity | null {
+  if (!activity) return null;
+  const start = toMin(scheduledStart);
+  if (start != null) {
+    const end = toMin(scheduledEnd) ?? start + 60;
+    const from = start - 15;
+    // Yarim tundan o'tadigan oynalar (masalan 23:30–00:30) uchun ±1 kun
+    return [nowMin, nowMin + 1440, nowMin - 1440].some((n) => n >= from && n <= (end < start ? end + 1440 : end))
+      ? activity
+      : null;
+  }
+  const hour = Math.floor(nowMin / 60) % 24;
+  if (activity === "sleep") return hour >= 20 || hour < 5 ? activity : null;
+  if (activity === "morning") return hour >= 4 && hour < 12 ? activity : null;
+  if (hour >= 22 || hour < 5) return null;
+  return activity;
+}

@@ -50,14 +50,26 @@ export function isSportHabit(name: string | null | undefined): boolean {
 }
 
 /**
- * Kontekst: navbatdagi odat sport bo'lsa — krossovka bog'lash; aks holda
- * vaqtga qarab: 05:00–08:59 tonggi kerilish, 22:00–04:59 dam olish.
+ * Kontekst: tunda (22:00–04:59) doim dam olish — navbatdagi odat nima
+ * bo'lishidan qat'i nazar; aks holda navbatdagi odat sport bo'lsa — krossovka
+ * bog'lash; 05:00–08:59 tonggi kerilish.
  */
 export function contextStateOf(hour: number, nextHabitName?: string | null): ContextState {
+  if (hour >= 22 || hour < 5) return "resting";
   if (isSportHabit(nextHabitName)) return "shoe_tie";
   if (hour >= 5 && hour < 9) return "morning_stretch";
-  if (hour >= 22 || hour < 5) return "resting";
   return "idle";
+}
+
+/** Toshkent vaqti bo'yicha kun boshidan o'tgan daqiqa */
+export function tashkentMinutes(now: Date = new Date()): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tashkent" }).formatToParts(now);
+    const h = Number(parts.find((p) => p.type === "hour")?.value);
+    const m = Number(parts.find((p) => p.type === "minute")?.value);
+    if (Number.isFinite(h) && Number.isFinite(m)) return (h % 24) * 60 + m;
+  } catch { /* eski brauzer */ }
+  return now.getHours() * 60 + now.getMinutes();
 }
 
 /** Toshkent vaqti bo'yicha soat (qurilma mintaqasidan qat'i nazar) */

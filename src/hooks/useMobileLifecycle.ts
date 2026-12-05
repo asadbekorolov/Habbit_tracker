@@ -85,14 +85,10 @@ export function useMobileLifecycle({ profileId }: UseMobileLifecycleOptions) {
         const isAvailable = await healthSyncService.isAvailable();
         if (!isAvailable) return;
 
+        // Ruxsat birinchi ishga tushganda PermissionsPrimer orqali so'raladi
+        // (avval tushuntirish, keyin tizim oynasi). Bu yerda faqat sinxron.
         const isAuthorized = await healthSyncService.checkPermissions();
-        if (!isAuthorized) {
-          const hasAsked = localStorage.getItem('health_permissions_asked');
-          if (!hasAsked) {
-            await healthSyncService.requestPermissions();
-            localStorage.setItem('health_permissions_asked', 'true');
-          }
-        } else {
+        if (isAuthorized) {
           // Silent background sync
           await healthSyncService.syncAndSave(profileId);
         }

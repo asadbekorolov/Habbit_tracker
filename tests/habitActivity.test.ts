@@ -51,3 +51,25 @@ test("hech narsa mos kelmasa — null (vaqtga qarab holat)", () => {
   assert.equal(habitActivityOf(null, null), null);
   assert.equal(habitActivityOf("", ""), null);
 });
+
+test("harakat vaqtga bog'liq: navbatdagi emas, hozirgi", async () => {
+  const { activityForNow } = await import("../src/utils/habitActivity.ts");
+  const at = (h: number, m = 0) => h * 60 + m;
+  // Vaqtsiz "Erta turish": yarim tunda — yo'q, ertalab — bor
+  assert.equal(activityForNow("morning", at(0, 10)), null);
+  assert.equal(activityForNow("morning", at(6, 30)), "morning");
+  assert.equal(activityForNow("morning", at(15)), null);
+  // Vaqtsiz kunduzgi odat tunda ko'rsatilmaydi
+  assert.equal(activityForNow("read", at(14)), "read");
+  assert.equal(activityForNow("read", at(23)), null);
+  assert.equal(activityForNow("sleep", at(22, 30)), "sleep");
+  assert.equal(activityForNow("sleep", at(13)), null);
+  // Vaqti belgilangan: faqat o'z oynasida
+  assert.equal(activityForNow("workout", at(17, 50), "18:00", "19:00"), "workout");
+  assert.equal(activityForNow("workout", at(18, 30), "18:00:00", null), "workout");
+  assert.equal(activityForNow("workout", at(19, 5), "18:00", null), null);
+  assert.equal(activityForNow("workout", at(9), "18:00", "19:00"), null);
+  // Yarim tundan o'tadigan oyna
+  assert.equal(activityForNow("read", at(0, 15), "23:30", "00:30"), "read");
+  assert.equal(activityForNow(null, at(12)), null);
+});

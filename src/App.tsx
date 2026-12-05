@@ -52,6 +52,7 @@ import { StreakOverlay } from "./components/streak/StreakOverlay";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { levelName } from "./utils/localizeData";
+import { PermissionsPrimer } from "./components/PermissionsPrimer";
 
 // Lazy-loaded routes for code splitting & instant rendering
 const HabitsManager = lazy(() => import("./features/habits/HabitsManager").then(m => ({ default: m.HabitsManager })));
@@ -864,6 +865,9 @@ export default function App() {
           }}
         />
       )}
+
+      {/* Birinchi ishga tushganda: uyqu va ekran vaqti ruxsatlari (bir marta) */}
+      <PermissionsPrimer enabled={!!profile && !showBiometricsOnboarding} />
 
       {profile && showBiometricsOnboarding && (
         <BiometricsOnboardingModal

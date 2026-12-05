@@ -140,26 +140,6 @@ class HealthSyncService {
     }
   }
 
-  async autoSyncOnLaunch() {
-    if (!Capacitor.isNativePlatform()) return;
-    try {
-      const isAuthorized = await this.checkPermissions();
-      if (!isAuthorized) {
-        // Only ask for permissions automatically once
-        const hasAsked = localStorage.getItem('health_permissions_asked');
-        if (!hasAsked) {
-          await this.requestPermissions();
-          localStorage.setItem('health_permissions_asked', 'true');
-        }
-        return;
-      }
-      // Authorized, sync silently
-      await this.syncData();
-    } catch (e) {
-      console.warn('Auto sync on launch failed:', e);
-    }
-  }
-
   async syncAndSave(profileId: string) {
     try {
       const today = toDateStr();

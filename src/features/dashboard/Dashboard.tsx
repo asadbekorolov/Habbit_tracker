@@ -128,6 +128,8 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
           profile={profile}
           nextHabitName={nextHabit?.name ?? null}
           nextHabitIcon={nextHabit?.emoji ?? null}
+          nextHabitStart={nextHabit?.scheduled_start ?? null}
+          nextHabitEnd={nextHabit?.scheduled_end ?? null}
           celebrateKey={celebrateKey}
           footer={
             <span className="flex items-center gap-1.5 w-full px-3 py-2 rounded-2xl bg-slate-900/70 border border-emerald-500/25 text-xs font-semibold text-emerald-300">

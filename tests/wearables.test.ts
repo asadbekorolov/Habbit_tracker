@@ -60,7 +60,7 @@ test("kontekst: sport odati, tong va kech", () => {
   assert.equal(isSportHabit("Утренняя пробежка"), true);
   assert.equal(isSportHabit("Kitob o'qish"), false);
   assert.equal(contextStateOf(14, "Sport zal"), "shoe_tie");
-  assert.equal(contextStateOf(23, "Turnik"), "shoe_tie", "sport kontekst vaqtdan ustun");
+  assert.equal(contextStateOf(23, "Turnik"), "resting", "tunda dam olish sportdan ustun");
   assert.equal(contextStateOf(5, null), "morning_stretch");
   assert.equal(contextStateOf(8, "Suv ichish"), "morning_stretch");
   assert.equal(contextStateOf(9, null), "idle");
