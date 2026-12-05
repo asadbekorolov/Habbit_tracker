@@ -52,6 +52,7 @@ CREATE TABLE habits (
   type text NOT NULL,
   is_active boolean DEFAULT true,
   target_value integer DEFAULT 1,
+  unit text NOT NULL DEFAULT '',
   created_at timestamptz DEFAULT now()
 );
 CREATE TABLE habit_logs (
@@ -84,16 +85,37 @@ CREATE TABLE streak_freezes (
   user_id uuid REFERENCES profiles(id),
   freeze_date date
 );
-CREATE TABLE groups (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), admin_id uuid);
-CREATE TABLE group_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), group_id uuid, user_id uuid, role text DEFAULT 'member');
-CREATE TABLE group_habits (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), group_id uuid, name text, type text DEFAULT 'positive');
+-- Guruh jadvallari: 003 audit ustunlari + 029/032/033 (prod'dagi holat)
+CREATE TABLE groups (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text, invite_code text, admin_id uuid,
+  created_at timestamptz DEFAULT now(), telegram_link text);
+CREATE TABLE group_members (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), group_id uuid REFERENCES groups(id) ON DELETE CASCADE,
+  user_id uuid, role text DEFAULT 'member', joined_at timestamptz DEFAULT now(), UNIQUE (group_id, user_id));
+CREATE TABLE group_habits (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), group_id uuid, name text, emoji text,
+  created_at timestamptz DEFAULT now(), type text DEFAULT 'positive', target_value integer NOT NULL DEFAULT 1,
+  unit text NOT NULL DEFAULT '');
 CREATE TABLE group_habit_logs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), group_habit_id uuid, group_id uuid, user_id uuid,
-  log_date date, completed boolean DEFAULT true, reps integer DEFAULT 1,
-  approval_status text DEFAULT 'pending', approved_by uuid, approved_at timestamptz);
+  log_date date, completed boolean DEFAULT true, reps integer DEFAULT 1, created_at timestamptz DEFAULT now(),
+  approval_status text DEFAULT 'pending', approved_by uuid, approved_at timestamptz,
+  proof_note text, reject_reason text, UNIQUE (group_habit_id, user_id, log_date));
 CREATE TABLE group_habit_links (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), group_habit_id uuid, user_id uuid, habit_id uuid,
-  UNIQUE (group_habit_id, user_id));
+  created_at timestamptz NOT NULL DEFAULT now(), UNIQUE (group_habit_id, user_id));
+CREATE TABLE group_subteams (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), group_id uuid, name text, emoji text, created_by uuid,
+  created_at timestamptz DEFAULT now());
+CREATE TABLE group_subteam_members (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), subteam_id uuid, user_id uuid);
+CREATE TABLE member_goals (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), group_habit_id uuid, user_id uuid, group_id uuid,
+  initial_target integer, current_target integer, review_interval_days integer, last_reviewed date,
+  created_at timestamptz DEFAULT now());
+CREATE TABLE group_weekly_winners (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), group_id uuid, week_start date, user_id uuid,
+  score integer, reward integer, created_at timestamptz DEFAULT now(), UNIQUE (group_id, week_start));
 CREATE TABLE telegram_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), requester_id uuid, target_id uuid,
   status text, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now(),
@@ -119,8 +141,9 @@ CREATE POLICY habits_all ON habits FOR ALL TO authenticated USING (auth.uid() = 
 -- Pre-existing functions (live DB / repo versions)
 CREATE FUNCTION calculate_level(xp integer) RETURNS integer LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE WHEN xp >= 3162 THEN 10 WHEN xp >= 283 THEN 2 ELSE 1 END $$;
-CREATE FUNCTION is_group_admin(p_group_id uuid, p_uid uuid) RETURNS boolean LANGUAGE sql SECURITY DEFINER AS $$
-  SELECT EXISTS (SELECT 1 FROM groups WHERE id = p_group_id AND admin_id = p_uid) $$;
+CREATE FUNCTION is_group_admin(p_group_id uuid, p_uid uuid) RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = public STABLE AS $$
+  SELECT EXISTS (SELECT 1 FROM groups g WHERE g.id = p_group_id AND g.admin_id = p_uid)
+      OR EXISTS (SELECT 1 FROM group_members gm WHERE gm.group_id = p_group_id AND gm.user_id = p_uid AND gm.role = 'admin') $$;
 CREATE FUNCTION increment_coins(uid uuid, delta integer) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 BEGIN
   IF uid IS DISTINCT FROM auth.uid() THEN RAISE EXCEPTION 'own only'; END IF;
@@ -160,3 +183,37 @@ CREATE FUNCTION respond_telegram_request(p_request_id uuid, p_status text) RETUR
 BEGIN NULL; END $$;
 CREATE FUNCTION reconcile_daily_missions(p_user_id uuid, p_date date DEFAULT CURRENT_DATE) RETURNS json LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN RETURN '{}'::json; END $$;
+
+-- Guruh jadvallari RLS — 003/029/031/033 dagidek (hammaga ochiq o'qish)
+ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
+CREATE POLICY groups_select ON groups FOR SELECT TO authenticated USING (true);
+CREATE POLICY groups_insert_own ON groups FOR INSERT TO authenticated WITH CHECK (auth.uid() = admin_id);
+CREATE POLICY groups_update_admin ON groups FOR UPDATE TO authenticated USING (auth.uid() = admin_id) WITH CHECK (auth.uid() = admin_id);
+CREATE POLICY groups_delete_admin ON groups FOR DELETE TO authenticated USING (auth.uid() = admin_id);
+ALTER TABLE group_members ENABLE ROW LEVEL SECURITY;
+CREATE POLICY group_members_select ON group_members FOR SELECT TO authenticated USING (true);
+CREATE POLICY group_members_insert_self ON group_members FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+CREATE POLICY group_members_delete_self_or_admin ON group_members FOR DELETE TO authenticated
+  USING (auth.uid() = user_id OR EXISTS (SELECT 1 FROM groups g WHERE g.id = group_members.group_id AND g.admin_id = auth.uid()));
+ALTER TABLE group_habits ENABLE ROW LEVEL SECURITY;
+CREATE POLICY group_habits_select ON group_habits FOR SELECT TO authenticated USING (true);
+CREATE POLICY group_habits_write_admin ON group_habits FOR ALL TO authenticated
+  USING (is_group_admin(group_habits.group_id, auth.uid())) WITH CHECK (is_group_admin(group_habits.group_id, auth.uid()));
+ALTER TABLE group_habit_logs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY group_habit_logs_select ON group_habit_logs FOR SELECT TO authenticated USING (true);
+CREATE POLICY group_habit_logs_insert_own ON group_habit_logs FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+CREATE POLICY group_habit_logs_update_own ON group_habit_logs FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+REVOKE UPDATE ON group_habit_logs FROM authenticated;
+GRANT UPDATE (completed, reps, proof_note) ON group_habit_logs TO authenticated;
+ALTER TABLE group_habit_links ENABLE ROW LEVEL SECURITY;
+CREATE POLICY group_habit_links_select ON group_habit_links FOR SELECT TO authenticated USING (true);
+ALTER TABLE group_subteams ENABLE ROW LEVEL SECURITY;
+CREATE POLICY group_subteams_select ON group_subteams FOR SELECT TO authenticated USING (true);
+CREATE POLICY group_subteams_write_admin ON group_subteams FOR ALL TO authenticated
+  USING (is_group_admin(group_subteams.group_id, auth.uid())) WITH CHECK (is_group_admin(group_subteams.group_id, auth.uid()));
+ALTER TABLE group_subteam_members ENABLE ROW LEVEL SECURITY;
+CREATE POLICY group_subteam_members_select ON group_subteam_members FOR SELECT TO authenticated USING (true);
+ALTER TABLE member_goals ENABLE ROW LEVEL SECURITY;
+CREATE POLICY member_goals_select ON member_goals FOR SELECT TO authenticated USING (true);
+ALTER TABLE group_weekly_winners ENABLE ROW LEVEL SECURITY;
+CREATE POLICY group_weekly_winners_select ON group_weekly_winners FOR SELECT TO authenticated USING (true);

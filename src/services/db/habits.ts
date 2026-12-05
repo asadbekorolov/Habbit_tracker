@@ -380,6 +380,7 @@ export async function getGroupHabits(groupId: string) {
     .from('group_habits')
     .select('*')
     .eq('group_id', groupId)
+    .is('archived_at', null) // o'chirilgan odatlar arxivda (tarix saqlanadi)
     .order('created_at', { ascending: true })
   if (error) throw error
   return data

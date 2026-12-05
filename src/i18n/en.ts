@@ -1929,4 +1929,5 @@ export const en: Dict = {
   perm_later: "Later",
   groups_team_icon_n: "Team icon {n}",
   ep_avatar_color_n: "Avatar color {n}",
+  svc_group_create_error: "Couldn't create the group. Check the name and try again.",
 }

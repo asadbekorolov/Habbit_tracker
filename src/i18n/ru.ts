@@ -1929,4 +1929,5 @@ export const ru: Dict = {
   perm_later: "Позже",
   groups_team_icon_n: "Значок команды {n}",
   ep_avatar_color_n: "Цвет аватара {n}",
+  svc_group_create_error: "Не удалось создать группу. Проверьте название и попробуйте снова.",
 }

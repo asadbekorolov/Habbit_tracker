@@ -164,8 +164,13 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
       const log = await logGroupHabit(proofHabitId, group.id, profile.id, true, reps, proofNote);
       setTodayLogs((prev) => ({
         ...prev,
-        [proofHabitId]: { id: log.id, completed: true, status: "pending", proofNote, rejectReason: "" },
+        // Sardor/co-admin logi serverda darhol tasdiqlanadi ('auto')
+        [proofHabitId]: { id: log.id, completed: true, status: log.approval_status === "auto" ? "auto" : "pending", proofNote, rejectReason: "" },
       }));
+      if (log.approval_status === "auto") {
+        postApi('/api/notify-group', { log_id: log.id }).catch(() => {});
+        getGroupLeaderboard(group.id).then((lb) => setLeaderboard(lb || [])).catch(() => {});
+      }
       setProofHabitId(null);
       setProofNote("");
       setProofCount(1);
@@ -189,15 +194,8 @@ export function useGroupDetail({ profile, group, onBack, onGroupRemoved, inputSt
       const lb = await getGroupLeaderboard(group.id);
       setLeaderboard(lb || []);
 
-      if (logItem) {
-        postApi('/api/notify-group', {
-          completer_name: publicName(logItem.profiles, "A'zo"),
-          habit_emoji: logItem.group_habits?.emoji || 'Target',
-          habit_name: logItem.group_habits?.name || '',
-          group_id: group.id,
-          completer_id: logItem.user_id,
-        }).catch(() => {});
-      }
+      // Xabar matni serverda log bo'yicha tuziladi (bitta log — bitta xabar)
+      if (logItem) postApi('/api/notify-group', { log_id: logId }).catch(() => {});
     } catch (e: any) {
       setError(e.message || t('groups_err_generic'));
     }

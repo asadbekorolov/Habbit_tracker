@@ -1927,6 +1927,7 @@ export const uz = {
   perm_later: "Keyinroq",
   groups_team_icon_n: "Jamoa belgisi {n}",
   ep_avatar_color_n: "Avatar rangi {n}",
+  svc_group_create_error: "Guruh yaratilmadi. Nomni tekshirib, qayta urinib ko'ring.",
 }
 
 export type Dict = typeof uz

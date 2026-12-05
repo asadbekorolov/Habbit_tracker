@@ -9,47 +9,24 @@ import { PUBLIC_PROFILE_COLUMNS } from './core'
 import { isStarActive } from './shop'
 
 // ─── GROUPS ────────────────────────────────────────────────
-export async function createGroup(name: string, adminId: string) {
-  const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase()
-  const { data, error } = await supabase
-    .from('groups')
-    .insert({ name, admin_id: adminId, invite_code: inviteCode })
-    .select()
-    .single()
-  if (error) throw error
-
-  const { error: memberErr } = await supabase.from('group_members').insert({
-    group_id: data.id,
-    user_id: adminId,
-    role: 'admin',
-  })
-  if (memberErr) {
-    // A'zolik yozuvi muvaffaqiyatsiz bo'lsa, egasiz ("a'zosiz") guruh
-    // qolib ketmasligi uchun endigina yaratilgan guruhni orqaga qaytaramiz
-    await supabase.from('groups').delete().eq('id', data.id)
-    throw memberErr
-  }
-
+// Yaratish va qo'shilish faqat server RPC orqali (064-migratsiya): guruh,
+// taklif kodi va sardorlik yozuvi bitta tranzaksiyada; qo'shilganda rol
+// doim 'member'. Mijoz group_members/groups ga to'g'ridan-to'g'ri yoza olmaydi.
+export async function createGroup(name: string, _adminId?: string) {
+  const { data, error } = await supabase.rpc('create_group', { p_name: name })
+  if (error) throw new Error(st('svc_group_create_error'))
   return data
 }
 
-export async function joinGroup(inviteCode: string, userId: string) {
-  const { data: group, error: gErr } = await supabase
-    .from('groups')
-    .select('*')
-    .eq('invite_code', inviteCode)
-    .single()
-  if (gErr) throw new Error(st('svc_group_not_found'))
-
-  const { error } = await supabase
-    .from('group_members')
-    .insert({ group_id: group.id, user_id: userId, role: 'member' })
+export async function joinGroup(inviteCode: string, _userId?: string) {
+  const { data, error } = await supabase.rpc('join_group', { p_code: inviteCode })
   if (error) {
-    if (error.code === '23505') throw new Error(st('svc_group_already_member'))
-    throw new Error(error.message || st('svc_group_join_error'))
+    const msg = error.message || ''
+    if (msg.includes('group_not_found')) throw new Error(st('svc_group_not_found'))
+    if (msg.includes('already_member')) throw new Error(st('svc_group_already_member'))
+    throw new Error(st('svc_group_join_error'))
   }
-
-  return group
+  return data
 }
 
 // Oddiy a'zo darhol chiqadi. Asosiy sardor uchun: yagona a'zo bo'lsa guruh
@@ -256,7 +233,10 @@ export async function logGroupHabit(
     p_reps: reps,
     p_proof_note: proofNote || null,
   })
-  if (error) throw error
+  if (error) {
+    if ((error.message || '').includes('date_locked')) throw new Error(st('sync_err_date_locked'))
+    throw error
+  }
   return data
 }
 
