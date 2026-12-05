@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BottomDock } from "./components/BottomDock";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
@@ -7,7 +7,7 @@ import { Capacitor } from "@capacitor/core";
 import {
   LayoutGrid, ClipboardList, ListChecks, Users, BarChart3, User as UserIcon,
   Heart, MoreHorizontal, Trophy, ShieldAlert, X as CloseIcon,
-  Wallet, Settings, Sun, Moon, Activity as ActivityIcon, Globe, TrendingUp, Bell as BellIcon, Loader2, CheckCircle2, Flame, Zap,
+  Wallet, Settings, Sun, Moon, Activity as ActivityIcon, Globe, TrendingUp, Bell as BellIcon, Loader2, CheckCheck, Flame, Zap,
   Coins, Plus, Home, CheckSquare, BookOpen
 } from "lucide-react";
 import { HabitIcon } from "./components/HabitIcon";
@@ -28,6 +28,7 @@ import { getProfileById, signOutUser, touchLastSeen, computeHabitProgress, addHa
 import { clearQueryCache } from "./services/queryClient";
 import { useHabitsQuery, useDayLogsQuery, habitCache } from "./hooks/queries";
 import { toDateStr } from "./utils/date";
+import { CelebrationToast } from "./components/CelebrationToast";
 import { useRoutineReminders } from "./hooks/useRoutineReminders";
 import type { Profile } from "./services/supabase";
 import { LangContext, buildLangValue, type Lang } from "./store/LangContext";
@@ -110,7 +111,6 @@ export default function App() {
   const [streakToast, setStreakToast] = useState<{ name: string; emoji: string; days: number } | null>(null);
   const [showLevelToast, setShowLevelToast] = useState(false);
   const [prevLevel, setPrevLevel] = useState<number | null>(null);
-  const streakTimerRef = useRef<number | undefined>(undefined);
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [showInstallBanner, setShowInstallBanner] = useState(false);
 
@@ -408,16 +408,27 @@ export default function App() {
 
   const handleUserClick = (userId: string) => setViewingUserId(userId);
 
+  // Tabrik faqat foydalanuvchi oxirgi odatni shu yerda belgilaganda chiqadi:
+  // ilova ochilgandagi birinchi holat (hammasi allaqachon bajarilgan bo'lsa ham)
+  // faqat boshlang'ich nuqta. Bir kunda bir martadan ko'p emas.
+  const allDoneBaselineRef = useRef<string | null>(null);
   const handleCompletedChange = (completed: number, total: number) => {
+    const today = toDateStr();
     const wasAllDone = completedToday === totalHabits && totalHabits > 0;
     const nowAllDone = completed === total && total > 0;
     setCompletedToday(completed);
     setTotalHabits(total);
-    if (!wasAllDone && nowAllDone) {
+    if (allDoneBaselineRef.current !== today) {
+      allDoneBaselineRef.current = today;
+      return;
+    }
+    if (!wasAllDone && nowAllDone && localStorage.getItem("all_done_celebrated") !== today) {
+      localStorage.setItem("all_done_celebrated", today);
       setAllDoneToast(true);
-      setTimeout(() => setAllDoneToast(false), 3500);
     }
   };
+  const closeAllDoneToast = useCallback(() => setAllDoneToast(false), []);
+  const closeStreakToast = useCallback(() => setStreakToast(null), []);
 
   const handleScoreChange = (delta: number) => {
     setProfile((prev) => {
@@ -427,10 +438,8 @@ export default function App() {
   };
 
   function handleStreakMilestone(name: string, emoji: string, days: number) {
-    clearTimeout(streakTimerRef.current);
     setStreakToast({ name, emoji, days });
     soundService.play('streak_levelup');
-    streakTimerRef.current = window.setTimeout(() => setStreakToast(null), 4000);
   }
 
   // ru/en lug'ati alohida bo'lak: tanlanganda yuklanadi, so'ng qayta chiziladi.
@@ -593,63 +602,38 @@ export default function App() {
             <BottomDock activeTab={activeTab} search={location.search} onNavigate={setActiveTab} />
           )}
 
-          {/* All-done celebration toast */}
-          {allDoneToast && (
-            <div
-              className="fixed top-20 left-1/2 z-50 px-5 py-3 rounded-2xl flex items-center gap-3 shadow-2xl"
-              style={{
-                transform: "translateX(-50%)",
-                background: "rgba(22,27,34,0.97)",
-                border: "1px solid rgba(74,222,128,0.4)",
-                boxShadow: "0 0 30px rgba(74,222,128,0.25)",
-                animation: "slideDown 0.4s ease",
-              }}
-            >
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center">
-                <CheckCircle2 className="text-emerald-400 w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>
-                  Kunlik maqsad bajarildi
-                </p>
-                <p className="text-xs" style={{ color: "var(--neon-green)", fontFamily: "'Geist Mono', monospace" }}>
-                  Barcha {totalHabits} ta odat yakunlandi
-                </p>
-              </div>
-            </div>
-          )}
+          {/* Tabriklar: pastda, menyu ustida */}
+          <AnimatePresence>
+            {allDoneToast && (
+              <CelebrationToast
+                key="all-done"
+                tone="emerald"
+                icon={CheckCheck}
+                title={t("celebrate_all_done_title")}
+                subtitle={t("celebrate_all_done_sub")}
+                badge={`${totalHabits}/${totalHabits}`}
+                duration={3500}
+                onClose={closeAllDoneToast}
+              />
+            )}
+            {streakToast && !allDoneToast && (
+              <CelebrationToast
+                key={`streak-${streakToast.name}-${streakToast.days}`}
+                tone="orange"
+                icon={Flame}
+                title={t("celebrate_streak_title").replace("{n}", String(streakToast.days))}
+                subtitle={t("celebrate_streak_sub").replace("{name}", streakToast.name)}
+                duration={4000}
+                onClose={closeStreakToast}
+              />
+            )}
+          </AnimatePresence>
 
           <AnimatePresence>
             {streakCtl.mode && (
               <StreakOverlay key="streak-overlay" mode={streakCtl.mode} streak={streakCtl.streak} onClose={streakCtl.close} />
             )}
           </AnimatePresence>
-
-          {streakToast && (
-            <div
-              className="fixed top-20 left-1/2 z-50 px-5 py-3 rounded-2xl flex items-center gap-3 shadow-2xl"
-              style={{
-                transform: "translateX(-50%)",
-                background: "rgba(22,27,34,0.97)",
-                border: "1px solid rgba(249,115,22,0.4)",
-                boxShadow: "0 0 30px rgba(249,115,22,0.2)",
-                animation: "slideDown 0.4s ease",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <div className="w-9 h-9 rounded-xl bg-orange-500/20 flex items-center justify-center">
-                <Flame className="text-orange-500 w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>
-                  {streakToast.days} kunlik seriya
-                </p>
-                <p className="text-xs" style={{ color: "#F97316", fontFamily: "'Geist Mono', monospace" }}>
-                  {streakToast.name} odati bo'yicha
-                </p>
-              </div>
-            </div>
-          )}
 
           {showLevelToast && profile && (
             <Suspense fallback={null}>
@@ -714,10 +698,6 @@ export default function App() {
           )}
 
           <style>{`
-            @keyframes slideDown {
-              from { opacity: 0; transform: translateX(-50%) translateY(-16px); }
-              to   { opacity: 1; transform: translateX(-50%) translateY(0); }
-            }
             @keyframes slideUp {
               from { opacity: 0; transform: translateX(-50%) translateY(16px); }
               to   { opacity: 1; transform: translateX(-50%) translateY(0); }

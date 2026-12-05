@@ -1737,4 +1737,8 @@ export const en: Dict = {
   notif_rt_body_empty: "{start}–{end}",
   notif_rt_early_title: "In 10 minutes: {title}",
   notif_rt_early_body: "Starts at {start} — get ready",
+  celebrate_all_done_title: "All done for today",
+  celebrate_all_done_sub: "Great day! Keep it going tomorrow",
+  celebrate_streak_title: "{n}-day streak",
+  celebrate_streak_sub: "“{name}” habit",
 }

@@ -1737,4 +1737,8 @@ export const ru: Dict = {
   notif_rt_body_empty: "{start}–{end}",
   notif_rt_early_title: "Через 10 минут: {title}",
   notif_rt_early_body: "Начало в {start} — приготовьтесь",
+  celebrate_all_done_title: "Сегодня всё выполнено",
+  celebrate_all_done_sub: "Отличный день! Так держать",
+  celebrate_streak_title: "Серия {n} дн.",
+  celebrate_streak_sub: "Привычка «{name}»",
 }

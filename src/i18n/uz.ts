@@ -1735,6 +1735,10 @@ export const uz = {
   notif_rt_body_empty: "{start}–{end}",
   notif_rt_early_title: "10 daqiqadan keyin: {title}",
   notif_rt_early_body: "{start} da boshlanadi — tayyorlaning",
+  celebrate_all_done_title: "Bugun hammasi bajarildi",
+  celebrate_all_done_sub: "Zo'r kun! Ertaga ham shu ruhda",
+  celebrate_streak_title: "{n} kunlik seriya",
+  celebrate_streak_sub: "«{name}» odati",
 }
 
 export type Dict = typeof uz
