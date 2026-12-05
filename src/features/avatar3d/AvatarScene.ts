@@ -2,7 +2,8 @@
 // kliplarni (clips.ts) silliq almashtirib o'ynaydi. React'siz — Avatar3DStage
 // uni yaratadi va boshqaradi.
 //
-//  - Holat (aylanuvchi): idle / stretch / rest / run / pushup / guard
+//  - Holat (aylanuvchi): idle / stretch / rest / run / pushup / guard / read /
+//    write / meditate / drink / sip / eat / type / groove (buyum bilan — props.ts)
 //  - Harakat (bir martalik): celebrate / wave / punch / hit — tugagach holatga qaytadi
 //  - Ekranda ko'rinmasa yoki ilova fonga o'tsa — kadr chizilmaydi (batareya)
 import * as THREE from "three";
@@ -10,6 +11,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
 import { CLIPS, HUMAN_BONES, isClipDone, sampleClip, type AvatarAction, type AvatarState, type ClipName, type HumanBone, type Pose } from "./clips";
 import { buildMannequin, widthFactor, type Rig } from "./mannequin";
+import { buildProp, disposeProp, PROP_ANCHOR } from "./props";
+import type { PropKind } from "./clips";
 
 export interface AvatarSceneOptions {
   gender: "male" | "female";
@@ -91,6 +94,7 @@ export class AvatarScene {
   private fade = 1;
   private blinkIn = 2.5;
   private blinkT = -1;
+  private props = new Map<PropKind, THREE.Object3D>();
 
   private readonly qa = new THREE.Quaternion();
   private readonly qb = new THREE.Quaternion();
@@ -158,6 +162,7 @@ export class AvatarScene {
         const hips = vrm.humanoid.getNormalizedBoneNode("hips");
         this.restHips.copy(hips?.position ?? new THREE.Vector3(0, 0.9, 0));
         this.applyVrmBodyShape();
+        this.attachProps();
         this.frameCamera();
         this.opts.onModel?.("vrm");
         this.sync();
@@ -176,6 +181,7 @@ export class AvatarScene {
     this.rig = buildMannequin({ gender: this.opts.gender, bmi: this.opts.bmi });
     this.holder.add(this.rig.root);
     this.restHips.copy(this.rig.bones.hips.position);
+    this.attachProps();
     this.frameCamera();
     this.opts.onModel?.("mannequin");
     this.sync();
@@ -210,6 +216,22 @@ export class AvatarScene {
       inv(`${side}LowerLeg` as HumanBone, 1 + (w - 1) * 0.8, 1 + (w - 1) * 0.8);
       scale(`${side}LowerLeg` as HumanBone, 1 + (w - 1) * 0.4, 1 + (w - 1) * 0.4);
     }
+  }
+
+  /** Buyumlarni (kitob, stakan...) joriy skelet suyaklariga biriktiradi */
+  private attachProps() {
+    for (const kind of Object.keys(PROP_ANCHOR) as PropKind[]) {
+      let prop = this.props.get(kind);
+      if (!prop) { prop = buildProp(kind); this.props.set(kind, prop); }
+      this.bone(PROP_ANCHOR[kind])?.add(prop);
+    }
+  }
+
+  /** Faqat ustun klipning buyumi ko'rinadi (o'tish yarmida almashadi) */
+  private updateProps() {
+    const active = this.previous && this.fade < 0.5 ? this.previous : this.current;
+    const kind = CLIPS[active.name].prop;
+    for (const [k, o] of this.props) o.visible = k === kind;
   }
 
   /** Bo'yga qarab kamerani joylash */
@@ -298,6 +320,7 @@ export class AvatarScene {
     const target = sampleClip(clip, this.current.time);
     const from = this.previous ? sampleClip(CLIPS[this.previous.name], this.previous.time) : null;
     this.applyPose(from, target, this.fade);
+    this.updateProps();
     this.updateBlink(dt);
     this.vrm?.update(dt);
     this.renderer.render(this.scene, this.camera);
@@ -310,6 +333,7 @@ export class AvatarScene {
     this.previous = null;
     this.fade = 1;
     this.applyPose(null, sampleClip(CLIPS[name], time), 1);
+    this.updateProps();
     this.vrm?.update(0);
     this.renderer.render(this.scene, this.camera);
   }
@@ -423,6 +447,8 @@ export class AvatarScene {
     this.renderer.domElement.removeEventListener("webglcontextlost", this.onContextLost, false);
     this.ro?.disconnect();
     this.io?.disconnect();
+    for (const o of this.props.values()) disposeProp(o);
+    this.props.clear();
     if (this.vrm) VRMUtils.deepDispose(this.vrm.scene);
     this.rig?.dispose();
     this.scene.traverse((o) => {

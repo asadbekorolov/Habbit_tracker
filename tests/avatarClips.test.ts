@@ -1,7 +1,8 @@
 // 3D avatar kliplari (src/features/avatar3d/clips.ts)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLIPS, HUMAN_BONES, isClipDone, lerpPose, sampleClip, stateForContext, type ClipName, type Pose } from "../src/features/avatar3d/clips.ts";
+import { CLIPS, HUMAN_BONES, isClipDone, lerpPose, sampleClip, stateForActivity, stateForContext, type ClipName, type Pose } from "../src/features/avatar3d/clips.ts";
+import { HABIT_ACTIVITIES } from "../src/utils/habitActivity.ts";
 
 /** Ikki poza bir xilmi (yo'q suyak = 0, kichik kasr farqi hisobga olinmaydi) */
 function assertPoseClose(a: Pose, b: Pose, msg: string) {
@@ -65,4 +66,20 @@ test("faqat male.vrm / female.vrm build'ga kiradi; namunalar git'da yo'q", async
   assert.ok(src.includes('import.meta.glob<string>("../../assets/avatars/{male,female}.vrm"'), "glob faqat ikki nom");
   const gi = fs.readFileSync(new URL("../.gitignore", import.meta.url), "utf8");
   assert.ok(gi.includes("src/assets/avatars/AvatarSample_*.vrm"), "VRoid namunalari .gitignore da");
+});
+
+test("odat harakati -> aylanuvchi holat", () => {
+  for (const a of HABIT_ACTIVITIES) {
+    const state = stateForActivity(a);
+    assert.ok(CLIPS[state], `${a}: klip bor`);
+    assert.equal(CLIPS[state].loop, true, `${a}: holat aylanuvchi`);
+  }
+  assert.equal(stateForActivity("workout"), "pushup");
+  assert.equal(stateForActivity("read"), "read");
+  assert.equal(stateForActivity("learn"), "read");
+  assert.equal(stateForActivity("drink"), "drink");
+  assert.equal(stateForActivity("meditate"), "meditate");
+  assert.equal(CLIPS.read.prop, "book");
+  assert.equal(CLIPS.drink.prop, "glass");
+  assert.equal(CLIPS.idle.prop, undefined, "oddiy holatda buyum yo'q");
 });

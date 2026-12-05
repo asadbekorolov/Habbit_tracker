@@ -8,6 +8,8 @@
 // hips — son markazining siljishi, son balandligiga nisbatan (0.1 = 10%).
 // yaw — butun modelni vertikal o'q atrofida burish (otjimaniye yon tomondan).
 
+import type { HabitActivity } from "../../utils/habitActivity";
+
 export const HUMAN_BONES = [
   "hips", "spine", "chest", "upperChest", "neck", "head",
   "leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand",
@@ -29,16 +31,22 @@ export interface Pose {
   grip?: number;
 }
 
+/** Klip davomida qo'lda / yonida ko'rinadigan buyum (props.ts) */
+export type PropKind = "book" | "screen" | "headphones" | "glass" | "mug" | "apple";
+
 export interface Clip {
   /** Bir aylanish yoki bir martalik davomiylik, soniya */
   duration: number;
   loop: boolean;
   /** t — 0..1 (duration ulushi), tartiblangan */
   keys: { t: number; pose: Pose }[];
+  prop?: PropKind;
 }
 
 /** Holatlar (aylanuvchi) va harakatlar (bir martalik). Jang uchun ham shu nomlar. */
-export type AvatarState = "idle" | "stretch" | "rest" | "run" | "pushup" | "guard";
+export type AvatarState =
+  | "idle" | "stretch" | "rest" | "run" | "pushup" | "guard"
+  | "read" | "write" | "meditate" | "drink" | "sip" | "eat" | "type" | "groove";
 export type AvatarAction = "celebrate" | "wave" | "punch" | "hit";
 export type ClipName = AvatarState | AvatarAction;
 
@@ -49,6 +57,26 @@ const ARMS_DOWN: Pose["bones"] = {
 };
 
 const pose = (bones: Pose["bones"], extra: Omit<Pose, "bones"> = {}): Pose => ({ bones: { ...ARMS_DOWN, ...bones }, ...extra });
+
+// Kitob ushlash: qo'llar ko'krak oldida, bosh pastga egilgan
+const HOLD_BOOK: Pose["bones"] = {
+  leftUpperArm: [-5, -35, -78], rightUpperArm: [-5, 35, 78],
+  leftLowerArm: [0, -75, 0], rightLowerArm: [0, 75, 0],
+  spine: [3, 0, 0], neck: [8, 0, 0], head: [20, 0, 0],
+};
+
+// Ichish / yeyish: o'ng qo'l buyumni og'izga olib boradi, so'ng tushiradi
+const SIP_KEYS: Clip["keys"] = (() => {
+  const hold = pose({ rightUpperArm: [-18, 20, 72], rightLowerArm: [0, 95, 0], head: [4, 0, 0] }, { face: { relaxed: 0.5 } });
+  return [
+    { t: 0, pose: hold },
+    { t: 0.25, pose: pose({ rightUpperArm: [-20, 20, 71], rightLowerArm: [0, 98, 0], head: [2, 0, 0] }, { face: { relaxed: 0.5 } }) },
+    { t: 0.45, pose: pose({ rightUpperArm: [-58, 30, 62], rightLowerArm: [0, 138, 0], head: [-4, 0, 0] }, { face: { relaxed: 0.3 } }) },
+    { t: 0.62, pose: pose({ rightUpperArm: [-70, 32, 58], rightLowerArm: [0, 142, 0], rightHand: [0, 0, -20], head: [-14, 0, 0], neck: [-4, 0, 0] }, { face: { happy: 0.4 } }) },
+    { t: 0.8, pose: pose({ rightUpperArm: [-24, 22, 70], rightLowerArm: [0, 100, 0], head: [2, 0, 0] }, { face: { happy: 0.6 } }) },
+    { t: 1, pose: hold },
+  ];
+})();
 
 export const CLIPS: Record<ClipName, Clip> = {
   // Nafas olish va yengil chayqalish
@@ -153,6 +181,88 @@ export const CLIPS: Record<ClipName, Clip> = {
       }, { hips: [0, -0.06, 0], grip: 1 }) },
     ],
   },
+  // Kitob o'qish: sahifaga qarab turadi, vaqti-vaqti bilan varaq ochadi
+  read: {
+    duration: 5, loop: true, prop: "book",
+    keys: [
+      { t: 0, pose: pose(HOLD_BOOK, { face: { relaxed: 0.6 } }) },
+      { t: 0.35, pose: pose({ ...HOLD_BOOK, head: [23, -5, 0] }, { hips: [0, 0.004, 0], face: { relaxed: 0.6 } }) },
+      { t: 0.55, pose: pose({ ...HOLD_BOOK, rightUpperArm: [-14, 48, 74], rightLowerArm: [0, 92, 0], head: [20, 5, 0] }, { face: { relaxed: 0.4, happy: 0.3 } }) },
+      { t: 0.7, pose: pose({ ...HOLD_BOOK, head: [22, 3, 0] }, { face: { relaxed: 0.6 } }) },
+      { t: 1, pose: pose(HOLD_BOOK, { face: { relaxed: 0.6 } }) },
+    ],
+  },
+  // Yozish: kitob ochiq, o'ng qo'l sahifa ustida yuradi
+  write: {
+    duration: 2.4, loop: true, prop: "book",
+    keys: [
+      { t: 0, pose: pose({ ...HOLD_BOOK, head: [24, 0, 0] }, { face: { relaxed: 0.5 } }) },
+      { t: 0.25, pose: pose({ ...HOLD_BOOK, rightUpperArm: [-8, 42, 77], rightLowerArm: [0, 82, 0], head: [24, -3, 0] }, { face: { relaxed: 0.5 } }) },
+      { t: 0.5, pose: pose({ ...HOLD_BOOK, head: [25, 0, 0] }, { face: { relaxed: 0.5 } }) },
+      { t: 0.75, pose: pose({ ...HOLD_BOOK, rightUpperArm: [-4, 30, 78], rightLowerArm: [0, 70, 0], head: [24, 3, 0] }, { face: { relaxed: 0.5 } }) },
+      { t: 1, pose: pose({ ...HOLD_BOOK, head: [24, 0, 0] }, { face: { relaxed: 0.5 } }) },
+    ],
+  },
+  // Meditatsiya / ibodat: tizzalab o'tiradi, qo'llar sonda, sekin nafas
+  meditate: {
+    duration: 6, loop: true,
+    keys: [0, 0.5, 1].map((t) => {
+      const inhale = t === 0.5;
+      return {
+        t,
+        pose: pose({
+          leftUpperLeg: [-88, 0, 6], rightUpperLeg: [-88, 0, -6],
+          leftLowerLeg: [168, 0, 0], rightLowerLeg: [168, 0, 0],
+          leftFoot: [80, 0, 0], rightFoot: [80, 0, 0],
+          spine: [inhale ? -3 : -1, 0, 0], chest: [inhale ? -3 : 0, 0, 0], head: [inhale ? 4 : 8, 0, 0],
+          // Kaftlar sonda (tizza tomonda)
+          leftUpperArm: [-20, -20, inhale ? -77 : -78], rightUpperArm: [-20, 20, inhale ? 77 : 78],
+          leftLowerArm: [0, -35, 0], rightLowerArm: [0, 35, 0],
+        }, { hips: [0, inhale ? -0.774 : -0.78, 0], face: { relaxed: 1 } }),
+      };
+    }),
+  },
+  // Suv ichish
+  drink: { duration: 4.5, loop: true, prop: "glass", keys: SIP_KEYS },
+  // Choy / kofe
+  sip: { duration: 4.5, loop: true, prop: "mug", keys: SIP_KEYS },
+  // Sog'lom ovqat
+  eat: { duration: 4, loop: true, prop: "apple", keys: SIP_KEYS },
+  // Kod yozish: golografik klaviaturada barmoqlar yuguradi
+  type: {
+    duration: 1.2, loop: true, prop: "screen",
+    keys: [0, 0.25, 0.5, 0.75, 1].map((t, i) => {
+      const tapL = i === 1 ? -14 : 0;
+      const tapR = i === 3 ? 14 : 0;
+      return {
+        t,
+        pose: pose({
+          leftUpperArm: [-30, -18, -72], rightUpperArm: [-30, 18, 72],
+          leftLowerArm: [0, -82, 0], rightLowerArm: [0, 82, 0],
+          leftHand: [0, 0, tapL], rightHand: [0, 0, tapR],
+          spine: [5, 0, 0], head: [10, i === 2 ? 2 : 0, 0],
+        }, { face: { relaxed: 0.3 } }),
+      };
+    }),
+  },
+  // Musiqa: quloqchinda, bosh va tana ritmga tebranadi
+  groove: {
+    duration: 1, loop: true, prop: "headphones",
+    keys: [0, 0.25, 0.5, 0.75, 1].map((t, i) => {
+      const beat = i % 2 === 1;
+      const side = [-1, 0, 1, 0, -1][i];
+      return {
+        t,
+        pose: pose({
+          spine: [0, 0, side * 3], chest: [0, 0, side * 2], head: [beat ? 12 : 0, 0, -side * 3],
+          leftUpperArm: [-12, -10, -76], rightUpperArm: [-12, 10, 76],
+          leftLowerArm: [0, beat ? -55 : -40, 0], rightLowerArm: [0, beat ? 55 : 40, 0],
+          leftUpperLeg: [beat ? -6 : 0, 0, 0], rightUpperLeg: [beat ? -6 : 0, 0, 0],
+          leftLowerLeg: [beat ? 10 : 0, 0, 0], rightLowerLeg: [beat ? 10 : 0, 0, 0],
+        }, { hips: [0, beat ? -0.012 : 0, 0], face: { happy: 0.8 } }),
+      };
+    }),
+  },
   // G'alaba: cho'kish, sakrash, qo'llar tepada
   celebrate: {
     duration: 1.3, loop: false,
@@ -251,7 +361,7 @@ export function isClipDone(clip: Clip, time: number): boolean {
 
 // ─── Kontekst -> holat ──────────────────────────────────────────────────
 /** characterState.ts kontekstidan 3D holatga */
-export function stateForContext(context: "idle" | "shoe_tie" | "morning_stretch" | "resting"): AvatarState {
+export function stateForContext(context: "idle" | "shoe_tie" | "morning_stretch" | "resting"): "idle" | "pushup" | "stretch" | "rest" {
   switch (context) {
     case "shoe_tie": return "pushup";
     case "morning_stretch": return "stretch";
@@ -259,3 +369,25 @@ export function stateForContext(context: "idle" | "shoe_tie" | "morning_stretch"
     default: return "idle";
   }
 }
+
+/** Navbatdagi odat harakati (utils/habitActivity.ts) -> 3D holat */
+export function stateForActivity(activity: HabitActivity): AvatarState {
+  return ACTIVITY_STATE[activity];
+}
+
+const ACTIVITY_STATE: Record<HabitActivity, AvatarState> = {
+  workout: "pushup",
+  run: "run",
+  read: "read",
+  learn: "read",
+  write: "write",
+  meditate: "meditate",
+  pray: "meditate",
+  drink: "drink",
+  tea: "sip",
+  eat: "eat",
+  sleep: "rest",
+  morning: "stretch",
+  code: "type",
+  music: "groove",
+};

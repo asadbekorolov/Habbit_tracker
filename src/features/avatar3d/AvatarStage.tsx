@@ -1,11 +1,15 @@
 // Bosh sahifa — 3D avatar sahnasi. three.js alohida yuklanadi; shu paytgacha
 // (yoki WebGL ishlamasa) jins + BMI rasmi ko'rinadi.
-//  - Holat: vaqt va navbatdagi odatga qarab (dam olish, kerilish, otjimaniye...)
+//  - Holat: navbatdagi odat ikonkasiga qarab (shtanga — mashq, kitob — o'qish,
+//    tomchi — suv ichish...); mos kelmasa — vaqtga qarab (tong, kun, kech)
 //  - Odat belgilansa — g'alaba; avatarni bossangiz — tasodifiy harakat
 //  - Pastda: 4 ta kuch va jami kuch (062), bosilsa — Do'kon → Skillar
 //    (CHARACTER_STATS_ENABLED o'chiq bo'lsa — ko'rsatilmaydi va so'ralmaydi)
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Activity, Dumbbell, Moon, Sunrise, Trophy, Zap, type LucideIcon } from "lucide-react";
+import {
+  Activity, BookOpen, Coffee, Droplets, Dumbbell, Flower2, Footprints, GraduationCap, Monitor, Moon,
+  Music, PenTool, Apple, Sparkles, Sunrise, Trophy, Zap, type LucideIcon,
+} from "lucide-react";
 import type { Profile } from "../../services/supabase";
 import { useLang } from "../../store/LangContext";
 import { useCharacterAvatar } from "../../hooks/useCharacterAvatar";
@@ -14,18 +18,39 @@ import { CHARACTER_STATS_ENABLED } from "../../config/features";
 import { CharacterSprite } from "../../components/character/CharacterSprite";
 import { STAT_KINDS, STAT_LABEL_KEY } from "../../utils/characterStats";
 import type { TKey } from "../../utils/i18n";
-import { stateForContext, type AvatarAction, type AvatarState } from "./clips";
+import { habitActivityOf, type HabitActivity } from "../../utils/habitActivity";
+import { stateForActivity, stateForContext, type AvatarAction } from "./clips";
 
 const Avatar3DCanvas = lazy(() => import("./Avatar3DCanvas"));
 
-const STATE_META: Record<AvatarState | "celebrate", { icon: LucideIcon; label: TKey }> = {
+type Meta = { icon: LucideIcon; label: TKey };
+
+/** Vaqtga qarab holat (odat ikonkasi hech narsa demasa) */
+const STATE_META: Record<ReturnType<typeof stateForContext> | "guard" | "celebrate", Meta> = {
   idle: { icon: Activity, label: "avatar_state_idle" },
   pushup: { icon: Dumbbell, label: "avatar_state_workout" },
-  run: { icon: Dumbbell, label: "avatar_state_workout" },
   stretch: { icon: Sunrise, label: "avatar_state_stretch" },
   rest: { icon: Moon, label: "avatar_state_rest" },
   guard: { icon: Zap, label: "avatar_state_guard" },
   celebrate: { icon: Trophy, label: "avatar_state_celebrate" },
+};
+
+/** Navbatdagi odat harakati */
+const ACTIVITY_META: Record<HabitActivity, Meta> = {
+  workout: { icon: Dumbbell, label: "avatar_state_workout" },
+  run: { icon: Footprints, label: "avatar_state_run" },
+  read: { icon: BookOpen, label: "avatar_state_read" },
+  learn: { icon: GraduationCap, label: "avatar_state_learn" },
+  write: { icon: PenTool, label: "avatar_state_write" },
+  meditate: { icon: Flower2, label: "avatar_state_meditate" },
+  pray: { icon: Sparkles, label: "avatar_state_pray" },
+  drink: { icon: Droplets, label: "avatar_state_drink" },
+  tea: { icon: Coffee, label: "avatar_state_tea" },
+  eat: { icon: Apple, label: "avatar_state_eat" },
+  sleep: { icon: Moon, label: "avatar_state_sleep" },
+  morning: { icon: Sunrise, label: "avatar_state_stretch" },
+  code: { icon: Monitor, label: "avatar_state_code" },
+  music: { icon: Music, label: "avatar_state_music" },
 };
 
 const TAP_ACTIONS: AvatarAction[] = ["wave", "punch", "celebrate"];
@@ -33,17 +58,21 @@ const TAP_ACTIONS: AvatarAction[] = ["wave", "punch", "celebrate"];
 interface AvatarStageProps {
   profile: Profile;
   nextHabitName?: string | null;
+  /** Navbatdagi odat ikonkasi (habits.emoji: Lucide nomi yoki eski emoji) */
+  nextHabitIcon?: string | null;
   /** Har oshganda — g'alaba (odat belgilandi) */
   celebrateKey?: number;
   footer?: ReactNode;
   onOpenStats?: () => void;
 }
 
-export function AvatarStage({ profile, nextHabitName, celebrateKey = 0, footer, onOpenStats }: AvatarStageProps) {
+export function AvatarStage({ profile, nextHabitName, nextHabitIcon, celebrateKey = 0, footer, onOpenStats }: AvatarStageProps) {
   const { t } = useLang();
   const look = useCharacterAvatar({ profile, activeHabitName: nextHabitName });
   const { stats } = useCharacterStats(CHARACTER_STATS_ENABLED ? profile.id : null);
-  const state = stateForContext(look.contextState);
+  const activity = habitActivityOf(nextHabitIcon, nextHabitName);
+  const timeState = stateForContext(look.contextState);
+  const state = activity ? stateForActivity(activity) : timeState;
 
   const [use3d, setUse3d] = useState(true);
   const [action, setAction] = useState<{ key: number; name: AvatarAction | null }>({ key: 0, name: null });
@@ -63,7 +92,7 @@ export function AvatarStage({ profile, nextHabitName, celebrateKey = 0, footer, 
   useEffect(() => { if (celebrateKey > 0) trigger("celebrate"); }, [celebrateKey, trigger]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const meta = STATE_META[celebrating ? "celebrate" : state];
+  const meta = celebrating ? STATE_META.celebrate : activity ? ACTIVITY_META[activity] : STATE_META[timeState];
   const Icon = meta.icon;
   const sprite = (
     <div className="absolute left-1/2 -translate-x-1/2 bottom-2 h-[88%] w-1/2 animate-breathe">

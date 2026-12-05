@@ -1608,6 +1608,18 @@ export const uz = {
   notes_autosaved: "Saqlandi",
   notes_saved_offline: "Yozuv telefonda saqlandi (internet yo'q)",
   notes_saved_offline_short: "Telefonda saqlandi",
+  avatar_state_run: "Yugurishga shay",
+  avatar_state_read: "Kitob o'qimoqda",
+  avatar_state_learn: "Dars qilmoqda",
+  avatar_state_write: "Yozmoqda",
+  avatar_state_meditate: "Xotirjamlik",
+  avatar_state_pray: "Ibodat vaqti",
+  avatar_state_drink: "Suv ichmoqda",
+  avatar_state_tea: "Choy tanaffusi",
+  avatar_state_eat: "Sog'lom ovqat",
+  avatar_state_sleep: "Uyquga tayyorlanmoqda",
+  avatar_state_code: "Kod yozmoqda",
+  avatar_state_music: "Musiqa tinglamoqda",
 }
 
 export type Dict = typeof uz
