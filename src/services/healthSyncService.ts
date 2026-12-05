@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { upsertHealthLog, getHabits, toggleHabitLog, getTodayLogs, computeHabitProgress } from './db';
 import { toDateStr, getTashkentToday } from '../utils/date';
 import { lastNightWindow, mergeSleepMinutes, flattenSleepSamples, type RawSleepSample } from '../utils/autoMetrics';
+import { getManualMetrics, withoutManual } from '../utils/healthManual';
 
 export interface HealthSyncData {
   steps: number;
@@ -163,20 +164,17 @@ class HealthSyncService {
     try {
       const today = toDateStr();
 
-      // 1. Check if user-entered manual data exists (Priority Rule)
-      const manualKey = `health_metrics_user_${today}`;
-      const savedManual = localStorage.getItem(manualKey);
-      if (savedManual) {
-        console.log("HealthSync: Manual data exists, skipping auto-sync to prevent overwrite.");
-        return null;
-      }
+      // Foydalanuvchi qo'lda kiritgan ko'rsatkichlarga tegmaymiz (har biri alohida);
+      // qolganlari Health Connect'dan yangilanadi.
+      const manual = getManualMetrics(today);
 
       const data = await this.syncData();
       if (!data) return null;
 
-      const payload: any = {};
-      if (data.steps > 0) payload.steps = data.steps;
-      if (data.sleepHours > 0 || data.sleepMinutes > 0) payload.sleep_hours = data.sleepHours + data.sleepMinutes / 60;
+      const synced: Record<string, number> = {};
+      if (data.steps > 0) synced.steps = data.steps;
+      if (data.sleepHours > 0 || data.sleepMinutes > 0) synced.sleep_hours = data.sleepHours + data.sleepMinutes / 60;
+      const payload: any = withoutManual(synced, manual);
 
       if (Object.keys(payload).length > 0) {
         await upsertHealthLog(profileId, today, payload);

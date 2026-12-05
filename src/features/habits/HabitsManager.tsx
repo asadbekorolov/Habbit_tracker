@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { RoutinesManager } from "./RoutinesManager";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { addHabit, deleteHabit, updateHabit } from "../../services/db";
+import { addHabit, deleteHabit, restoreHabit, updateHabit } from "../../services/db";
 import { supabase } from "../../services/supabase";
 import { tashkentTodayAnchor, toDateStr } from "../../utils/date";
 import { sortByOrder, setHabitOrder } from "../../utils/habitOrder";
@@ -171,16 +171,51 @@ export function HabitsManager({}: HabitsManagerProps) {
     finally { setBulkAdding(false); }
   }
 
+  // O'chirish darhol (serverda yumshoq: is_active=false), lekin 5 soniya
+  // "Qaytarish" mumkin — odat tarixi bilan birga tiklanadi. Eslatma faqat
+  // qaytarilmasa bekor qilinadi.
   async function handleDelete(habitId: string) {
+    const habit = habits.find((h) => h.id === habitId);
+    if (!habit) return;
+    const prevOrder = habits.map((h) => h.id);
+    const next = habits.filter((h) => h.id !== habitId);
+    setHabits(next);
+    setHabitOrder(profile.id, next.map((h) => h.id));
+    queryClient.setQueryData<Habit[]>(['habits', profile.id], (old) => old?.filter((h) => h.id !== habitId));
     try {
       await deleteHabit(habitId);
-      await notificationService.cancelHabitReminder(habitId);
-      localStorage.removeItem(`reminder_${habitId}`);
-      const next = habits.filter((h) => h.id !== habitId);
-      setHabits(next);
-      setHabitOrder(profile.id, next.map((h) => h.id));
-      habitCache.removed(queryClient, profile.id, habitId);
-    } catch (e) { console.error(e); }
+    } catch {
+      setHabits(habits);
+      setHabitOrder(profile.id, prevOrder);
+      habitCache.added(queryClient, profile.id, habit);
+      toast.error(t('habit_delete_error'));
+      return;
+    }
+    habitCache.removed(queryClient, profile.id, habitId);
+    let undone = false;
+    const timer = window.setTimeout(() => {
+      if (undone) return;
+      notificationService.cancelHabitReminder(habitId).catch(() => {});
+      try { localStorage.removeItem(`reminder_${habitId}`); } catch { /* yo'q */ }
+    }, 5500);
+    toast(t('habit_deleted').replace('{name}', habit.name), {
+      duration: 5000,
+      action: {
+        label: t('rt_undo'),
+        onClick: async () => {
+          undone = true;
+          window.clearTimeout(timer);
+          try {
+            await restoreHabit(habitId);
+            setHabitOrder(profile.id, prevOrder);
+            setHabits((old) => (old.some((h) => h.id === habitId) ? old : sortByOrder([...old, habit], profile.id)));
+            habitCache.added(queryClient, profile.id, habit);
+          } catch {
+            toast.error(t('habit_restore_error'));
+          }
+        },
+      },
+    });
   }
 
   function startEditing(h: Habit) {
@@ -634,7 +669,7 @@ function HabitRow({
       </div>
 
       {/* Compact Action Controls */}
-      <div className="flex items-center gap-1 shrink-0 opacity-100 md:opacity-80 md:group-hover:opacity-100 transition-all">
+      <div className="flex items-center gap-0.5 -mr-1.5 shrink-0 opacity-100 md:opacity-80 md:group-hover:opacity-100 transition-all">
         <button
           type="button"
           aria-label={t('edit')}
@@ -642,7 +677,7 @@ function HabitRow({
             e.stopPropagation();
             onStartEdit(habit);
           }}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-slate-700/50 transition-colors"
+          className="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-slate-700/50 transition-colors"
         >
           <Pencil size={15} />
         </button>
@@ -653,7 +688,7 @@ function HabitRow({
             e.stopPropagation();
             onDelete(habit.id);
           }}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+          className="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
         >
           <Trash2 size={15} />
         </button>

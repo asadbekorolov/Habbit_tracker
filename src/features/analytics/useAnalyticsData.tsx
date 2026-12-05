@@ -39,6 +39,10 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
   const [coachLoading, setCoachLoading] = useState(false);
   const [coachError, setCoachError] = useState("");
   const [showPremiumAI, setShowPremiumAI] = useState(false);
+  // Tasdiq oynasi qaysi rejimda ochilgan (yangi tahlil yoki yangilash)
+  const [premiumIsUpdate, setPremiumIsUpdate] = useState(false);
+  // Pullik so'rov ikki marta ketmasin (tez ikki bosish) — sinxron qulf
+  const aiRunningRef = useRef(false);
 
   const today = toDateStr();
 
@@ -339,7 +343,8 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
 
   const scrollToAICard = () => {
     setTimeout(() => {
-      const card = document.getElementById('ai-tahlil-card');
+      // Natija (va yuklanish holati) pastdagi tahlil kartasida
+      const card = document.getElementById('ai-tahlil-card-detail');
       if (card) {
         // 1. Direct scrollIntoView
         card.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -355,6 +360,18 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
   };
 
   async function handleAIAnalysisFlow(isUpdate = false) {
+    if (aiRunningRef.current) return;
+    aiRunningRef.current = true;
+    setCoachLoading(true);
+    try {
+      await runAIAnalysis(isUpdate);
+    } finally {
+      aiRunningRef.current = false;
+      setCoachLoading(false);
+    }
+  }
+
+  async function runAIAnalysis(isUpdate: boolean) {
     // 1. Refresh profile to get the most recent coin balance
     await refreshUserProfile();
 
@@ -362,7 +379,8 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
     const liveCoins = freshData?.coins ?? profile.coins ?? 0;
 
     if (liveCoins < PREMIUM_AI_COST) {
-      toast.error(`Tangalar yetarli emas! Sizda ${liveCoins} ta tanga bor. AI tahlil uchun ${PREMIUM_AI_COST} ta tanga kerak.`);
+      setShowPremiumAI(false);
+      toast.error(t('ai_coins_short').replace('{have}', String(liveCoins)).replace('{need}', String(PREMIUM_AI_COST)));
       return;
     }
 
@@ -469,10 +487,10 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
       setCoachGeneratedAt(generatedAt);
       upsertCoachNote(profile.id, JSON.stringify(report)).catch(() => {});
 
-      toast.success(isUpdate ? "Tahlil yangilandi!" : "AI Tahlil muvaffaqiyatli yakunlandi!");
+      toast.success(isUpdate ? t('ai_done_updated') : t('ai_done_new'));
     } catch (e: any) {
+      // Xato bitta joyda — tahlil kartasida (u yerga avtomatik o'tiladi)
       setCoachError(e?.message || t('ai_coach_error'));
-      toast.error(e?.message || "Xatolik yuz berdi.");
     } finally {
       setCoachLoading(false);
       // Haqiqiy balans serverdan (yechilgan yoki qaytarilgan tangalar)
@@ -480,12 +498,20 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
     }
   }
 
-  async function handleGenerateCoachNote() {
-    await handleAIAnalysisFlow(true);
+  // Har qanday pullik yo'l avval tasdiq oynasidan o'tadi (narx ko'rinadi)
+  function handleGenerateCoachNote() {
+    setPremiumIsUpdate(true);
+    setShowPremiumAI(true);
   }
 
-  async function handlePremiumAI() {
-    await handleAIAnalysisFlow(false);
+  function handlePremiumAI() {
+    setPremiumIsUpdate(false);
+    setShowPremiumAI(true);
+  }
+
+  async function confirmPremiumAI() {
+    if (!canGenerateCoachNote) return;
+    await handleAIAnalysisFlow(premiumIsUpdate);
   }
 
   // Heatmap: 90 days (o'z so'rovi — haftalik filtrda ham 90 kun to'liq)
@@ -725,6 +751,8 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
     handleAIAnalysisFlow,
     handleGenerateCoachNote,
     handlePremiumAI,
+    confirmPremiumAI,
+    premiumIsUpdate,
     heatmapByDate,
     heatmapData,
     categoryBalance,

@@ -12,6 +12,7 @@ import { respondTelegramRequest } from "../services/db";
 import { toast } from "sonner";
 import { useScrollLock } from "../hooks/useScrollLock";
 import { useHaptics } from "../hooks/useHaptics";
+import { ConfirmIconButton } from "./ConfirmIconButton";
 
 interface NotificationBellProps {
   profile: Profile;
@@ -244,17 +245,9 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                     </button>
                   )}
                   {notifications.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptics.impactLight();
-                        clearAll();
-                      }}
-                      title={t('notif_clear')}
-                      className="flex items-center justify-center w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    // Hammasi serverdan butunlay o'chadi — ikki bosqichli tasdiq
+                    <ConfirmIconButton icon={Trash2} label={t('notif_clear')}
+                      onConfirm={() => { haptics.impactLight(); clearAll(); }} />
                   )}
                   <button
                     type="button"

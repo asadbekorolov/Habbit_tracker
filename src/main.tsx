@@ -2,7 +2,7 @@
   import { createRoot } from "react-dom/client";
   import { QueryClientProvider } from "@tanstack/react-query";
   import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-  import { queryClient, queryPersister, CACHE_MAX_AGE, CACHE_BUSTER, shouldPersistQuery } from "./services/queryClient";
+  import { queryClient, queryPersister, CACHE_MAX_AGE, CACHE_BUSTER, shouldPersistQuery, clearQueryCache } from "./services/queryClient";
   import { BrowserRouter } from "react-router-dom";
   import React, { Component, ErrorInfo, ReactNode } from "react";
   import App from "./App.tsx";
@@ -11,6 +11,8 @@
   import { capturePendingReferral } from "./utils/referral";
   import { capturePendingPack } from "./utils/habitPack";
   import { themeService } from "./services/themeService";
+  import { AlertTriangle } from "lucide-react";
+  import { getT, type Lang } from "./utils/i18n";
 
   // Foydalanuvchi tanlagan ranglar — birinchi chizishdan oldin
   themeService.init();
@@ -41,25 +43,50 @@
 
     render() {
       if (this.state.hasError) {
+        // Chegara LangContext'dan tashqarida — til to'g'ridan-to'g'ri saqlangan tanlovdan
+        let lang: Lang = "uz";
+        try { lang = (localStorage.getItem("lang") as Lang) || "uz"; } catch { /* yo'q */ }
+        const t = getT(lang);
+        const err = this.state.error;
         return (
-          <div className="flex flex-col items-center justify-center min-h-screen bg-app text-white p-6 text-center">
-            <h1 className="text-2xl font-bold mb-4">Nimadir xato ketdi</h1>
-            <p className="text-gray-400 mb-6">Ilovani yuklashda xatolik yuz berdi. Iltimos, keshni tozalab qaytadan urinib ko'ring.</p>
+          <div className="flex flex-col items-center justify-center min-h-screen bg-app text-white px-6 py-10 text-center">
+            <div className="w-16 h-16 rounded-3xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-6">
+              <AlertTriangle className="w-8 h-8 text-rose-400" />
+            </div>
+            <h1 className="text-2xl font-bold mb-3">{t("crash_title")}</h1>
+            <p className="text-slate-400 mb-8 max-w-sm leading-relaxed">{t("crash_body")}</p>
 
-            <div className="w-full max-w-md text-left mb-6">
-              <p className="text-red-400 text-[10px] font-mono p-4 bg-black/40 rounded-xl overflow-auto max-h-64 whitespace-pre-wrap border border-red-500/20">
-                {this.state.error?.toString()}
-                {"\n\n"}
-                {this.state.error?.stack}
-              </p>
+            <div className="w-full max-w-xs flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="h-12 rounded-2xl bg-primary text-black font-bold active:scale-95 transition-transform"
+              >
+                {t("crash_reload")}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  // Buzilgan kesh sabab bo'lsa — tozalab qayta yuklash (kirish saqlanadi)
+                  try { await clearQueryCache(); } catch { /* yo'q */ }
+                  window.location.reload();
+                }}
+                className="h-12 rounded-2xl bg-white/5 border border-white/10 text-slate-200 font-semibold active:scale-95 transition-transform"
+              >
+                {t("crash_reset")}
+              </button>
             </div>
 
-            <button
-              onClick={() => window.location.reload()}
-              className="px-6 py-3 bg-[#4ADE80] text-black font-bold rounded-xl active:scale-95 transition-transform"
-            >
-              Qayta yuklash
-            </button>
+            {/* Texnik tafsilot yashirin: test qiluvchi skrinshot yubora oladi */}
+            {err && (
+              <details className="w-full max-w-md mt-8 text-left">
+                <summary className="text-xs text-slate-500 text-center cursor-pointer select-none">{t("crash_details")}</summary>
+                <p className="mt-3 text-red-400 text-[10px] font-mono p-4 bg-black/40 rounded-xl overflow-auto max-h-64 whitespace-pre-wrap border border-red-500/20 select-text">
+                  {err.toString()}
+                  {import.meta.env.DEV && err.stack ? `\n\n${err.stack}` : ""}
+                </p>
+              </details>
+            )}
           </div>
         );
       }

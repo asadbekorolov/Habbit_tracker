@@ -832,14 +832,6 @@ export default function App() {
         />
       )}
 
-      {showLevelToast && profile && (
-        <LevelUpToast
-          level={getLevel(profile.score || 0).level}
-          levelName={getLevel(profile.score || 0).label}
-          onClose={() => setShowLevelToast(false)}
-        />
-      )}
-
       {showAddHabitModal && profile && (
         <AddHabitModal
           isOpen={showAddHabitModal}

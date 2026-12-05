@@ -3,6 +3,7 @@ import { Trash2, Circle, Clock, MessageSquare, Pencil, ClipboardList, AlertTrian
 import { cleanHabitName } from "../../../../components/HabitIcon";
 import { getHabitCategory, getCategoryTheme } from "../../../../utils/categoryTheme";
 import type { GroupDetailState } from "../useGroupDetail";
+import { ConfirmIconButton } from "../../../../components/ConfirmIconButton";
 
 export function HabitsTab({ s }: { s: GroupDetailState }) {
   const { card, t, habits, todayLogs, error, setError, proofHabitId, setProofHabitId, setProofCount, showAddHabit, isAdmin, openEditHabit, handleDeleteHabit, statusIcon, statusBg, statusBorder } = s;
@@ -99,16 +100,13 @@ export function HabitsTab({ s }: { s: GroupDetailState }) {
                 </div>
                 {isAdmin && (
                   <div className="flex items-center gap-1 shrink-0">
-                    <button onClick={() => openEditHabit(habit)}
-                      className="p-1.5 rounded-lg opacity-40 hover:opacity-100 transition-opacity"
+                    <button type="button" onClick={() => openEditHabit(habit)} aria-label={t('edit')}
+                      className="w-10 h-10 flex items-center justify-center rounded-xl opacity-60 hover:opacity-100 transition-opacity"
                       style={{ color: "var(--muted-foreground)" }}>
                       <Pencil size={14} />
                     </button>
-                    <button onClick={() => handleDeleteHabit(habit.id)}
-                      className="p-1.5 rounded-lg opacity-40 hover:opacity-100 transition-opacity"
-                      style={{ color: "var(--coral-red)" }}>
-                      <Trash2 size={14} />
-                    </button>
+                    <ConfirmIconButton icon={Trash2} label={t('delete')}
+                      onConfirm={() => handleDeleteHabit(habit.id)} />
                   </div>
                 )}
               </div>

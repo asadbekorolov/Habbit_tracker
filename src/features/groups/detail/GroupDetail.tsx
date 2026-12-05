@@ -4,6 +4,7 @@ import { addGroupHabit, updateGroupHabit } from "../../../services/db";
 import type { Profile } from "../../../services/supabase";
 import { AddGroupHabitModal } from "../../../components/AddGroupHabitModal";
 import { useGroupDetail } from "./useGroupDetail";
+import { useConfirmTap } from "../../../hooks/useConfirmTap";
 import { HabitsTab } from "./tabs/HabitsTab";
 import { MembersTab } from "./tabs/MembersTab";
 import { LeaderboardTab } from "./tabs/LeaderboardTab";
@@ -17,6 +18,7 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
   onUserClick?: (userId: string) => void;
 }) {
   const s = useGroupDetail(props);
+  const leaveConfirm = useConfirmTap();
   const { group, onBack, inputStyle, t, activeTab, setActiveTab, members, habits, setHabits, pendingApprovals, loading, error, setError, loadError, copied, tgLink, showTgEdit, setShowTgEdit, tgInput, setTgInput, savingTg, proofHabitId, setProofHabitId, proofNote, setProofNote, proofCount, setProofCount, submitting, rejectLogId, setRejectLogId, rejectReason, setRejectReason, rejecting, showAddHabit, setShowAddHabit, editingHabitId, setEditingHabitId, isOwner, isAdmin, showSettings, setShowSettings, leaveError, setLeaveError, leaving, confirmDelete, setConfirmDelete, deletingGroup, submitHabit, handleRejectSubmit, resetHabitForm, handleLeaveGroup, handleDeleteGroup, copyInviteCode, handleSaveTgLink, tabs } = s;
 
 
@@ -191,11 +193,13 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
               <p className="text-xs mb-3" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{leaveError}</p>
             )}
 
-            <button type="button" onClick={handleLeaveGroup} disabled={leaving || deletingGroup}
-              className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2"
-              style={{ background: "rgba(255,255,255,0.05)", color: "var(--foreground)", opacity: leaving ? 0.6 : 1 }}>
+            <button type="button" onClick={() => leaveConfirm.tap("leave", handleLeaveGroup)} disabled={leaving || deletingGroup}
+              className={`w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 border transition-colors ${
+                leaveConfirm.isArmed("leave") ? "bg-rose-500/15 text-rose-400 border-rose-500/40" : "bg-white/5 border-transparent"
+              }`}
+              style={{ color: leaveConfirm.isArmed("leave") ? undefined : "var(--foreground)", opacity: leaving ? 0.6 : 1 }}>
               {leaving ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
-              {t('groups_leave')}
+              {leaveConfirm.isArmed("leave") ? t('groups_leave_confirm') : t('groups_leave')}
             </button>
 
             {isOwner && (

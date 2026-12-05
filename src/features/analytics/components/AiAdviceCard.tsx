@@ -3,7 +3,7 @@ import { Sparkles, Coins } from "lucide-react";
 import type { AnalyticsData } from "../useAnalyticsData";
 
 export function AiAdviceCard({ s }: { s: AnalyticsData }) {
-  const { setShowPremiumAI } = s;
+  const { handlePremiumAI, PREMIUM_AI_COST } = s;
 
   return (
     <div id="ai-tahlil-card" className="rounded-2xl p-5 mb-5 relative overflow-hidden group border border-amber-500/20"
@@ -19,10 +19,10 @@ export function AiAdviceCard({ s }: { s: AnalyticsData }) {
               Zaif odatlaringizni aniqlang va AI murabbiyidan shaxsiy tavsiyalar oling.
            </p>
            <button
-             onClick={() => setShowPremiumAI(true)}
+             onClick={handlePremiumAI}
              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black transition-all active:scale-95 flex items-center gap-2"
            >
-              AI Tahlilni Boshlash (200 <Coins className="w-3.5 h-3.5 fill-current" />)
+              AI Tahlilni Boshlash ({PREMIUM_AI_COST} <Coins className="w-3.5 h-3.5 fill-current" />)
            </button>
         </div>
       </div>

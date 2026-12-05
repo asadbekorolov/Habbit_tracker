@@ -21,6 +21,7 @@ import { getHabitCategory, getCategoryTheme } from "../../utils/categoryTheme";
 import { useScrollLock } from "../../hooks/useScrollLock";
 import { useHaptics } from "../../hooks/useHaptics";
 import { useProfile } from "../../store/UserContext";
+import { getManualMetrics, markManualMetrics, mergeHealthValues } from "../../utils/healthManual";
 
 interface HealthPageProps {
 }
@@ -192,17 +193,8 @@ export function HealthPage({}: HealthPageProps) {
     }
 
     const updatedValues = { ...values, [editingMetric]: finalVal };
-    const todayKey = today;
-    const userPayload = {
-      ...updatedValues,
-      userId: profile.id,
-      date: todayKey,
-      isManual: true,
-      updatedAt: new Date().toISOString()
-    };
-
-    localStorage.setItem(`health_metrics_user_${todayKey}`, JSON.stringify(userPayload));
-    localStorage.setItem(`health_metrics_${todayKey}`, JSON.stringify(updatedValues));
+    localStorage.setItem(`health_metrics_${today}`, JSON.stringify(updatedValues));
+    markManualMetrics(today, [editingMetric]);
 
     setValues(updatedValues);
     if (finalVal !== null) {
@@ -232,29 +224,22 @@ export function HealthPage({}: HealthPageProps) {
     setEnteredKeys((prev) => new Set(prev).add("water_glasses"));
     setTouched((prev) => new Set(prev).add("water_glasses"));
 
-    const todayKey = today;
-    localStorage.setItem(`health_metrics_user_${todayKey}`, JSON.stringify({
-      ...updatedValues,
-      userId: profile.id,
-      date: todayKey,
-      isManual: true,
-      updatedAt: new Date().toISOString()
-    }));
+    localStorage.setItem(`health_metrics_${today}`, JSON.stringify(updatedValues));
+    markManualMetrics(today, ["water_glasses"]);
 
+    // Yetib bormasa — keyingi ochilishda qayta yuboriladi (loadData)
     upsertHealthLog(profile.id, today, { water_glasses: nextVal }).catch(() => {});
   };
 
   const loadData = useCallback(async (silentSync = false) => {
     if (!silentSync) setLoading(true);
 
-    const todayKey = today;
-    const userKey = `health_metrics_user_${todayKey}`;
-    const cacheKey = `health_metrics_${todayKey}`;
-
-    const savedManual = localStorage.getItem(userKey);
-    const cached = savedManual || localStorage.getItem(cacheKey);
-
-    let isManual = !!savedManual;
+    const cacheKey = `health_metrics_${today}`;
+    const cached = localStorage.getItem(cacheKey);
+    // Faqat foydalanuvchi o'zi kiritgan ko'rsatkichlar — sinxron ularga tegmaydi,
+    // qolganlari (qadam, uyqu) Health Connect'dan yangilanaveradi.
+    const manual = getManualMetrics(today);
+    let local: Record<string, number | null> | null = null;
 
     if (cached) {
       try {
@@ -274,15 +259,14 @@ export function HealthPage({}: HealthPageProps) {
           if (nextValues[k] != null) entered.add(k);
         });
         setEnteredKeys(entered);
-
-        if (parsed.isManual) isManual = true;
+        local = nextValues;
       } catch (e) {
         console.warn("Failed to parse health cache", e);
       }
     }
 
     try {
-      if (Capacitor.isNativePlatform() && !isManual) {
+      if (Capacitor.isNativePlatform()) {
         try {
           // Faqat Health Connect (qadam va uyqu). Ekran vaqtini Android ilovaga
           // bermaydi (UsageStats native ko'prigi yo'q) — u qo'lda kiritiladi.
@@ -297,8 +281,8 @@ export function HealthPage({}: HealthPageProps) {
       // Health Connect sinxronidan keyin haftalik grafik ham yangilansin.
       refreshWeekly();
 
-      if (logData && !isManual) {
-        const nextValues = {
+      if (logData) {
+        const serverValues = {
           steps: logData.steps ?? 0,
           water_glasses: logData.water_glasses ?? 0,
           screen_time_hours: logData.screen_time_hours ?? 0,
@@ -306,16 +290,27 @@ export function HealthPage({}: HealthPageProps) {
           calories: (logData as any).calories ?? null,
           heart_rate: (logData as any).heart_rate ?? null,
         };
+        const { values: nextValues, pending } = mergeHealthValues(serverValues, local, manual);
         setValues(nextValues);
 
         localStorage.setItem(cacheKey, JSON.stringify(nextValues));
 
         const entered = new Set<Metric>();
         (Object.keys(nextValues) as Metric[]).forEach((k) => {
-          if ((logData as any)?.[k] != null) entered.add(k);
+          if (nextValues[k] != null) entered.add(k);
         });
         setEnteredKeys(entered);
         setTouched(new Set());
+
+        // Internet yo'qligida saqlangan qo'lda kiritishlar — endi serverga
+        if (Object.keys(pending).length > 0) {
+          upsertHealthLog(profile.id, today, pending as any).then(refreshWeekly).catch(() => {});
+        }
+      } else if (local && manual.size > 0) {
+        const pending = Object.fromEntries([...manual].filter((k) => k in local!).map((k) => [k, local![k]]));
+        if (Object.keys(pending).length > 0) {
+          upsertHealthLog(profile.id, today, pending as any).then(refreshWeekly).catch(() => {});
+        }
       }
 
     } catch (e) {
@@ -337,22 +332,12 @@ export function HealthPage({}: HealthPageProps) {
     if (touched.size === 0) return;
     setSaving(true);
 
-    const todayKey = today;
-    const updatedAt = new Date().toISOString();
-
     const sanitizedValues = { ...values };
     setValues(sanitizedValues);
 
     try {
-      const userPayload = {
-        ...sanitizedValues,
-        userId: profile.id,
-        date: todayKey,
-        isManual: true,
-        updatedAt
-      };
-      localStorage.setItem(`health_metrics_user_${todayKey}`, JSON.stringify(userPayload));
-      localStorage.setItem(`health_metrics_${todayKey}`, JSON.stringify(sanitizedValues));
+      localStorage.setItem(`health_metrics_${today}`, JSON.stringify(sanitizedValues));
+      markManualMetrics(today, touched);
     } catch (storageErr) {
       console.warn("LocalStorage save error:", storageErr);
     }

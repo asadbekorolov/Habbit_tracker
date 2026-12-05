@@ -37,9 +37,9 @@ export function NumericMetrics({ inputStyle, profile, logDate, locked }: { input
       await upsertHabitMetric(profile.id, key, logDate, value);
       setSaved(value);
       toast.success(t('log_metrics_saved'));
-    } catch (e: any) {
-      toast.info("Mahalliy saqlandi");
-      setSaved(value);
+    } catch {
+      // Saqlanmadi — qiymat "o'zgargan" bo'lib qoladi, saqlash tugmasi faol
+      toast.error(t('log_metrics_save_error'));
     } finally {
       setSaving(false);
     }
@@ -87,7 +87,7 @@ function MetricSlider({ label, value, onChange, max, target, color, unit, step =
         <span className="font-bold text-white text-sm">{label}</span>
         <div className="flex items-center gap-3">
            <span className="text-xs font-mono text-emerald-400 font-black">{value} / {target} {unit.slice(0,3)}</span>
-           <button onClick={onSave} disabled={!canSave} className="p-2 rounded-xl bg-white/5 border border-white/10 text-emerald-400 disabled:opacity-30">
+           <button type="button" onClick={onSave} disabled={!canSave} aria-label={t('save')} className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-emerald-400 disabled:opacity-30">
              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
            </button>
         </div>

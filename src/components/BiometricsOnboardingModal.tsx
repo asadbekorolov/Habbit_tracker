@@ -144,19 +144,10 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
       onProfileUpdate?.(mergedProfile);
       if (onClose) onClose();
     } catch (e: any) {
+      // Saqlanmadi — oyna ochiq qoladi, kiritilganlar yo'qolmaydi, sababi ko'rinadi.
+      // (Avval "saqlandi" deb yopilardi, ma'lumot esa serverga yetmasdi.)
       console.error("Biometrics update submission error:", e);
-      // Fallback: save flag locally and update UI state anyway so user is not stuck
-      try {
-        localStorage.setItem(`biometrics_completed_${targetUserId}`, 'true');
-      } catch {}
-      onProfileUpdate?.({
-        ...profile,
-        height_cm: heightCm,
-        weight_kg: weightKg,
-        birth_date: birthDate,
-        gender,
-      });
-      if (onClose) onClose();
+      setError(t('bio_save_error'));
     } finally {
       setSaving(false);
     }
@@ -179,7 +170,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
         role="dialog"
         aria-modal="true"
         aria-label="Shaxsiy ko'rsatkichlar"
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-app/95 backdrop-blur-2xl touch-none overscroll-contain"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-app/95 backdrop-blur-2xl overscroll-contain"
         onClick={handleClose}
       >
         <motion.div
@@ -187,7 +178,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="w-full max-w-sm rounded-3xl p-6 sm:p-7 bg-slate-900/90 border border-slate-800/90 text-white shadow-2xl space-y-5 relative"
+          className="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl p-6 sm:p-7 bg-slate-900/90 border border-slate-800/90 text-white shadow-2xl space-y-5 relative"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}

@@ -4,7 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMyGroupsQuery, queryKeys } from "../../hooks/queries";
 import { motion } from "framer-motion";
 import { useLang } from "../../store/LangContext";
-import { Users, Plus, LogIn, Copy, Crown, Loader2, X, ChevronRight, Compass, AlertTriangle } from "lucide-react";
+import { Users, Plus, LogIn, Copy, Crown, Loader2, X, ChevronRight, Compass, AlertTriangle, Globe, Lock } from "lucide-react";
+import { toast } from "sonner";
+import { copyText } from "../../utils/share";
 import { createGroup, joinGroup } from "../../services/db";
 import { trackEvent } from "../../utils/analytics";
 import { useProfile } from "../../store/UserContext";
@@ -276,16 +278,17 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
           {groups.filter(g => subView === 'my' ? true : g.is_public).map((group) => {
             const isOwner = group.admin_id === profile.id;
             const adminProfile = group.admin_profile;
-            // Mock data for new UI elements
-            const memberCount = group.member_count || 1;
-            const maxMembers = 20;
-            const groupProgress = 65; // Mock progress
+            const openGroup = () => { setSelectedGroup(group); setView("detail"); };
 
             return (
               <motion.div
                 whileTap={{ scale: 0.98 }}
                 key={group.id}
-                className="p-5 rounded-[2rem] bg-white dark:bg-[#161B22]/60 backdrop-blur-xl border border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 transition-all shadow-sm dark:shadow-xl group relative overflow-hidden"
+                role="button"
+                tabIndex={0}
+                onClick={openGroup}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openGroup(); } }}
+                className="cursor-pointer p-5 rounded-[2rem] bg-white dark:bg-[#161B22]/60 backdrop-blur-xl border border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 transition-all shadow-sm dark:shadow-xl group relative overflow-hidden"
               >
                 <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl pointer-events-none" />
                 <div className="flex items-start gap-4">
@@ -299,36 +302,32 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
                       {isOwner && <Crown size={16} className="text-amber-500 dark:text-amber-400" />}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0 mt-1.5">
-                       <span className="text-[10px] font-['Geist_Mono',monospace] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700/60 uppercase tracking-tight shrink-0">
-                          {memberCount}/{maxMembers} A'ZO
-                       </span>
-                       <span className="text-[10px] font-['Geist_Mono',monospace] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-950/60 text-emerald-400 border border-emerald-500/30 uppercase tracking-tight shrink-0">
-                          BUGUN {groupProgress}%
-                       </span>
-                    </div>
-
-                    <div className="mt-3 w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-                       <motion.div
-                         initial={{ width: 0 }}
-                         animate={{ width: `${groupProgress}%` }}
-                         className="h-full bg-emerald-500"
-                       />
+                    {/* Faqat haqiqiy ma'lumot: ochiq/yopiq va admin (avval bu yerda
+                        "x/20 A'ZO" va "BUGUN 65%" soxta raqamlari turardi) */}
+                    <div className="flex items-center gap-1.5 mt-1.5 min-w-0">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700/60 shrink-0">
+                        {group.is_public ? <Globe size={11} /> : <Lock size={11} />}
+                        {group.is_public ? t('groups_badge_public') : t('groups_badge_private')}
+                      </span>
+                      {!isOwner && adminProfile && (
+                        <span className="text-[11px] text-slate-500 truncate">
+                          {adminProfile.display_name || adminProfile.username}
+                        </span>
+                      )}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => { setSelectedGroup(group); setView("detail"); }}
-                    className="self-center w-9 h-9 rounded-2xl bg-slate-800/60 border border-slate-700/60 shrink-0 flex items-center justify-center text-emerald-400 hover:bg-emerald-500 hover:text-slate-950 transition-all cursor-pointer"
+                  <span
+                    aria-hidden="true"
+                    className="self-center w-10 h-10 rounded-2xl bg-slate-800/60 border border-slate-700/60 shrink-0 flex items-center justify-center text-emerald-400"
                   >
                     <ChevronRight className="w-5 h-5 stroke-[2.2]" />
-                  </button>
+                  </span>
                 </div>
 
                 {isOwner && group.invite_code && (
                   <div className="mt-4 pt-4 border-t border-white/5 flex items-center justify-between">
                     <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('groups_code')}</span>
-                    <button onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(group.invite_code); }} className="flex items-center gap-1.5 text-xs font-black px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 active:scale-95 transition-all">
+                    <button type="button" onClick={async (e) => { e.stopPropagation(); if (await copyText(group.invite_code)) toast.success(t('copied')); }} className="flex items-center gap-1.5 text-xs font-black px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 active:scale-95 transition-all">
                       <Copy size={12} />
                       <span style={{ fontFamily: "'Geist Mono', monospace" }}>{group.invite_code}</span>
                     </button>

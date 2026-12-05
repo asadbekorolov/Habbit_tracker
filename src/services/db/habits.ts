@@ -86,6 +86,15 @@ export async function deleteHabit(habitId: string) {
   if (error) throw error
 }
 
+/** O'chirishni bekor qilish ("Qaytarish"): odat va butun tarixi joyida qolgan */
+export async function restoreHabit(habitId: string) {
+  const { error } = await supabase
+    .from('habits')
+    .update({ is_active: true })
+    .eq('id', habitId)
+  if (error) throw error
+}
+
 // ─── HABIT LOGS ────────────────────────────────────────────
 export async function getTodayLogs(userId: string) {
   return getLogsForDate(userId, toDateStr())

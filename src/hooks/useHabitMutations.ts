@@ -48,7 +48,9 @@ export function useHabitMutations(uid: string) {
   async function create(data: HabitFormData): Promise<Habit> {
     const habit = await addMutation.mutateAsync({ userId: uid, ...data });
     trackEvent('habit_created', { type: data.type }, uid);
-    if (data.reminder) await setHabitReminder(habit.id, data.name, data.reminder);
+    // Odat allaqachon yaratildi — eslatma qo'yilmasa ham xato deb ko'rsatmaymiz
+    // (aks holda foydalanuvchi qayta bosib, ikkinchi nusxa yaratadi).
+    if (data.reminder) await setHabitReminder(habit.id, data.name, data.reminder).catch((e) => console.warn('reminder', e));
     return habit;
   }
 

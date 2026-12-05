@@ -2,6 +2,7 @@
 import { Crown, Loader2, CheckCircle2, UserPlus, Clock, UserMinus, Shield, ArrowRightLeft } from "lucide-react";
 import { isStarActive } from "../../../../services/db";
 import { UserBadge } from "../../../../components/UserBadge";
+import { ConfirmIconButton } from "../../../../components/ConfirmIconButton";
 import type { GroupDetailState } from "../useGroupDetail";
 import { publicName, nameInitials } from "../../../../utils/publicName";
 
@@ -96,11 +97,9 @@ export function MembersTab({ s }: { s: GroupDetailState }) {
                           </button>
                         </>
                       )}
-                      <button type="button" title={t('groups_kick')}
-                        onClick={() => handleKickMember(m.user_id)}
-                        className="p-1.5 rounded-lg" style={{ color: "#F87171" }}>
-                        <UserMinus size={13} />
-                      </button>
+                      <ConfirmIconButton icon={UserMinus} label={t('groups_kick')}
+                        busy={memberActionId === m.user_id}
+                        onConfirm={() => handleKickMember(m.user_id)} />
                     </>
                   )}
                 </div>

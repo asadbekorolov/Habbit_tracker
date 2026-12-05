@@ -1,6 +1,7 @@
 // Guruh tafsilotlari — TeamsTab.
 import { Users, Plus, Check, Loader2, Trash2, Pencil, AlertTriangle } from "lucide-react";
 import type { GroupDetailState } from "../useGroupDetail";
+import { ConfirmIconButton } from "../../../../components/ConfirmIconButton";
 import { publicName, nameInitials } from "../../../../utils/publicName";
 
 export function TeamsTab({ s }: { s: GroupDetailState }) {
@@ -80,14 +81,9 @@ export function TeamsTab({ s }: { s: GroupDetailState }) {
                     >
                       <Pencil size={11} /> {t('groups_manage')}
                     </button>
-                    <button
-                      onClick={() => handleDeleteTeam(team.id)}
-                      disabled={deletingTeam === team.id}
-                      className="p-1.5 rounded-lg"
-                      style={{ color: "var(--coral-red)", opacity: deletingTeam === team.id ? 0.4 : 0.6 }}
-                    >
-                      {deletingTeam === team.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                    </button>
+                    <ConfirmIconButton icon={Trash2} label={t('delete')}
+                      busy={deletingTeam === team.id}
+                      onConfirm={() => handleDeleteTeam(team.id)} />
                   </div>
                 )}
               </div>

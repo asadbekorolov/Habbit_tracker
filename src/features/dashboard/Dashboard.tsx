@@ -5,6 +5,7 @@ import { getTashkentToday } from "../../utils/date";
 import { isMeasurable } from "../../utils/habitMetrics";
 import type { Habit, Profile } from "../../services/supabase";
 import { useProfile } from "../../store/UserContext";
+import { toast } from "sonner";
 import { useLang } from "../../store/LangContext";
 import { useHabitDay } from "../../hooks/useHabitDay";
 import { useFailReasonFlow } from "../habits/useFailReasonFlow";
@@ -100,13 +101,16 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
     }
   };
 
+  // Xato bo'lsa oyna ochiq qoladi va sababini ko'rsatadi (AddHabitModal);
+  // muvaffaqiyatda oyna o'zi yopiladi.
   const handleAddNewHabit = async (habitData: HabitFormData) => {
     try {
       await create({ ...habitData, emoji: habitData.emoji || "Sparkles", type: habitData.type || "positive" });
     } catch (e) {
       console.error("Failed to add habit to DB:", e);
+      throw new Error(t("habits_add_error"));
     }
-    setIsAddModalOpen(false);
+    toast.success(t("habit_added").replace("{name}", habitData.name));
   };
 
   const keptNegative = day.negative.filter((h) => day.entryOf(h.id).status === "done").length;

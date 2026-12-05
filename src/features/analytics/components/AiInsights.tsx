@@ -74,7 +74,7 @@ export function AiInsights({ s }: { s: AnalyticsData }) {
                   type="button"
                   onClick={handleGenerateCoachNote}
                   disabled={coachLoading}
-                  className="flex items-center gap-1 text-xs font-semibold text-amber-400"
+                  className="h-10 -mr-2 px-2 rounded-xl flex items-center gap-1 text-xs font-semibold text-amber-400 shrink-0"
                   style={{ opacity: coachLoading ? 0.6 : 1 }}
                 >
                   {coachLoading ? <Loader2 size={12} className="animate-spin" /> : <RotateCw className="w-3.5 h-3.5" />}
