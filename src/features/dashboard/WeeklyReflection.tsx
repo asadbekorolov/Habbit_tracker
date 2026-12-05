@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { ChevronLeft, ChevronRight, Save, Sparkles, TrendingUp, Lock, AlertTriangle } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronLeft, ChevronRight, ChevronDown, Save, Sparkles, TrendingUp, Lock, AlertTriangle, NotebookPen, CheckCircle2 } from "lucide-react";
 import { getWeeklyReflection, upsertWeeklyReflection } from "../../services/db";
 import type { Profile } from "../../services/supabase";
 import { tashkentTodayAnchor, getTashkentHour, toDateStr } from "../../utils/date";
@@ -31,8 +32,14 @@ function formatWeekRange(weekStart: string, lang: Lang): string {
   return `${start.getDate()} ${MONTHS_SHORT[lang][start.getMonth()]} — ${end.getDate()} ${MONTHS_SHORT[lang][end.getMonth()]} ${end.getFullYear()}`;
 }
 
+/**
+ * Haftalik sarhisob — ixtiyoriy. Sukut bo'yicha bitta ixcham qatorga
+ * yig'ilgan (bosim bo'lmasin): holat yozuvi ko'rinadi, bosilsa ochiladi.
+ */
 export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
   const { t, lang } = useLang();
+  const [open, setOpen] = useState(false);
+  const [thisWeekWritten, setThisWeekWritten] = useState(false);
   const todayWeekStart = getWeekStart();
   const [weekStart, setWeekStart] = useState(todayWeekStart);
   const [wentWell, setWentWell] = useState("");
@@ -63,13 +70,14 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
       const data = await getWeeklyReflection(profile.id, weekStart);
       setWentWell(data?.went_well || "");
       setImproveNext(data?.improve_next || "");
+      if (weekStart === todayWeekStart) setThisWeekWritten(!!(data?.went_well?.trim() || data?.improve_next?.trim()));
     } catch {
       setWentWell("");
       setImproveNext("");
     } finally {
       setLoading(false);
     }
-  }, [profile.id, weekStart]);
+  }, [profile.id, weekStart, todayWeekStart]);
 
   useEffect(() => { loadReflection(); }, [loadReflection]);
 
@@ -93,6 +101,7 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
     setSaveError("");
     try {
       await upsertWeeklyReflection(profile.id, weekStart, wentWell, improveNext);
+      setThisWeekWritten(!!(wentWell.trim() || improveNext.trim()));
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (e: any) {
@@ -122,8 +131,53 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
     opacity: isReadOnly ? 0.5 : 1,
   };
 
+  // Yig'ilgan qatordagi holat — doim joriy hafta haqida
+  const status = thisWeekWritten
+    ? { text: t("reflect_status_done"), tone: "text-emerald-300", Icon: CheckCircle2 }
+    : isWeekendWindow
+    ? { text: t("reflect_status_open"), tone: "text-emerald-300", Icon: Sparkles }
+    : { text: t("reflect_status_locked"), tone: "text-slate-500", Icon: Lock };
+  const StatusIcon = status.Icon;
+
+  function toggle() {
+    // Yig'ilganda joriy haftaga qaytamiz — keyingi ochilishda shu hafta
+    if (open && weekStart !== todayWeekStart) setWeekStart(todayWeekStart);
+    setOpen(!open);
+  }
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-left active:scale-[0.99] transition-all cursor-pointer ${
+          isWeekendWindow && !thisWeekWritten ? "bg-emerald-500/[0.06] border-emerald-500/25" : "bg-slate-900/50 border-slate-800/80"
+        }`}
+      >
+        <span className="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/50 flex items-center justify-center shrink-0">
+          <NotebookPen size={17} className="text-slate-300" />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-semibold text-white">{t("journal_weekly_section")}</span>
+          <span className={`flex items-center gap-1 text-[11px] leading-snug ${status.tone}`}>
+            <StatusIcon size={11} className="shrink-0" /> <span>{status.text}</span>
+          </span>
+        </span>
+        <ChevronDown size={18} className={`text-slate-500 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      <AnimatePresence initial={false}>
+      {open && (
+      <motion.div
+        key="body"
+        initial={{ height: 0, opacity: 0 }}
+        animate={{ height: "auto", opacity: 1 }}
+        exit={{ height: 0, opacity: 0 }}
+        transition={{ duration: 0.22 }}
+        className="overflow-hidden"
+      >
+      <div className="flex flex-col gap-4">
       {/* Week navigator */}
       <div style={card} className="p-4">
         <div className="flex items-center justify-between">
@@ -175,7 +229,7 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
                 key={i}
                 className="flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-lg"
                 style={{
-                  background: isToday ? "#4ADE80" : "rgba(255,255,255,0.03)",
+                  background: isToday ? "var(--color-emerald-400)" : "rgba(255,255,255,0.03)",
                   opacity: isPast ? 1 : 0.35,
                   minWidth: 36,
                 }}
@@ -196,8 +250,8 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
       <div style={card} className="p-4">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-            style={{ background: "rgba(74,222,128,0.15)" }}>
-            <Sparkles size={14} style={{ color: "#4ADE80" }} />
+            style={{ background: "rgb(var(--brand-light-rgb) / 0.15)" }}>
+            <Sparkles size={14} style={{ color: "var(--color-emerald-400)" }} />
           </div>
           <div>
             <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
@@ -272,8 +326,8 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
         style={{
           background: isReadOnly
             ? "rgba(255,255,255,0.06)"
-            : saved ? ("rgba(74,222,128,0.15)") : "#4ADE80",
-          color: isReadOnly ? "var(--muted-foreground)" : saved ? "#4ADE80" : "#0a0a0a",
+            : saved ? ("rgb(var(--brand-light-rgb) / 0.15)") : "var(--color-emerald-400)",
+          color: isReadOnly ? "var(--muted-foreground)" : saved ? "var(--color-emerald-400)" : "#0a0a0a",
           border: !isReadOnly && saved ? "1px solid rgba(74,222,128,0.4)" : "none",
           opacity: saving ? 0.7 : 1,
         }}
@@ -284,6 +338,10 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
       {saveError && (
         <p className="text-xs text-center" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{saveError}</p>
       )}
+      </div>
+      </motion.div>
+      )}
+      </AnimatePresence>
     </div>
   );
 }

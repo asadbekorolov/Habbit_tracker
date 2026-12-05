@@ -1664,4 +1664,7 @@ export const en: Dict = {
   help_contact_sub: "Telegram support",
   help_guide: "Guide & FAQ",
   help_guide_sub: "About XP, coins and Health Connect",
+  reflect_status_open: "Week done — write a recap if you like",
+  reflect_status_locked: "Optional · opens Saturday at 18:00",
+  reflect_status_done: "This week's recap is written",
 }

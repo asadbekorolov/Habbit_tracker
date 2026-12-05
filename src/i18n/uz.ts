@@ -1662,6 +1662,9 @@ export const uz = {
   help_contact_sub: "Telegram qo'llab-quvvatlash xizmati",
   help_guide: "Qo'llanma va FAQ",
   help_guide_sub: "XP, tangalar va Health Connect haqida",
+  reflect_status_open: "Hafta tugadi — xohlasangiz yozing",
+  reflect_status_locked: "Ixtiyoriy · Shanba 18:00 dan ochiladi",
+  reflect_status_done: "Bu hafta sarhisobi yozildi",
 }
 
 export type Dict = typeof uz

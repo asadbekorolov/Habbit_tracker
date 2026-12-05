@@ -1664,4 +1664,7 @@ export const ru: Dict = {
   help_contact_sub: "Поддержка в Telegram",
   help_guide: "Руководство и FAQ",
   help_guide_sub: "Об XP, монетах и Health Connect",
+  reflect_status_open: "Неделя позади — можно подвести итоги",
+  reflect_status_locked: "По желанию · откроется в субботу в 18:00",
+  reflect_status_done: "Итоги этой недели записаны",
 }
