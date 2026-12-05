@@ -1,12 +1,14 @@
-// "Odatlarni ulashish": tanlangan odatlardan to'plam (059) yaratib, havola
-// beradi. Ilovada to'plamni .idrok fayl sifatida ham yuborish mumkin —
-// qabul qiluvchi faylni bosganda to'plam to'g'ridan-to'g'ri IDROK'da ochiladi.
+// "Odatlarni ulashish": tanlangan odatlardan to'plam (059) yaratadi. Bitta
+// "Ulashish" tugmasi: ilovada .idrok fayl tizimning ulashish oynasi orqali
+// yuboriladi (Telegram yoki boshqasi — foydalanuvchi tanlaydi), qabul
+// qiluvchi faylni bosganda to'plam darhol IDROK'da ochiladi. Vebda (yoki
+// fayl yuborilmasa) — havola ulashiladi.
 // Maxfiylik: salbiy (cheklov) odatlar sukut bo'yicha belgilanmagan.
 import { useMemo, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { X, Share2, Check, Copy, Send, Loader2, AlertTriangle, ShieldAlert, Link2, Package, FileDown } from "lucide-react";
+import { X, Share2, Check, Loader2, AlertTriangle, ShieldAlert, Link2, Package } from "lucide-react";
 import { useLang } from "../../store/LangContext";
 import { useProfile } from "../../store/UserContext";
 import { useScrollLock } from "../../hooks/useScrollLock";
@@ -14,7 +16,7 @@ import { useReferralInfoQuery } from "../../hooks/queries";
 import { createHabitPack } from "../../services/db";
 import { HabitIcon, cleanHabitName } from "../../components/HabitIcon";
 import { defaultPackSelection, packLink } from "../../utils/habitPack";
-import { copyText, openExternal, shareLink, shareTextFile, telegramShareUrl } from "../../utils/share";
+import { shareLink, shareTextFile } from "../../utils/share";
 import { buildPackFile, packFileName } from "../../utils/incomingLink";
 import type { Habit } from "../../services/supabase";
 
@@ -36,8 +38,7 @@ export function ShareHabitsModal({ isOpen, onClose, habits }: ShareHabitsModalPr
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<{ code: string; count: number; title: string } | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [sharingFile, setSharingFile] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const isNative = Capacitor.isNativePlatform();
 
   // Ro'yxatdagi tartibda (salbiylar oxirida emas — foydalanuvchi ko'rgan tartib)
@@ -78,34 +79,27 @@ export function ShareHabitsModal({ isOpen, onClose, habits }: ShareHabitsModalPr
     }
   }
 
-  async function handleCopy() {
-    if (await copyText(link)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } else toast.error(t("ref_copy_failed"));
-  }
-
-  async function handleShareFile() {
-    if (!result || sharingFile) return;
-    setSharingFile(true);
-    try {
-      const content = buildPackFile({ code: result.code, title: result.title, ref: refInfo?.code ?? null, url: link });
-      const r = await shareTextFile(content, {
-        fileName: packFileName(result.title),
-        title: t("pack_share_title"),
-        text: `${shareText}
-${link}`,
-      });
-      if (r === "failed") toast.error(t("pack_share_file_failed"));
-    } finally {
-      setSharingFile(false);
-    }
-  }
-
   async function handleShare() {
-    const r = await shareLink({ title: t("pack_share_title"), text: shareText, url: link });
-    if (r === "copied") toast.success(t("ref_link_copied"));
-    else if (r === "failed") toast.error(t("ref_copy_failed"));
+    if (!result || sharing) return;
+    setSharing(true);
+    try {
+      if (isNative) {
+        const content = buildPackFile({ code: result.code, title: result.title, ref: refInfo?.code ?? null, url: link });
+        const r = await shareTextFile(content, {
+          fileName: packFileName(result.title),
+          title: t("pack_share_title"),
+          text: `${shareText}
+${link}`,
+        });
+        if (r !== "failed") return;
+      }
+      // Veb yoki fayl yuborilmadi — havola bilan
+      const r = await shareLink({ title: t("pack_share_title"), text: shareText, url: link });
+      if (r === "copied") toast.success(t("ref_link_copied"));
+      else if (r === "failed") toast.error(t("ref_copy_failed"));
+    } finally {
+      setSharing(false);
+    }
   }
 
   return createPortal(
@@ -157,32 +151,15 @@ ${link}`,
               </div>
             </div>
 
-            {isNative && (
-              <button
-                type="button"
-                onClick={handleShareFile}
-                disabled={sharingFile}
-                className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-left bg-emerald-500 text-[#05210f] disabled:opacity-60 active:scale-[0.99]"
-              >
-                {sharingFile ? <Loader2 size={18} className="animate-spin shrink-0" /> : <FileDown size={18} className="shrink-0" />}
-                <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-bold leading-tight">{t("pack_share_file_btn")}</span>
-                  <span className="block text-[11px] font-medium opacity-80 leading-snug mt-0.5">{t("pack_share_file_hint")}</span>
-                </span>
-              </button>
-            )}
-
-            <div className="grid grid-cols-3 gap-2">
-              <button type="button" onClick={handleCopy} className="flex flex-col items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[11px] leading-tight text-center font-semibold bg-slate-800/80 text-slate-200 border border-slate-700/60 active:scale-[0.98]">
-                {copied ? <Check size={17} /> : <Copy size={17} />} {copied ? t("ref_copied") : t("pack_copy_link")}
-              </button>
-              <button type="button" onClick={() => openExternal(telegramShareUrl(link, shareText))} className="flex flex-col items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[11px] leading-tight text-center font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 active:scale-[0.98]">
-                <Send size={17} /> {t("share_btn_telegram")}
-              </button>
-              <button type="button" onClick={handleShare} className="flex flex-col items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[11px] leading-tight text-center font-semibold bg-emerald-500 text-[#05210f] active:scale-[0.98]">
-                <Share2 size={17} /> {t("share_btn_share")}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleShare}
+              disabled={sharing}
+              className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold bg-emerald-500 text-[#05210f] disabled:opacity-60 active:scale-[0.99]"
+            >
+              {sharing ? <Loader2 size={18} className="animate-spin" /> : <Share2 size={18} />}
+              {t("share_btn_share")}
+            </button>
             <p className="text-[11px] text-slate-500 leading-relaxed">{t("pack_result_hint")}</p>
           </div>
         ) : (
