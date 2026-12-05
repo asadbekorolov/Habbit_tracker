@@ -7,7 +7,6 @@ import { normalizeApostrophes } from '../../utils/text'
 import { st } from '../../utils/serviceT'
 import { tashkentTodayAnchor, toDateStr, isTashkentDateOpen } from '../../utils/date'
 import { fetchAllPages } from '../../utils/pagination'
-import { nativeNotificationService } from '../nativeNotificationService'
 import { COMPACT_LOG_COLUMNS, isHabitLogSuccess, type CompactLog } from './core'
 
 // ─── HABITS ────────────────────────────────────────────────
@@ -581,253 +580,163 @@ export async function cleanupExpiredFrame(userId: string): Promise<string | null
 
 // ─── ROUTINES & ROUTINE ITEMS ──────────────────────────────────────────────
 
-export async function fetchRoutines(userId: string): Promise<Routine[]> {
-  try {
+// ─── KUN TARTIBI (063) ──────────────────────────────────────────────────
+// Xatolar YASHIRILMAYDI: har bir funksiya muvaffaqiyatsiz bo'lsa RoutineError
+// tashlaydi, UI foydalanuvchiga tushunarli sabab ko'rsatadi. Eslatmalarni
+// bu yerda emas, useRoutineReminders (ilova darajasida) qo'yadi.
 
-    const { data, error } = await supabase
+export type RoutineErrorCode = 'setup' | 'denied' | 'network' | 'unknown'
+
+export class RoutineError extends Error {
+  code: RoutineErrorCode
+  constructor(code: RoutineErrorCode, message: string) {
+    super(message)
+    this.name = 'RoutineError'
+    this.code = code
+  }
+}
+
+function routineError(error: { message?: string; code?: string } | null | undefined): RoutineError {
+  const msg = error?.message || ''
+  const lower = msg.toLowerCase()
+  const code = error?.code || ''
+  if (code === '42P01' || code === 'PGRST205' || code === 'PGRST204' || lower.includes('does not exist') || lower.includes('schema cache'))
+    return new RoutineError('setup', st('routine_err_setup'))
+  if (code === '42501' || lower.includes('row-level security') || lower.includes('permission denied') || code === 'PGRST301' || lower.includes('jwt'))
+    return new RoutineError('denied', st('routine_err_denied'))
+  if (lower.includes('fetch') || lower.includes('network') || lower.includes('timeout'))
+    return new RoutineError('network', st('svc_offline'))
+  return new RoutineError('unknown', msg || st('routine_err_unknown'))
+}
+
+async function run<T = any>(p: PromiseLike<{ data: T | null; error: any }>): Promise<T> {
+  let res: { data: T | null; error: any }
+  try {
+    res = await p
+  } catch (e: any) {
+    throw routineError({ message: e?.message || 'network' })
+  }
+  if (res.error) throw routineError(res.error)
+  return res.data as T
+}
+
+const toDbTime = (t: string) => (t.length === 5 ? `${t}:00` : t)
+
+export type RoutineInput = {
+  title: string
+  time_start: string
+  time_end: string
+  icon_name?: string
+  days_of_week?: number[]
+  is_active?: boolean
+}
+
+export type RoutineItemInput = { id?: string; title: string; habit_id?: string | null; order_index?: number }
+
+/** Erkin vazifa belgisi faqat shu kuni amal qiladi (Toshkent sanasi bo'yicha) */
+function normalizeItems(raw: any[]): RoutineItem[] {
+  const today = toDateStr()
+  return (raw || [])
+    .map((item: any) => {
+      const day = item.updated_at ? tashkentDateOf(item.updated_at) : today
+      return { ...item, is_completed_today: !!item.is_completed_today && day === today }
+    })
+    .sort((a: RoutineItem, b: RoutineItem) => (a.order_index ?? 0) - (b.order_index ?? 0))
+}
+
+function tashkentDateOf(iso: string): string {
+  const t = new Date(iso).getTime()
+  if (!Number.isFinite(t)) return ''
+  return new Date(t + 5 * 3600 * 1000).toISOString().slice(0, 10)
+}
+
+export async function fetchRoutines(userId: string): Promise<Routine[]> {
+  const data = await run<any[]>(
+    supabase
       .from('routines')
       .select('*, routine_items(*)')
       .eq('user_id', userId)
-      .order('time_start', { ascending: true });
-
-    if (error) {
-      console.warn('Silent routines fetch fallback:', error.message);
-      return [];
-    }
-    if (!data || data.length === 0) return [];
-
-    const todayStr = toDateStr();
-    const itemsToResetInDb: string[] = [];
-
-    const routines = data.map((r: any) => {
-      const rawItems = r.routine_items || r.items || [];
-      const items = rawItems
-        .map((item: any) => {
-          let completedToday = item.is_completed_today;
-          if (completedToday && item.updated_at) {
-            const itemUpdateDateStr = toDateStr(new Date(item.updated_at));
-            if (itemUpdateDateStr !== todayStr) {
-              completedToday = false;
-              itemsToResetInDb.push(item.id);
-            }
-          }
-          return {
-            ...item,
-            is_completed_today: completedToday
-          };
-        })
-        .sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0));
-
-      return {
-        ...r,
-        items
-      };
-    });
-
-    if (itemsToResetInDb.length > 0) {
-      Promise.resolve(
-        supabase
-          .from('routine_items')
-          .update({ is_completed_today: false })
-          .in('id', itemsToResetInDb)
-      ).catch(() => {});
-    }
-
-    return routines;
-  } catch (err) {
-    console.warn('Routines network error:', err);
-    return [];
-  }
+      .order('time_start', { ascending: true })
+  )
+  return (data || []).map(({ routine_items, ...r }: any) => ({ ...r, items: normalizeItems(routine_items) }))
 }
 
-export async function createRoutine(
-  userId: string,
-  routineData: { title: string; time_start: string; time_end: string; icon_name?: string; days_of_week?: number[]; is_active?: boolean },
-  items: { title: string; habit_id?: string | null; order_index?: number }[] = []
-): Promise<Routine> {
-  let uid = userId;
+export async function createRoutine(userId: string, input: RoutineInput, items: RoutineItemInput[] = []): Promise<Routine> {
+  const routine = await run<any>(
+    supabase
+      .from('routines')
+      .insert({
+        user_id: userId,
+        title: input.title.trim(),
+        time_start: toDbTime(input.time_start),
+        time_end: toDbTime(input.time_end),
+        icon_name: input.icon_name || 'Sun',
+        days_of_week: input.days_of_week?.length ? input.days_of_week : [1, 2, 3, 4, 5, 6, 7],
+        is_active: input.is_active ?? true,
+      })
+      .select('*')
+      .single()
+  )
+  if (items.length === 0) return { ...routine, items: [] }
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user?.id) {
-      uid = user.id;
-    }
-  } catch {}
-
-  const formattedStart = routineData.time_start.length === 5 ? `${routineData.time_start}:00` : routineData.time_start;
-  const formattedEnd = routineData.time_end.length === 5 ? `${routineData.time_end}:00` : routineData.time_end;
-
-  const { data: routine, error: routineError } = await supabase
-    .from('routines')
-    .insert({
-      user_id: uid,
-      title: routineData.title,
-      time_start: formattedStart,
-      time_end: formattedEnd,
-      icon_name: routineData.icon_name || 'Sun',
-      days_of_week: routineData.days_of_week || [1, 2, 3, 4, 5, 6, 7],
-      is_active: routineData.is_active ?? true,
-    })
-    .select('*')
-    .single();
-
-  if (routineError) {
-    console.error('PostgreSQL/Supabase error creating routine:', routineError.message);
-    throw routineError;
-  }
-
-  let createdItems: RoutineItem[] = [];
-  if (items.length > 0) {
-    const itemsToInsert = items.map((it, idx) => ({
-      routine_id: routine.id,
-      title: it.title,
-      habit_id: it.habit_id || null,
-      order_index: it.order_index ?? idx,
-      is_completed_today: false,
-    }));
-
-    const { data: insertedItems, error: itemsError } = await supabase
-      .from('routine_items')
-      .insert(itemsToInsert)
-      .select('*');
-
-    if (itemsError) {
-      console.warn('PostgreSQL error creating routine_items:', itemsError.message);
-    }
-    createdItems = insertedItems || [];
-  }
-
-  const result: Routine = { ...routine, items: createdItems };
-
-  try {
-    await nativeNotificationService.scheduleRoutineNotifications(result);
-  } catch (notifErr) {
-    console.warn('Non-critical background warning scheduling routine notifications:', notifErr);
-  }
-
-  return result;
-}
-
-export async function updateRoutine(
-  routineId: string,
-  routineData: Partial<Routine>,
-  items?: { id?: string; title: string; habit_id?: string | null; order_index?: number }[]
-): Promise<Routine> {
-  const { data: routine, error: routineError } = await supabase
-    .from('routines')
-    .update({
-      ...(routineData.title ? { title: routineData.title } : {}),
-      ...(routineData.time_start ? { time_start: routineData.time_start } : {}),
-      ...(routineData.time_end ? { time_end: routineData.time_end } : {}),
-      ...(routineData.icon_name ? { icon_name: routineData.icon_name } : {}),
-      ...(routineData.days_of_week ? { days_of_week: routineData.days_of_week } : {}),
-      ...(routineData.is_active !== undefined ? { is_active: routineData.is_active } : {}),
-    })
-    .eq('id', routineId)
-    .select('*')
-    .single();
-
-  if (routineError) throw routineError;
-
-  let updatedItems: RoutineItem[] = [];
-  if (items !== undefined) {
-    try {
-      await supabase.from('routine_items').delete().eq('routine_id', routineId);
-    } catch (delErr) {
-      console.warn('Non-critical background warning deleting routine items:', delErr);
-    }
-
-    if (items.length > 0) {
-      try {
-        const itemsToInsert = items.map((it, idx) => ({
-          routine_id: routineId,
-          title: it.title,
-          habit_id: it.habit_id || null,
-          order_index: it.order_index ?? idx,
-          is_completed_today: false,
-        }));
-
-        const { data: insertedItems, error: itemsError } = await supabase
-          .from('routine_items')
-          .insert(itemsToInsert)
-          .select('*');
-
-        if (itemsError) {
-          console.warn('PostgreSQL error updating routine_items:', itemsError.message);
-        }
-        updatedItems = insertedItems || [];
-      } catch (itemErr) {
-        console.warn('Non-critical background warning updating routine items:', itemErr);
-      }
-    }
-  } else {
-    try {
-      const { data: existingItems } = await supabase
+    const created = await run<any[]>(
+      supabase
         .from('routine_items')
+        .insert(items.map((it, idx) => ({ routine_id: routine.id, title: it.title.trim(), habit_id: it.habit_id || null, order_index: idx })))
         .select('*')
-        .eq('routine_id', routineId)
-        .order('order_index', { ascending: true });
-      updatedItems = existingItems || [];
-    } catch (fetchErr) {
-      console.warn('Non-critical background warning fetching routine items:', fetchErr);
+    )
+    return { ...routine, items: normalizeItems(created) }
+  } catch (e) {
+    // Yarim yaratilgan tartib qolmasin
+    await supabase.from('routines').delete().eq('id', routine.id)
+    throw e
+  }
+}
+
+/**
+ * Tahrirlash: mavjud bandlar joyida yangilanadi (bugungi belgisi saqlanadi),
+ * yangilari qo'shiladi, olib tashlanganlari o'chiriladi.
+ */
+export async function updateRoutine(routineId: string, input: Partial<RoutineInput>, items?: RoutineItemInput[]): Promise<Routine> {
+  const patch: Record<string, unknown> = {}
+  if (input.title !== undefined) patch.title = input.title.trim()
+  if (input.time_start) patch.time_start = toDbTime(input.time_start)
+  if (input.time_end) patch.time_end = toDbTime(input.time_end)
+  if (input.icon_name) patch.icon_name = input.icon_name
+  if (input.days_of_week) patch.days_of_week = input.days_of_week
+  if (input.is_active !== undefined) patch.is_active = input.is_active
+
+  const routine = Object.keys(patch).length
+    ? await run<any>(supabase.from('routines').update(patch).eq('id', routineId).select('*').single())
+    : await run<any>(supabase.from('routines').select('*').eq('id', routineId).single())
+
+  if (items !== undefined) {
+    const existing = await run<any[]>(supabase.from('routine_items').select('id').eq('routine_id', routineId))
+    const keep = new Set(items.filter((it) => it.id).map((it) => it.id as string))
+    const removed = (existing || []).map((r: any) => r.id as string).filter((id) => !keep.has(id))
+    if (removed.length) await run(supabase.from('routine_items').delete().in('id', removed))
+    for (let idx = 0; idx < items.length; idx++) {
+      const it = items[idx]
+      const row = { title: it.title.trim(), habit_id: it.habit_id || null, order_index: idx }
+      if (it.id) await run(supabase.from('routine_items').update(row).eq('id', it.id))
+      else await run(supabase.from('routine_items').insert({ ...row, routine_id: routineId }))
     }
   }
 
-  const result: Routine = { ...routine, items: updatedItems };
-
-  try {
-    await nativeNotificationService.scheduleRoutineNotifications(result);
-  } catch (err) {
-    console.warn('Failed to schedule routine notification:', err);
-  }
-
-  return result;
+  const fresh = await run<any[]>(supabase.from('routine_items').select('*').eq('routine_id', routineId))
+  return { ...routine, items: normalizeItems(fresh) }
 }
 
 export async function deleteRoutine(routineId: string): Promise<void> {
-  const { error } = await supabase
-    .from('routines')
-    .delete()
-    .eq('id', routineId);
-
-  if (error) console.warn('Supabase deleteRoutine error:', error.message);
-
-  try {
-    await nativeNotificationService.cancelRoutineNotifications(routineId);
-  } catch (err) {
-    console.warn('Failed to cancel routine notifications:', err);
-  }
+  await run(supabase.from('routines').delete().eq('id', routineId))
 }
 
-export async function toggleRoutineItemCompletion(
-  itemId: string,
-  isCompleted: boolean,
-  habitId?: string | null,
-  userId?: string,
-  isNegative: boolean = false
-): Promise<void> {
-  if (!itemId.startsWith('local_')) {
-    try {
-      const { error } = await supabase
-        .from('routine_items')
-        .update({
-          is_completed_today: isCompleted,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', itemId);
-
-      if (error) {
-        console.warn('PostgreSQL error updating routine_items completion:', error.message);
-      }
-    } catch (err) {
-      console.warn('Non-critical background warning in toggleRoutineItemCompletion:', err);
-    }
-  }
-
-  if (habitId && userId) {
-    try {
-      await toggleHabitLog(habitId, userId, isCompleted, 1, !isCompleted, isNegative);
-    } catch (e) {
-      console.warn('Failed to toggle habit log from routine item:', e);
-    }
-  }
+/** Erkin vazifa belgisi. Odatga bog'langan band odatning o'zi orqali belgilanadi (markHabitOnDate). */
+export async function setRoutineItemDone(itemId: string, done: boolean): Promise<void> {
+  await run(
+    supabase
+      .from('routine_items')
+      .update({ is_completed_today: done, updated_at: new Date().toISOString() })
+      .eq('id', itemId)
+  )
 }

@@ -6,13 +6,12 @@ import {
 } from "lucide-react";
 import { useRoutines } from "../../../hooks/useRoutines";
 import { useLang } from "../../../store/LangContext";
-import { getTashkentIsoWeekday, getTashkentTimeHM } from "../../../utils/date";
+import { useTashkentClock } from "../../../hooks/useTashkentClock";
+import { useDayLogsQuery } from "../../../hooks/queries";
+import { withHabitCompletion } from "../../../utils/dayPlan";
+import { routineIcon } from "../../routines/routineIcons";
 import { buildRoutineSchedule, type ScheduledRoutine } from "../../../utils/routineSchedule";
 
-// RoutineModal'dagi icon_name qiymatlari bilan bir xil
-const ROUTINE_ICONS: Record<string, React.ElementType> = {
-  Sun, Briefcase, Moon, Zap, Clock, Target, BookOpen, Heart, Activity, Dumbbell, Coffee, Shield,
-};
 
 export interface ActiveRoutinePillProps {
   userId: string;
@@ -20,15 +19,6 @@ export interface ActiveRoutinePillProps {
   onNavigate?: (tab: string) => void;
 }
 
-/** Toshkent vaqti va hafta kuni; har 30 soniyada yangilanadi. */
-function useTashkentClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(id);
-  }, []);
-  return { hm: getTashkentTimeHM(now), weekday: getTashkentIsoWeekday(now) };
-}
 
 const timeSlot = (s: ScheduledRoutine) => `${s.start} - ${s.end}`;
 
@@ -36,12 +26,14 @@ export function ActiveRoutinePill({ userId, onNavigate }: ActiveRoutinePillProps
   const { t } = useLang();
   const [isExpanded, setIsExpanded] = useState(false);
   const { data: routines, isLoading } = useRoutines(userId);
-  const { hm, weekday } = useTashkentClock();
+  const { hm, weekday, today } = useTashkentClock();
+  const { data: todayLogs } = useDayLogsQuery(userId, today);
 
-  const schedule = useMemo(
-    () => buildRoutineSchedule(routines || [], hm, weekday),
-    [routines, hm, weekday]
-  );
+  // Odatga bog'langan bandlar — odatning bugungi holatidan (yagona manba)
+  const schedule = useMemo(() => {
+    const done = new Set((todayLogs || []).filter((l: any) => l.completed).map((l: any) => l.habit_id as string));
+    return buildRoutineSchedule(withHabitCompletion(routines || [], done), hm, weekday);
+  }, [routines, todayLogs, hm, weekday]);
 
   if (isLoading && !routines) return null;
 
@@ -115,7 +107,7 @@ export function ActiveRoutinePill({ userId, onNavigate }: ActiveRoutinePillProps
             className="overflow-hidden mt-3 pt-3 border-t border-slate-800/60 space-y-2"
           >
             {schedule.items.map((s) => {
-              const StepIcon = ROUTINE_ICONS[s.routine.icon_name] || Clock;
+              const StepIcon = routineIcon(s.routine.icon_name);
               const isActive = s.status === "active";
               const isCompleted = s.status === "completed";
               return (

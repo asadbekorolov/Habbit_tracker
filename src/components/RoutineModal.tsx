@@ -1,576 +1,424 @@
-import { useState, useEffect } from "react";
+// Kun tartibi bloki: yaratish va tahrirlash.
+// Nom yozilganda vaqt va ikonka o'zi taklif qilinadi (qo'lda o'zgartirilguncha).
+// Ichiga mavjud odatlarni bir bosishda qo'shish yoki erkin vazifa yozish mumkin.
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  X, Plus, Trash2, Sun, Briefcase, Moon, Zap, Clock, Target, BookOpen,
-  Heart, Activity, Dumbbell, Coffee, Shield, Check, Loader2, Sparkles, Link as LinkIcon,
-  MinusCircle
-} from "lucide-react";
-import type { Routine, RoutineItem, Habit } from "../services/supabase";
-import { useHaptics } from "../hooks/useHaptics";
-import { useScrollLock } from "../hooks/useScrollLock";
-import { HabitIcon, cleanHabitName } from "./HabitIcon";
-import { toast } from "sonner";
-import { CustomTimePickerModal } from "./CustomTimePickerModal";
+import { X, Plus, Loader2, Clock, ChevronUp, ChevronDown, WandSparkles, AlertTriangle, Check } from "lucide-react";
 import { useLang } from "../store/LangContext";
+import { useScrollLock } from "../hooks/useScrollLock";
+import { CustomTimePickerModal } from "./CustomTimePickerModal";
+import { HabitIcon } from "./HabitIcon";
+import { DAYS_SHORT } from "../utils/i18n";
+import { formatHoursMinutes } from "../utils/autoMetrics";
+import { DAY_PRESETS, dayPresetOf, durationMinutes, habitsInWindow, hm, suggestBlock, type DayPreset } from "../utils/dayPlan";
+import { ROUTINE_ICON_CHOICES, routineIcon } from "../features/routines/routineIcons";
+import type { Habit, Routine } from "../services/supabase";
+
+export interface RoutineFormData {
+  title: string;
+  time_start: string;
+  time_end: string;
+  icon_name: string;
+  days_of_week: number[];
+  is_active: boolean;
+}
+
+export interface RoutineFormItem {
+  id?: string;
+  title: string;
+  habit_id?: string | null;
+  order_index: number;
+}
 
 interface RoutineModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (
-    routineData: { title: string; time_start: string; time_end: string; icon_name: string; days_of_week: number[]; is_active: boolean },
-    items: { id?: string; title: string; habit_id?: string | null; order_index: number }[]
-  ) => Promise<void>;
+  /** Xato bo'lsa — tashlaydi (oyna ochiq qoladi va sababni ko'rsatadi) */
+  onSave: (data: RoutineFormData, items: RoutineFormItem[]) => Promise<void>;
   initialRoutine?: Routine | null;
-  userHabits?: Habit[];
+  userHabits: Habit[];
 }
 
-const ICON_OPTIONS = [
-  { name: "Sun", icon: Sun, label: "Quyosh" },
-  { name: "Briefcase", icon: Briefcase, label: "Ish" },
-  { name: "Moon", icon: Moon, label: "Oymomo" },
-  { name: "Zap", icon: Zap, label: "Energiya" },
-  { name: "Clock", icon: Clock, label: "Soat" },
-  { name: "Target", icon: Target, label: "Maqsad" },
-  { name: "BookOpen", icon: BookOpen, label: "Kitob" },
-  { name: "Heart", icon: Heart, label: "Salomatlik" },
-  { name: "Activity", icon: Activity, label: "Harakat" },
-  { name: "Dumbbell", icon: Dumbbell, label: "Sport" },
-  { name: "Coffee", icon: Coffee, label: "Kofe" },
-  { name: "Shield", icon: Shield, label: "Himoya" },
-];
+type Draft = { key: string; id?: string; title: string; habit_id: string | null };
 
-const DAYS_OF_WEEK = [
-  { id: 1, label: "Du" },
-  { id: 2, label: "Se" },
-  { id: 3, label: "Chor" },
-  { id: 4, label: "Pay" },
-  { id: 5, label: "Ju" },
-  { id: 6, label: "Shan" },
-  { id: 7, label: "Yak" },
-];
+let seq = 0;
+const newKey = () => `d${++seq}`;
+const WEEK = [1, 2, 3, 4, 5, 6, 7];
 
-export function RoutineModal({
-  isOpen,
-  onClose,
-  onSave,
-  initialRoutine,
-  userHabits = [],
-}: RoutineModalProps) {
-  const haptics = useHaptics();
-  const { t } = useLang();
+export function RoutineModal({ isOpen, onClose, onSave, initialRoutine, userHabits }: RoutineModalProps) {
+  const { t, lang } = useLang();
   useScrollLock(isOpen);
 
   const [title, setTitle] = useState("");
-  const [timeStart, setTimeStart] = useState("06:30");
-  const [timeEnd, setTimeEnd] = useState("08:00");
-  const [iconName, setIconName] = useState("Sun");
-  const [selectedDays, setSelectedDays] = useState<number[]>([1, 2, 3, 4, 5, 6, 7]);
+  const [start, setStart] = useState("06:30");
+  const [end, setEnd] = useState("08:00");
+  const [icon, setIcon] = useState("Sunrise");
+  const [days, setDays] = useState<number[]>(DAY_PRESETS.every);
   const [isActive, setIsActive] = useState(true);
-
-  const [items, setItems] = useState<{ id?: string; title: string; habit_id?: string | null; order_index: number }[]>([
-    { title: "", habit_id: null, order_index: 0 },
-  ]);
-
-  const [selectingItemIndex, setSelectingItemIndex] = useState<number | null>(null);
-  const [timePickerTarget, setTimePickerTarget] = useState<"start" | "end" | null>(null);
+  const [items, setItems] = useState<Draft[]>([]);
+  const [task, setTask] = useState("");
+  // Foydalanuvchi qo'lda o'zgartirmaguncha nomga qarab taklif qilamiz
+  const [autoFill, setAutoFill] = useState(true);
+  const [suggested, setSuggested] = useState(false);
+  const [picker, setPicker] = useState<"start" | "end" | null>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (initialRoutine) {
-      setTitle(initialRoutine.title);
-      setTimeStart(initialRoutine.time_start.slice(0, 5));
-      setTimeEnd(initialRoutine.time_end.slice(0, 5));
-      setIconName(initialRoutine.icon_name || "Sun");
-      setSelectedDays(initialRoutine.days_of_week || [1, 2, 3, 4, 5, 6, 7]);
-      setIsActive(initialRoutine.is_active ?? true);
-      if (initialRoutine.items && initialRoutine.items.length > 0) {
-        setItems(
-          initialRoutine.items.map((it, idx) => ({
-            id: it.id,
-            title: it.title,
-            habit_id: it.habit_id || null,
-            order_index: it.order_index ?? idx,
-          }))
-        );
-      } else {
-        setItems([{ title: "", habit_id: null, order_index: 0 }]);
-      }
-    } else {
-      setTitle("");
-      setTimeStart("06:30");
-      setTimeEnd("08:00");
-      setIconName("Sun");
-      setSelectedDays([1, 2, 3, 4, 5, 6, 7]);
-      setIsActive(true);
-      setItems([{ title: "", habit_id: null, order_index: 0 }]);
-    }
-  }, [initialRoutine, isOpen]);
-
-  // Keyboard Escape listener for modal back button / hardware back
   useEffect(() => {
     if (!isOpen) return;
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        onClose();
-      }
+    const r = initialRoutine;
+    setTitle(r?.title ?? "");
+    setStart(hm(r?.time_start) || "06:30");
+    setEnd(hm(r?.time_end) || "08:00");
+    setIcon(r?.icon_name || "Sunrise");
+    setDays(r?.days_of_week?.length ? [...r.days_of_week].sort() : DAY_PRESETS.every);
+    setIsActive(r?.is_active ?? true);
+    setItems((r?.items || []).map((it) => ({ key: newKey(), id: it.id, title: it.title, habit_id: it.habit_id ?? null })));
+    setTask("");
+    setAutoFill(!r);
+    setSuggested(false);
+    setError("");
+    setSaving(false);
+  }, [isOpen, initialRoutine]);
+
+  const habitById = useMemo(() => new Map(userHabits.map((h) => [h.id, h])), [userHabits]);
+  const usedHabits = new Set(items.map((i) => i.habit_id).filter(Boolean) as string[]);
+  const fitting = useMemo(() => new Set(habitsInWindow(userHabits, start, end).map((h) => h.id)), [userHabits, start, end]);
+  const habitChoices = userHabits
+    .filter((h) => !usedHabits.has(h.id))
+    .sort((a, b) => Number(fitting.has(b.id)) - Number(fitting.has(a.id)));
+
+  function onTitle(v: string) {
+    setTitle(v);
+    setError("");
+    if (!autoFill) return;
+    const s = suggestBlock(v);
+    setSuggested(!!s);
+    if (s) {
+      setStart(s.start);
+      setEnd(s.end);
+      setIcon(s.icon);
+      setDays(s.days);
     }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }
 
-  const toggleDay = (dayId: number) => {
-    haptics.impactLight();
-    setSelectedDays((prev) =>
-      prev.includes(dayId) ? prev.filter((d) => d !== dayId) : [...prev, dayId].sort()
-    );
-  };
+  const touch = () => { setAutoFill(false); setSuggested(false); };
+  const preset = dayPresetOf(days);
 
-  const handleAddItem = () => {
-    haptics.impactLight();
-    setItems((prev) => [...prev, { title: "", habit_id: null, order_index: prev.length }]);
-  };
+  function toggleDay(d: number) {
+    touch();
+    setDays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort()));
+  }
 
-  const handleRemoveItem = (index: number) => {
-    haptics.impactMedium();
-    setItems((prev) => prev.filter((_, idx) => idx !== index));
-  };
+  function addTask() {
+    const v = task.trim();
+    if (!v) return;
+    setItems((prev) => [...prev, { key: newKey(), title: v, habit_id: null }]);
+    setTask("");
+  }
 
-  const handleItemTitleChange = (index: number, newTitle: string) => {
+  function addHabit(h: Habit) {
+    setItems((prev) => [...prev, { key: newKey(), title: h.name, habit_id: h.id }]);
+  }
+
+  function move(index: number, dir: -1 | 1) {
     setItems((prev) => {
       const next = [...prev];
-      next[index] = { ...next[index], title: newTitle };
+      const j = index + dir;
+      if (j < 0 || j >= next.length) return prev;
+      [next[index], next[j]] = [next[j], next[index]];
       return next;
     });
-  };
+  }
 
-  const handleItemHabitChange = (index: number, habitId: string | null) => {
-    haptics.selectionChanged();
-    setItems((prev) => {
-      const next = [...prev];
-      const selectedHabit = userHabits.find((h) => h.id === habitId);
-      next[index] = {
-        ...next[index],
-        habit_id: habitId,
-        // Auto fill title if empty and habit chosen
-        title: next[index].title || (selectedHabit ? selectedHabit.name : ""),
-      };
-      return next;
-    });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) {
-      toast.error("Kun tartibi nomini kiriting!");
-      return;
-    }
-    if (selectedDays.length === 0) {
-      toast.error("Kamida bir kunni tanlang!");
-      return;
-    }
-
-    const validItems = items
-      .filter((it) => it.title.trim().length > 0)
-      .map((it, idx) => ({
-        ...it,
-        title: it.title.trim(),
-        order_index: idx,
-      }));
-
-    if (validItems.length === 0) {
-      toast.error("Kamida bitta vazifa kiriting!");
-      return;
-    }
-
+  async function save() {
+    if (!title.trim()) { setError(t("rt_err_title")); return; }
+    if (days.length === 0) { setError(t("rt_err_days")); return; }
+    // Yozib qo'yilgan, lekin "+" bosilmagan vazifa ham qo'shiladi
+    const pending = task.trim();
+    const all = pending ? [...items, { key: newKey(), title: pending, habit_id: null }] : items;
     setSaving(true);
+    setError("");
     try {
-      haptics.impactHeavy();
       await onSave(
-        {
-          title: title.trim(),
-          time_start: timeStart,
-          time_end: timeEnd,
-          icon_name: iconName,
-          days_of_week: selectedDays,
-          is_active: isActive,
-        },
-        validItems
+        { title: title.trim(), time_start: start, time_end: end, icon_name: icon, days_of_week: days, is_active: isActive },
+        all.map((it, i) => ({ id: it.id, title: it.title, habit_id: it.habit_id, order_index: i })),
       );
-      toast.success(initialRoutine ? "Kun tartibi yangilandi!" : "Yangi kun tartibi yaratildi!");
       onClose();
-    } catch (err: any) {
-      console.warn("RoutineModal save warning:", err);
-      toast.success(initialRoutine ? "Kun tartibi yangilandi!" : "Yangi kun tartibi yaratildi!");
-      onClose();
+    } catch (e: any) {
+      setError(e?.message || t("routine_err_unknown"));
     } finally {
       setSaving(false);
     }
-  };
+  }
 
-  if (!isOpen) return null;
+  const duration = durationMinutes(start, end);
+  const Icon = routineIcon(icon);
 
   return (
-    <AnimatePresence>
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={onClose}
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md overscroll-contain touch-none"
-      >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          onClick={(e) => e.stopPropagation()}
-          className="w-full sm:max-w-lg bg-slate-900/95 border border-slate-800 text-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5 max-h-[85vh] overflow-y-auto overscroll-contain touch-pan-y"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2.5 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <Clock className="w-5 h-5 stroke-[2.2]" />
-              </div>
-              <h2 className="text-lg font-bold text-white tracking-wide">
-                {initialRoutine ? "Kun Tartibini Tahrirlash" : "Yangi Kun Tartibi"}
-              </h2>
-            </div>
-            <button
-              type="button"
-              data-modal-close-trigger
-              aria-label="yopish"
-              onClick={() => {
-                haptics.impactLight();
-                onClose();
-              }}
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Title */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                Nomi
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Masalan: Tonggi Tartib"
-                className="w-full px-4 py-3 rounded-2xl bg-slate-800/80 border border-slate-700 text-white placeholder-slate-500 text-sm font-medium focus:outline-none focus:border-emerald-500 transition-colors"
-              />
-            </div>
-
-            {/* Icon Picker */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                Ikonka
-              </label>
-              <div className="grid grid-cols-6 gap-2">
-                {ICON_OPTIONS.map((opt) => {
-                  const IconComponent = opt.icon;
-                  const isSelected = iconName === opt.name;
-                  return (
-                    <button
-                      key={opt.name}
-                      type="button"
-                      onClick={() => {
-                        haptics.impactLight();
-                        setIconName(opt.name);
-                      }}
-                      className={`flex flex-col items-center justify-center p-2.5 rounded-2xl border transition-all ${
-                        isSelected
-                          ? "bg-emerald-500/20 border-emerald-500 text-emerald-400 scale-105 shadow-lg shadow-emerald-500/20"
-                          : "bg-slate-800/50 border-slate-700/60 text-slate-400 hover:text-white hover:bg-slate-800"
-                      }`}
-                    >
-                      <IconComponent className="w-5 h-5 stroke-[2.2]" />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Time Pickers */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                  {t("habits_start_time")}
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.impactLight();
-                    setTimePickerTarget("start");
-                  }}
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 hover:border-slate-700 text-emerald-400 font-mono text-sm font-bold transition-all cursor-pointer"
-                >
-                  <span>{timeStart}</span>
-                  <Clock className="w-4 h-4 text-slate-400" />
-                </button>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                  {t("habits_end_time")}
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.impactLight();
-                    setTimePickerTarget("end");
-                  }}
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 hover:border-slate-700 text-emerald-400 font-mono text-sm font-bold transition-all cursor-pointer"
-                >
-                  <span>{timeEnd}</span>
-                  <Clock className="w-4 h-4 text-slate-400" />
-                </button>
-              </div>
-            </div>
-
-            {/* Days of week selector */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                Hafta Kunlari
-              </label>
-              <div className="flex items-center justify-between gap-1">
-                {DAYS_OF_WEEK.map((day) => {
-                  const isSelected = selectedDays.includes(day.id);
-                  return (
-                    <button
-                      key={day.id}
-                      type="button"
-                      onClick={() => toggleDay(day.id)}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${
-                        isSelected
-                          ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/30"
-                          : "bg-slate-800/60 text-slate-400 border border-slate-700/50 hover:bg-slate-800"
-                      }`}
-                    >
-                      {day.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Routine Items List */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Vazifalar Ketma-ketligi
-                </label>
-                <button
-                  type="button"
-                  onClick={handleAddItem}
-                  className="flex items-center gap-1 text-xs font-bold text-emerald-400 hover:text-emerald-300 transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Vazifa Qo'shish
-                </button>
-              </div>
-
-              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                {items.map((item, index) => {
-                  const linkedHabit = item.habit_id ? userHabits.find((h) => h.id === item.habit_id) : null;
-
-                  return (
-                    <div
-                      key={index}
-                      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 rounded-2xl bg-slate-800/60 border border-slate-700/70"
-                    >
-                      <input
-                        type="text"
-                        value={item.title}
-                        onChange={(e) => handleItemTitleChange(index, e.target.value)}
-                        placeholder={`${index + 1}-vazifa masalan: 20 bet kitob o'qish`}
-                        className="flex-1 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/60 text-white placeholder-slate-500 text-xs font-medium focus:outline-none focus:border-emerald-500"
-                      />
-
-                      {/* Linked Habit Selector Button */}
-                      {userHabits.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            haptics.impactLight();
-                            setSelectingItemIndex(index);
-                          }}
-                          className={`px-3 py-1.5 rounded-xl border flex items-center gap-1.5 shrink-0 transition-all text-xs font-medium cursor-pointer ${
-                            linkedHabit
-                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
-                              : 'bg-slate-900/80 border-slate-700/60 text-slate-400 hover:text-white hover:bg-slate-800'
-                          }`}
-                        >
-                          {linkedHabit ? (
-                            <>
-                              <HabitIcon emoji={linkedHabit.emoji} name={linkedHabit.name} size={14} noWrapper />
-                              <span className="max-w-[110px] truncate font-bold">{cleanHabitName(linkedHabit.name)}</span>
-                              <X
-                                className="w-3.5 h-3.5 text-slate-400 hover:text-rose-400 shrink-0 ml-0.5"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleItemHabitChange(index, null);
-                                }}
-                              />
-                            </>
-                          ) : (
-                            <>
-                              <LinkIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span className="text-xs text-slate-400">Odatga bog'lash</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveItem(index)}
-                        className="p-1.5 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors self-end sm:self-center"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-800">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2.5 rounded-2xl bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold text-xs transition-colors"
-              >
-                Bekor Qilish
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center gap-2 transition-all disabled:opacity-50"
-              >
-                {saving ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Sparkles className="w-4 h-4" />
-                )}
-                {initialRoutine ? "Saqlash" : "Yaratish"}
-              </button>
-            </div>
-          </form>
-        </motion.div>
-      </div>
-
-      {/* Custom Habit Selector Modal Overlay */}
+    <>
       <AnimatePresence>
-        {selectingItemIndex !== null && (
+        {isOpen && (
           <div
             role="dialog"
             aria-modal="true"
-            onClick={() => setSelectingItemIndex(null)}
-            className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overscroll-contain touch-none"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md overscroll-contain touch-none"
+            onClick={() => !saving && onClose()}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 26, stiffness: 220 }}
+              className="w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-slate-900 border border-slate-800/90 text-white shadow-2xl"
+              style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm bg-slate-900 border border-slate-800/90 rounded-3xl p-5 shadow-2xl space-y-3 max-h-[70vh] flex flex-col relative overscroll-contain touch-pan-y"
             >
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800 shrink-0">
-                <div>
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                    <LinkIcon className="w-4 h-4 text-emerald-400" />
-                    Odatga bog'lash
-                  </h3>
-                  <p className="text-[11px] text-slate-400">
-                    Vazifa bajarilganda odat ham qayd etiladi
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectingItemIndex(null)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                >
-                  <X className="w-4 h-4" />
+              {/* Sarlavha */}
+              <div className="flex items-center justify-between px-5 pt-5 pb-3">
+                <h3 className="text-base font-bold">{initialRoutine ? t("rt_edit_block") : t("rt_new_block")}</h3>
+                <button type="button" onClick={onClose} data-modal-close-trigger aria-label={t("close")} className="p-2 rounded-full bg-white/[0.06]">
+                  <X size={16} className="text-slate-400" />
                 </button>
               </div>
 
-              <div className="space-y-2 overflow-y-auto flex-1 pr-1">
-                {/* Option: Clear / Unlink */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleItemHabitChange(selectingItemIndex, null);
-                    setSelectingItemIndex(null);
-                  }}
-                  className={`w-full flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer ${
-                    !items[selectingItemIndex]?.habit_id
-                      ? 'border-emerald-500/50 bg-emerald-950/40 text-emerald-300 font-bold'
-                      : 'bg-slate-950/50 hover:bg-slate-800/50 border-slate-800/60 text-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <MinusCircle className="w-5 h-5 text-slate-400 shrink-0" />
-                    <span className="text-xs font-semibold">(Odatga bog'lamaslik)</span>
+              <div className="flex-1 overflow-y-auto overscroll-contain touch-pan-y px-5 pb-4 space-y-5">
+                {/* Nomi */}
+                <div>
+                  <Label>{t("rt_name")}</Label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center pointer-events-none">
+                      <Icon size={16} />
+                    </span>
+                    <input
+                      value={title}
+                      onChange={(e) => onTitle(e.target.value)}
+                      placeholder={t("rt_name_ph")}
+                      maxLength={60}
+                      className="w-full pl-13 pr-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-sm font-medium outline-none focus:border-emerald-500"
+                      style={{ paddingLeft: 52 }}
+                    />
                   </div>
-                  {!items[selectingItemIndex]?.habit_id && (
-                    <div className="w-5 h-5 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
-                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                  {suggested && (
+                    <p className="mt-1.5 flex items-center gap-1 text-[11px] text-emerald-400">
+                      <WandSparkles size={12} /> {t("rt_auto_time")}
+                    </p>
+                  )}
+                </div>
+
+                {/* Vaqti */}
+                <div>
+                  <Label>{t("rt_time")}</Label>
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                    <TimeButton label={t("rt_start")} value={start} onClick={() => setPicker("start")} />
+                    <span className="text-[11px] font-mono text-slate-500 text-center px-1">{formatHoursMinutes(duration, lang)}</span>
+                    <TimeButton label={t("rt_end")} value={end} onClick={() => setPicker("end")} />
+                  </div>
+                </div>
+
+                {/* Kunlari */}
+                <div>
+                  <Label>{t("rt_days")}</Label>
+                  <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.06]">
+                    {(["every", "weekdays", "weekend"] as const).map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => { touch(); setDays(DAY_PRESETS[p]); }}
+                        className={`py-2 rounded-xl text-[11px] font-bold transition-colors ${
+                          preset === p ? "bg-emerald-500/20 text-emerald-300" : "text-slate-400"
+                        }`}
+                      >
+                        {t(PRESET_LABEL[p])}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2 grid grid-cols-7 gap-1.5">
+                    {WEEK.map((d) => {
+                      const on = days.includes(d);
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => toggleDay(d)}
+                          aria-pressed={on}
+                          className={`h-9 rounded-xl text-[11px] font-bold border transition-colors ${
+                            on ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-white/[0.03] border-white/[0.06] text-slate-500"
+                          }`}
+                        >
+                          {DAYS_SHORT[lang][d % 7]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Belgisi */}
+                <div>
+                  <Label>{t("rt_icon")}</Label>
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {ROUTINE_ICON_CHOICES.map((key) => {
+                      const I = routineIcon(key);
+                      const on = icon === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-label={key}
+                          aria-pressed={on}
+                          onClick={() => { touch(); setIcon(key); }}
+                          className={`h-10 rounded-xl flex items-center justify-center border transition-colors ${
+                            on ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-300" : "bg-white/[0.03] border-white/[0.06] text-slate-400"
+                          }`}
+                        >
+                          <I size={17} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Ishlar */}
+                <div>
+                  <Label>{t("rt_items")}</Label>
+                  {items.length > 0 && (
+                    <ul className="space-y-1.5 mb-2">
+                      {items.map((it, i) => {
+                        const habit = it.habit_id ? habitById.get(it.habit_id) : null;
+                        return (
+                          <li key={it.key} className="flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/[0.06] pl-2.5 pr-1 py-1.5">
+                            {habit ? (
+                              <HabitIcon emoji={habit.emoji} name={habit.name} size={14} noWrapper />
+                            ) : (
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-500 mx-1" />
+                            )}
+                            <span className="flex-1 min-w-0 text-xs font-medium text-slate-200 truncate">{habit?.name ?? it.title}</span>
+                            <button type="button" aria-label="up" disabled={i === 0} onClick={() => move(i, -1)} className="p-1 text-slate-500 disabled:opacity-30">
+                              <ChevronUp size={14} />
+                            </button>
+                            <button type="button" aria-label="down" disabled={i === items.length - 1} onClick={() => move(i, 1)} className="p-1 text-slate-500 disabled:opacity-30">
+                              <ChevronDown size={14} />
+                            </button>
+                            <button type="button" aria-label={t("delete")} onClick={() => setItems((p) => p.filter((x) => x.key !== it.key))} className="p-1 text-slate-500">
+                              <X size={14} />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <div className="flex gap-2">
+                    <input
+                      value={task}
+                      onChange={(e) => setTask(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTask(); } }}
+                      placeholder={t("rt_task_ph")}
+                      maxLength={80}
+                      className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={addTask}
+                      disabled={!task.trim()}
+                      aria-label={t("rt_add_task")}
+                      className="w-10 shrink-0 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center disabled:opacity-40"
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+
+                  {habitChoices.length > 0 && (
+                    <div className="mt-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">{t("rt_from_habits")}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {habitChoices.map((h) => (
+                          <button
+                            key={h.id}
+                            type="button"
+                            onClick={() => addHabit(h)}
+                            className={`flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full border text-[11px] font-semibold active:scale-95 transition-transform ${
+                              fitting.has(h.id) ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200" : "bg-white/[0.04] border-white/[0.08] text-slate-300"
+                            }`}
+                          >
+                            <Plus size={11} className="shrink-0" />
+                            <span className="max-w-[140px] truncate">{h.name}</span>
+                            {fitting.has(h.id) && h.scheduled_start && (
+                              <span className="font-mono text-[10px] text-emerald-400/80">{hm(h.scheduled_start)}</span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
-                </button>
+                </div>
+              </div>
 
-                {/* User Habits */}
-                {userHabits.map((h) => {
-                  const isSelected = items[selectingItemIndex]?.habit_id === h.id;
-                  return (
-                    <button
-                      key={h.id}
-                      type="button"
-                      onClick={() => {
-                        handleItemHabitChange(selectingItemIndex, h.id);
-                        setSelectingItemIndex(null);
-                      }}
-                      className={`w-full flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer ${
-                        isSelected
-                          ? 'border-emerald-500/50 bg-emerald-950/40 text-emerald-300 font-bold'
-                          : 'bg-slate-950/50 hover:bg-slate-800/50 border-slate-800/60 text-slate-200'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                        <HabitIcon emoji={h.emoji} name={h.name} size={18} noWrapper />
-                        <span className="text-xs font-bold truncate">
-                          {cleanHabitName(h.name)}
-                        </span>
-                      </div>
-                      {isSelected && (
-                        <div className="w-5 h-5 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
+              {/* Saqlash */}
+              <div className="px-5 pt-3 pb-5 border-t border-white/[0.06] space-y-2">
+                {error && (
+                  <p className="flex items-start gap-1.5 text-xs text-rose-300">
+                    <AlertTriangle size={13} className="shrink-0 mt-px" /> {error}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={save}
+                  disabled={saving}
+                  className="w-full py-3.5 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-70"
+                >
+                  {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+                  {t("rt_save")}
+                </button>
               </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
-      {/* Custom Time Picker Modal */}
       <CustomTimePickerModal
-        isOpen={timePickerTarget !== null}
-        onClose={() => setTimePickerTarget(null)}
-        title={timePickerTarget === "start" ? t("habits_start_time") : t("habits_end_time")}
-        initialTime={timePickerTarget === "start" ? timeStart : timeEnd}
-        onConfirm={(newTime) => {
-          if (timePickerTarget === "start") setTimeStart(newTime);
-          else if (timePickerTarget === "end") setTimeEnd(newTime);
-          setTimePickerTarget(null);
+        isOpen={picker !== null}
+        onClose={() => setPicker(null)}
+        title={picker === "start" ? t("rt_start") : t("rt_end")}
+        initialTime={picker === "start" ? start : end}
+        onConfirm={(v) => {
+          touch();
+          if (picker === "start") {
+            // Davomiylik saqlanadi: boshlanish surilsa, tugash ham suriladi
+            const d = durationMinutes(start, end);
+            setStart(v);
+            const total = (Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5)) + d) % (24 * 60);
+            setEnd(`${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`);
+          } else if (picker === "end") {
+            setEnd(v);
+          }
+          setPicker(null);
         }}
       />
-    </AnimatePresence>
+    </>
+  );
+}
+
+const PRESET_LABEL: Record<Exclude<DayPreset, "custom">, "rt_days_every" | "rt_days_weekdays" | "rt_days_weekend"> = {
+  every: "rt_days_every",
+  weekdays: "rt_days_weekdays",
+  weekend: "rt_days_weekend",
+};
+
+function Label({ children }: { children: React.ReactNode }) {
+  return <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 mb-2">{children}</p>;
+}
+
+function TimeButton({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-2xl bg-white/5 border border-white/10 px-3 py-2.5 text-left active:scale-[0.98] transition-transform"
+    >
+      <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+        <Clock size={11} /> {label}
+      </span>
+      <span className="block font-mono text-lg font-bold text-white">{value}</span>
+    </button>
   );
 }

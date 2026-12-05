@@ -28,6 +28,7 @@ import { getProfileById, signOutUser, touchLastSeen, computeHabitProgress, addHa
 import { clearQueryCache } from "./services/queryClient";
 import { useHabitsQuery, useDayLogsQuery, habitCache } from "./hooks/queries";
 import { toDateStr } from "./utils/date";
+import { useRoutineReminders } from "./hooks/useRoutineReminders";
 import type { Profile } from "./services/supabase";
 import { LangContext, buildLangValue, type Lang } from "./store/LangContext";
 import { useIsSiteAdmin } from "./hooks/useIsSiteAdmin";
@@ -304,6 +305,8 @@ export default function App() {
   const todayStr = toDateStr();
   const { data: statsHabits } = useHabitsQuery(profile?.id);
   const { data: statsTodayLogs } = useDayLogsQuery(profile?.id, todayStr);
+  // Kun tartibi eslatmalari qurilmada doim joyida tursin
+  useRoutineReminders(profile?.id);
   useEffect(() => {
     if (!statsHabits || !statsTodayLogs) return;
     const { completed, total } = computeHabitProgress(statsHabits, statsTodayLogs);

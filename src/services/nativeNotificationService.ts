@@ -1,17 +1,40 @@
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
+import type { Routine } from './supabase';
+import { st } from '../utils/serviceT';
+import { hm, minutesBefore, shiftWeekday } from '../utils/dayPlan';
 
 // Completely isolate push-notifications to prevent crashes when google-services.json is missing
 // import { PushNotifications } from '@capacitor/push-notifications';
 
-function hashRoutineDay(routineId: string, day: number): number {
+const ROUTINE_IDS_KEY = 'routine_notif_ids';
+
+function hashId(str: string): number {
   let hash = 0;
-  const str = `${routineId}_day_${day}`;
   for (let i = 0; i < str.length; i++) {
     hash = (hash << 5) - hash + str.charCodeAt(i);
     hash |= 0;
   }
-  return Math.abs(hash);
+  // Android int oralig'ida, musbat
+  return Math.abs(hash) % 2_000_000_000;
+}
+
+/** ISO hafta kuni (1=Du..7=Ya) -> Capacitor (1=Ya, 2=Du..7=Sh) */
+const capWeekday = (iso: number) => (iso === 7 ? 1 : iso + 1);
+
+function weekly(id: number, title: string, body: string, isoDay: number, time: string, routineId: string) {
+  const [h, m] = time.split(':').map(Number);
+  return {
+    id,
+    title,
+    body,
+    schedule: { on: { weekday: capWeekday(isoDay), hour: h || 0, minute: m || 0 }, repeats: true, allowWhileIdle: true },
+    channelId: 'habits',
+    smallIcon: 'ic_stat_notification',
+    iconColor: '#10B981',
+    actionTypeId: '',
+    extra: { routineId },
+  };
 }
 
 export const nativeNotificationService = {
@@ -66,59 +89,41 @@ export const nativeNotificationService = {
     }
   },
 
-  async cancelRoutineNotifications(routineId: string) {
+  /**
+   * Kun tartibi eslatmalari — hammasini birdaniga moslaydi: oldin qo'yilganlarni
+   * (localStorage'dagi ro'yxat bo'yicha) bekor qiladi va faol bloklar uchun
+   * har hafta takrorlanadigan xabarlar qo'yadi. Xohlasa — 10 daqiqa oldin ham.
+   */
+  async syncRoutineNotifications(routines: Routine[], opts: { early: boolean }) {
     if (!Capacitor.isNativePlatform()) return;
-    try {
-      const ids = [];
-      for (let day = 1; day <= 7; day++) {
-        ids.push({ id: hashRoutineDay(routineId, day) });
-      }
-      await LocalNotifications.cancel({ notifications: ids });
-    } catch (err) {
-      console.warn('Failed to cancel routine notifications:', err);
+    let previous: number[] = [];
+    try { previous = JSON.parse(localStorage.getItem(ROUTINE_IDS_KEY) || '[]'); } catch { previous = []; }
+    if (previous.length) {
+      try { await LocalNotifications.cancel({ notifications: previous.map((id) => ({ id })) }); } catch { /* yo'q bo'lsa ham mayli */ }
     }
-  },
 
-  async scheduleRoutineNotifications(routine: { id: string; title: string; time_start: string; time_end: string; days_of_week: number[]; is_active: boolean }) {
-    if (!Capacitor.isNativePlatform()) return;
-
-    // First cancel previous schedules for this routine
-    await this.cancelRoutineNotifications(routine.id);
-
-    if (!routine.is_active || !routine.days_of_week || routine.days_of_week.length === 0) return;
+    const notifications: any[] = [];
+    for (const r of routines) {
+      if (!r.is_active || !r.days_of_week?.length) continue;
+      const start = hm(r.time_start);
+      const end = hm(r.time_end);
+      const n = (r.items || []).length;
+      const body = n > 0 ? st('notif_rt_body', { start, end, n }) : st('notif_rt_body_empty', { start, end });
+      for (const day of r.days_of_week) {
+        notifications.push(weekly(hashId(`${r.id}_day_${day}`), st('notif_rt_title', { title: r.title }), body, day, start, r.id));
+        if (opts.early) {
+          const { time, dayShift } = minutesBefore(start, 10);
+          notifications.push(weekly(hashId(`${r.id}_early_${day}`), st('notif_rt_early_title', { title: r.title }), st('notif_rt_early_body', { start }), shiftWeekday(day, dayShift), time, r.id));
+        }
+      }
+    }
 
     try {
-      const [hourStr, minuteStr] = routine.time_start.split(':');
-      const hour = parseInt(hourStr, 10) || 0;
-      const minute = parseInt(minuteStr, 10) || 0;
-
-      const notifications = routine.days_of_week.map((day) => {
-        // Map ISO weekday (1=Mon..7=Sun) to Capacitor weekday (1=Sun, 2=Mon..7=Sat)
-        const capWeekday = day === 7 ? 1 : day + 1;
-        return {
-          id: hashRoutineDay(routine.id, day),
-          title: `Kun Tartibi: ${routine.title}`,
-          body: `Rejangiz boshlandi (${routine.time_start.slice(0, 5)} - ${routine.time_end.slice(0, 5)}). E'tibor bering va bajaring!`,
-          schedule: {
-            on: {
-              weekday: capWeekday,
-              hour,
-              minute,
-            },
-            repeats: true,
-            allowWhileIdle: true,
-          },
-          channelId: 'habits',
-          smallIcon: 'ic_stat_notification',
-          iconColor: '#10B981',
-          actionTypeId: '',
-          extra: { routineId: routine.id },
-        };
-      });
-
-      await LocalNotifications.schedule({ notifications });
+      if (notifications.length) await LocalNotifications.schedule({ notifications });
+      localStorage.setItem(ROUTINE_IDS_KEY, JSON.stringify(notifications.map((x) => x.id)));
     } catch (err) {
       console.error('Failed to schedule routine notifications:', err);
+      throw err;
     }
   },
 
