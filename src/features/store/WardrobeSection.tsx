@@ -78,7 +78,7 @@ export function WardrobeSection({ profile, confirmBuy, onCoinsChange }: Wardrobe
       </div>
 
       {/* Jonli personaj */}
-      <div className="relative h-64 rounded-3xl overflow-hidden border border-emerald-500/20 mb-3" style={{ background: "#090d16" }}>
+      <div className="relative h-64 rounded-3xl overflow-hidden border border-emerald-500/20 mb-3" style={{ background: "var(--app-bg)" }}>
         <IdrokCharacter2D
           gender={look.gender}
           bodyTier={look.bodyTier}
@@ -151,7 +151,7 @@ export function WardrobeSection({ profile, confirmBuy, onCoinsChange }: Wardrobe
                 onClick={() => setTryOn(isTrying ? null : item)}
                 aria-label={t("wear_try_on")}
                 className={`relative h-24 rounded-xl overflow-hidden border ${isTrying ? "border-amber-400/60" : "border-slate-800"}`}
-                style={{ background: "radial-gradient(circle at 50% 60%, rgba(16,185,129,0.16), #090d16 75%)" }}
+                style={{ background: "radial-gradient(circle at 50% 60%, rgb(var(--brand-rgb)/0.16), var(--app-bg) 75%)" }}
               >
                 <IdrokCharacter2D
                   gender={look.gender}

@@ -179,7 +179,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
         role="dialog"
         aria-modal="true"
         aria-label="Shaxsiy ko'rsatkichlar"
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#090d16]/95 backdrop-blur-2xl touch-none overscroll-contain"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-app/95 backdrop-blur-2xl touch-none overscroll-contain"
         onClick={handleClose}
       >
         <motion.div
@@ -350,7 +350,7 @@ export const BiometricsOnboardingModal: React.FC<BiometricsOnboardingModalProps>
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.35)] active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+            className="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgb(var(--brand-rgb)/0.35)] active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
           >
             {saving ? (
               <Loader2 className="w-5 h-5 animate-spin text-slate-950" />

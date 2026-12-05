@@ -17,7 +17,7 @@ export function AuthCallback() {
   }, [navigate]);
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-[#090d16]">
+    <div className="flex items-center justify-center min-h-screen bg-app">
       <Loader2 size={28} className="animate-spin text-emerald-400" />
     </div>
   );

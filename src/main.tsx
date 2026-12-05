@@ -10,6 +10,10 @@
   import { Capacitor } from "@capacitor/core";
   import { capturePendingReferral } from "./utils/referral";
   import { capturePendingPack } from "./utils/habitPack";
+  import { themeService } from "./services/themeService";
+
+  // Foydalanuvchi tanlagan ranglar — birinchi chizishdan oldin
+  themeService.init();
 
   // Global polyfill/guard to prevent "TypeError: Illegal constructor" for Web Notifications in Android WebViews
   if (typeof window !== 'undefined' && Capacitor.getPlatform() === 'android') {
@@ -38,7 +42,7 @@
     render() {
       if (this.state.hasError) {
         return (
-          <div className="flex flex-col items-center justify-center min-h-screen bg-[#0E1117] text-white p-6 text-center">
+          <div className="flex flex-col items-center justify-center min-h-screen bg-app text-white p-6 text-center">
             <h1 className="text-2xl font-bold mb-4">Nimadir xato ketdi</h1>
             <p className="text-gray-400 mb-6">Ilovani yuklashda xatolik yuz berdi. Iltimos, keshni tozalab qaytadan urinib ko'ring.</p>
 

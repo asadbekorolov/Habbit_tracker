@@ -107,7 +107,7 @@ export function HabitItem({ habit, entry, streak, onCheck, onFail, onOpen, locke
       onKeyDown={(e) => { if (onOpen && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(habit); } }}
       className={`p-4 rounded-2xl border transition-all duration-200 shadow-md backdrop-blur-xl flex items-center justify-between gap-3 ${onOpen ? "cursor-pointer active:scale-[0.99]" : ""} ${
         done
-          ? "border-emerald-500/50 bg-emerald-950/20 shadow-[0_0_15px_rgba(16,185,129,0.15)]"
+          ? "border-emerald-500/50 bg-emerald-950/20 shadow-[0_0_15px_rgb(var(--brand-rgb)/0.15)]"
           : failed
           ? "border-rose-500/40 bg-rose-950/15"
           : "border-slate-800/60 bg-slate-900/40 hover:border-slate-700/80"
@@ -177,7 +177,7 @@ export function HabitItem({ habit, entry, streak, onCheck, onFail, onOpen, locke
           aria-label={t(negative ? "habit_mark_kept_aria" : "habit_mark_done_aria").replace("{name}", habit.name)}
           className={`w-9 h-9 rounded-xl border flex items-center justify-center active:scale-90 transition-all duration-150 cursor-pointer ${
             done
-              ? "bg-emerald-500 border-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(16,185,129,0.4)]"
+              ? "bg-emerald-500 border-emerald-400 text-slate-950 shadow-[0_0_12px_rgb(var(--brand-rgb)/0.4)]"
               : "border-slate-700 bg-slate-800/50 text-slate-500 hover:border-emerald-500/50"
           }`}
         >

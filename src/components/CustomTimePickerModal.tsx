@@ -233,7 +233,7 @@ export function CustomTimePickerModal({
       onClick={close}
     >
       <div
-        className="w-full max-w-sm bg-[#090d16] border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4 animate-in fade-in slide-in-from-bottom-6 duration-200"
+        className="w-full max-w-sm bg-app border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4 animate-in fade-in slide-in-from-bottom-6 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3">

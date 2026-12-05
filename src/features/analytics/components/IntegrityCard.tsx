@@ -43,7 +43,7 @@ export function IntegrityCard({ s }: { s: AnalyticsData }) {
     : { border: "border-emerald-500/25", bg: "bg-emerald-500/5", text: "text-emerald-300", bar: "bg-emerald-500", Icon: ShieldCheck };
 
   return (
-    <section className={`rounded-3xl border ${tone.border} p-4 sm:p-5 space-y-4`} style={{ background: "#090d16" }} aria-label={t("integ_title")}>
+    <section className={`rounded-3xl border ${tone.border} p-4 sm:p-5 space-y-4`} style={{ background: "var(--app-bg)" }} aria-label={t("integ_title")}>
       {/* Sarlavha va indeks */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">

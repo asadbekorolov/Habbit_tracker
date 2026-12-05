@@ -87,7 +87,7 @@ export function StreakOverlay({ mode, streak, onClose }: { mode: StreakOverlayMo
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6 bg-[#090D16]/95 backdrop-blur-md overscroll-contain"
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6 bg-app/95 backdrop-blur-md overscroll-contain"
       style={{ paddingTop: "env(safe-area-inset-top, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
       <div className="w-full max-w-sm flex flex-col items-center text-center">
@@ -195,7 +195,7 @@ export function StreakOverlay({ mode, streak, onClose }: { mode: StreakOverlayMo
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: celebrate ? 1.25 : 0.2 }}
           whileTap={{ scale: 0.96 }}
-          className="w-full mt-6 h-13 py-3.5 rounded-2xl bg-emerald-500 text-slate-950 text-sm font-black uppercase tracking-wider shadow-[0_5px_0_#047857] active:shadow-none active:translate-y-[5px] transition-[box-shadow,transform]"
+          className="w-full mt-6 h-13 py-3.5 rounded-2xl bg-emerald-500 text-slate-950 text-sm font-black uppercase tracking-wider shadow-[0_5px_0_var(--color-emerald-700)] active:shadow-none active:translate-y-[5px] transition-[box-shadow,transform]"
         >
           {celebrate ? t("streak_continue") : t("streak_close")}
         </motion.button>

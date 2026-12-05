@@ -1,6 +1,12 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Mavzu (utils/theme.ts): foydalanuvchi rangni tanlasa — inline style bilan almashadi */
+  --app-bg: #090D16;
+  --brand: #10b981;
+  --brand-rgb: 16 185 129;
+  --brand-light-rgb: 52 211 153;
+
   --font-size: 16px;
   --background: #F8FAFC;
   --foreground: #0F172A;
@@ -8,19 +14,19 @@
   --card-foreground: #0F172A;
   --popover: rgba(255, 255, 255, 0.9);
   --popover-foreground: #0F172A;
-  --primary: #10B981;
+  --primary: var(--brand);
   --primary-foreground: #FFFFFF;
   --secondary: #F1F5F9;
   --secondary-foreground: #64748B;
   --muted: #F1F5F9;
   --muted-foreground: #64748B;
   --accent: #F0FDF4;
-  --accent-foreground: #10B981;
+  --accent-foreground: var(--brand);
   --destructive: #EF4444;
   --destructive-foreground: #FFFFFF;
   --border: rgba(0, 0, 0, 0.06);
   --input: #F1F5F9;
-  --ring: #10B981;
+  --ring: var(--brand);
   --radius: 1rem;
 
   --glass-blur: blur(12px);
@@ -29,13 +35,13 @@
 
   /* IDROK brend ranglari — komponentlarda var(--neon-green) / var(--coral-red)
      sifatida ishlatiladi (avval e'lon qilinmagan edi, rang umuman chiqmasdi). */
-  --neon-green: #10b981;
+  --neon-green: var(--brand);
   --coral-red: #f43f5e;
 
   /* Desktop yon panel (Sidebar.tsx) */
   --sidebar-border: var(--border);
-  --sidebar-accent: rgba(16, 185, 129, 0.12);
-  --sidebar-primary: #10b981;
+  --sidebar-accent: rgb(var(--brand-rgb) / 0.12);
+  --sidebar-primary: var(--brand);
 }
 
 .dark {
@@ -45,25 +51,27 @@
   --card-foreground: #F8FAFC;
   --popover: #1F2937;
   --popover-foreground: #F8FAFC;
-  --primary: #10B981;
+  --primary: var(--brand);
   --primary-foreground: #0B0F17;
   --secondary: #1F2937;
   --secondary-foreground: #94A3B8;
   --muted: #1F2937;
   --muted-foreground: #94A3B8;
-  --accent: #064E3B;
-  --accent-foreground: #10B981;
+  --accent: var(--color-emerald-900);
+  --accent-foreground: var(--brand);
   --destructive: #EF4444;
   --destructive-foreground: #FFFFFF;
   --border: rgba(255, 255, 255, 0.08);
   --input: #1F2937;
-  --ring: #10B981;
+  --ring: var(--brand);
 
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-bg: rgba(22, 27, 38, 0.8);
 }
 
 @theme inline {
+  /* Sahifa foni: bg-app, from-app, via-app/95 ... */
+  --color-app: var(--app-bg);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -153,3 +161,22 @@
 
 .pt-safe { padding-top: env(safe-area-inset-top); }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Sozlamalar → rang tusi slayderi (ThemeSection) */
+.theme-hue::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--thumb, #fff);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.theme-hue::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--thumb, #fff);
+  border: 3px solid #fff;
+}

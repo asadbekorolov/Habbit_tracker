@@ -33,7 +33,7 @@ export function OpenInAppBanner() {
     >
       <div
         className="mx-auto max-w-md flex items-center gap-3 rounded-2xl px-3.5 py-3 border border-emerald-500/30 shadow-2xl"
-        style={{ background: "#090d16" }}
+        style={{ background: "var(--app-bg)" }}
       >
         <div className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center bg-emerald-500/10 border border-emerald-500/25">
           <Smartphone size={18} className="text-emerald-400" />

@@ -158,13 +158,13 @@ export function ProfilePage({ onNavigate, lang, onProfileUpdate }: ProfilePagePr
         </div>
 
         {/* Shohsupa: jins va BMI'ga mos personaj, zumrad nur va "nafas olish" */}
-        <div className="relative -mx-6 h-72 overflow-hidden" style={{ background: "#090d16" }}>
+        <div className="relative -mx-6 h-72 overflow-hidden" style={{ background: "var(--app-bg)" }}>
           <div
             className="absolute inset-0 pointer-events-none"
-            style={{ background: "radial-gradient(ellipse 55% 60% at 50% 62%, rgba(16,185,129,0.22), rgba(16,185,129,0.06) 55%, transparent 75%)" }}
+            style={{ background: "radial-gradient(ellipse 55% 60% at 50% 62%, rgb(var(--brand-rgb)/0.22), rgb(var(--brand-rgb)/0.06) 55%, transparent 75%)" }}
           />
           {/* Poydevor */}
-          <div className="absolute left-1/2 -translate-x-1/2 bottom-11 w-44 h-7 rounded-[50%] border border-emerald-500/40 pointer-events-none" style={{ background: "radial-gradient(ellipse at 50% 40%, rgba(52,211,153,0.35), #0b1220 70%)", boxShadow: "0 0 28px rgba(16,185,129,0.25)" }} />
+          <div className="absolute left-1/2 -translate-x-1/2 bottom-11 w-44 h-7 rounded-[50%] border border-emerald-500/40 pointer-events-none" style={{ background: "radial-gradient(ellipse at 50% 40%, rgb(var(--brand-light-rgb)/0.35), #0b1220 70%)", boxShadow: "0 0 28px rgb(var(--brand-rgb)/0.25)" }} />
           <div className="absolute left-1/2 -translate-x-1/2 bottom-[3.4rem] h-56 w-40 animate-breathe">
             <CharacterSprite
               src={look.spriteSrc}

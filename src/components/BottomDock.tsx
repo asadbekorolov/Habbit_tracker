@@ -50,7 +50,7 @@ export function BottomDock({ activeTab, search, onNavigate }: BottomDockProps) {
               {isActive && (
                 <motion.div
                   layoutId="nav-pill"
-                  className="absolute inset-0 bg-emerald-500/15 border border-emerald-500/25 rounded-2xl shadow-[0_0_12px_rgba(16,185,129,0.2)]"
+                  className="absolute inset-0 bg-emerald-500/15 border border-emerald-500/25 rounded-2xl shadow-[0_0_12px_rgb(var(--brand-rgb)/0.2)]"
                   transition={{ type: "spring", stiffness: 400, damping: 30 }}
                 />
               )}

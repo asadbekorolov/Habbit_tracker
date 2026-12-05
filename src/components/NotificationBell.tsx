@@ -39,7 +39,7 @@ const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   feedback_new:          { icon: MessageSquare, color: '#FBBF24', bg: 'rgba(251,191,36,0.13)' },
   contact_request:       { icon: Users, color: '#60A5FA', bg: 'rgba(96,165,250,0.15)' },
   follow:                { icon: UserPlus, color: '#A78BFA', bg: 'rgba(167,139,250,0.13)' },
-  group_approval:        { icon: Target, color: '#34D399', bg: 'rgba(52,211,153,0.12)' },
+  group_approval:        { icon: Target, color: '#34D399', bg: 'rgb(var(--brand-light-rgb)/0.12)' },
   streak_warning:        { icon: Flame, color: '#F59E0B', bg: 'rgba(245,158,11,0.13)' },
 };
 
@@ -337,7 +337,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                             </div>
 
                             {!n.is_read && (
-                              <div className="w-2 h-2 rounded-full shrink-0 mt-1.5 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]" />
+                              <div className="w-2 h-2 rounded-full shrink-0 mt-1.5 bg-emerald-400 shadow-[0_0_8px_rgb(var(--brand-light-rgb)/0.6)]" />
                             )}
                           </div>
 

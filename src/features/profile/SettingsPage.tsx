@@ -25,6 +25,7 @@ import { listHabitReminders } from "../../utils/reminders";
 import { CustomTimePickerModal } from "../../components/CustomTimePickerModal";
 import { DeleteAccountModal } from "../../components/DeleteAccountModal";
 import { openPublicPage, PRIVACY_PATH } from "../../utils/openPublicPage";
+import { ThemeSection } from "./components/ThemeSection";
 
 type Lang = "uz" | "ru" | "en";
 
@@ -376,6 +377,9 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
           right={<Switch on={haptics} onToggle={toggleHaptics} label={t("st_haptics")} />}
         />
       </Section>
+
+      {/* Ko'rinish va ranglar */}
+      <ThemeSection />
 
       {/* Pastki navigatsiya paneli */}
       <DockSection />

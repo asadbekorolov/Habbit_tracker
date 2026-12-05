@@ -290,7 +290,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
                 <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl pointer-events-none" />
                 <div className="flex items-start gap-4">
                   <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 glass border-slate-200 dark:border-white/10 shadow-md dark:shadow-lg relative overflow-hidden"
-                    style={{ background: "linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 182, 212, 0.2) 100%)" }}>
+                    style={{ background: "linear-gradient(135deg, rgb(var(--brand-rgb)/0.1) 0%, rgba(6, 182, 212, 0.2) 100%)" }}>
                     <Users className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div className="flex-1 min-w-0">

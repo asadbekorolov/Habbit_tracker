@@ -31,7 +31,7 @@ export const MiniPipAvatar: React.FC<MiniPipAvatarProps> = ({ profile, activeHab
       aria-label={`BMI: ${look.bmiFormatted}`}
       title={`BMI: ${look.bmiFormatted}`}
       className={`w-11 h-11 rounded-2xl border border-emerald-500/30 overflow-hidden flex items-center justify-center cursor-pointer active:scale-95 transition-all shadow-md shrink-0 relative ${className}`}
-      style={{ background: 'radial-gradient(circle at 50% 70%, rgba(16,185,129,0.25), #090d16 72%)' }}
+      style={{ background: 'radial-gradient(circle at 50% 70%, rgb(var(--brand-rgb)/0.25), var(--app-bg) 72%)' }}
     >
       <CharacterSprite
         src={look.spriteSrc}

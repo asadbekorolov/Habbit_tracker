@@ -580,7 +580,7 @@ export default function App() {
           {!isKeyboardVisible && (
             <div
               aria-hidden="true"
-              className="fixed bottom-0 inset-x-0 z-30 md:hidden pointer-events-none bg-gradient-to-t from-[#090d16] via-[#090d16]/95 to-transparent"
+              className="fixed bottom-0 inset-x-0 z-30 md:hidden pointer-events-none bg-gradient-to-t from-app via-app/95 to-transparent"
               style={{ height: "calc(7rem + env(safe-area-inset-bottom))" }}
             />
           )}
@@ -735,7 +735,7 @@ export default function App() {
     } catch (e: any) {
       console.error("Layout Render Error:", e);
       return (
-        <div className="p-10 text-center text-white bg-[#0E1117] min-h-screen flex flex-col items-center justify-center">
+        <div className="p-10 text-center text-white bg-app min-h-screen flex flex-col items-center justify-center">
           <h1 className="text-xl font-bold mb-4">Render hatosi yuz berdi</h1>
           <div className="w-full max-w-md text-left bg-black/40 p-4 rounded-xl border border-red-500/20 overflow-auto max-h-96">
             <p className="text-red-400 text-xs font-mono whitespace-pre-wrap">
@@ -758,7 +758,7 @@ export default function App() {
 
   if (userLoading && !profile) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-[#0E1117]">
+      <div className="flex items-center justify-center min-h-screen bg-app">
         <Loader2 size={32} className="animate-spin text-[#4ADE80]" />
       </div>
     );

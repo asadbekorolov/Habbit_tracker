@@ -529,7 +529,7 @@ export function HealthPage({}: HealthPageProps) {
               initial={{ width: 0 }}
               animate={{ width: `${stepsPct}%` }}
               transition={{ duration: 0.6, ease: "easeOut" }}
-              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_12px_rgba(16,185,129,0.4)]"
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_12px_rgb(var(--brand-rgb)/0.4)]"
             />
           </div>
         </div>
@@ -856,9 +856,9 @@ export function HealthPage({}: HealthPageProps) {
                   disabled={isDone || val === null || isAutoFilling}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider shrink-0 transition-all border cursor-pointer"
                   style={{
-                    background: isDone ? "rgba(16, 185, 129, 0.15)" : val === null ? "rgba(255,255,255,0.05)" : `${metric.color}20`,
-                    color: isDone ? "#10B981" : val === null ? "var(--muted-foreground)" : metric.color,
-                    borderColor: isDone ? "rgba(16, 185, 129, 0.3)" : "transparent",
+                    background: isDone ? "rgb(var(--brand-rgb)/0.15)" : val === null ? "rgba(255,255,255,0.05)" : `${metric.color}20`,
+                    color: isDone ? "var(--brand)" : val === null ? "var(--muted-foreground)" : metric.color,
+                    borderColor: isDone ? "rgb(var(--brand-rgb)/0.3)" : "transparent",
                     opacity: isAutoFilling ? 0.6 : 1,
                   }}
                 >

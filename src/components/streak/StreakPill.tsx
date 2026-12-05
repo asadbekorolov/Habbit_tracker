@@ -54,7 +54,7 @@ export function StreakPill({ streak, onClick }: { streak: DayStreak; onClick: ()
       {risk && (
         <span className="absolute -top-0.5 -right-0.5 flex w-2.5 h-2.5" aria-hidden>
           <span className="absolute inline-flex w-full h-full rounded-full bg-red-500 opacity-75 animate-ping" />
-          <span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-red-500 border border-[#090D16]" />
+          <span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-red-500 border border-app" />
         </span>
       )}
     </button>

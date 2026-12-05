@@ -112,7 +112,7 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
   const keptNegative = day.negative.filter((h) => day.entryOf(h.id).status === "done").length;
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 font-sans selection:bg-emerald-500/30 selection:text-emerald-300 relative">
+    <div className="min-h-screen bg-app text-slate-100 font-sans selection:bg-emerald-500/30 selection:text-emerald-300 relative">
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-md h-80 bg-emerald-500/5 blur-[120px] pointer-events-none z-0" />
 
       <main className="relative z-10 max-w-md mx-auto px-4 pt-2 space-y-4">

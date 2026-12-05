@@ -150,8 +150,8 @@ function TwinHeader({ title, sub, warning = false, badge = null }: { title: stri
       className={`relative mb-3 h-44 rounded-2xl overflow-hidden border ${warning ? "border-rose-500/40 bg-rose-950/20" : "border-white/10"}`}
       style={{
         background: warning
-          ? "radial-gradient(circle at 50% 45%, rgba(244,63,94,0.28), rgba(245,158,11,0.10) 45%, #090d16 72%)"
-          : "radial-gradient(circle at 50% 45%, rgba(16,185,129,0.25), #090d16 70%)",
+          ? "radial-gradient(circle at 50% 45%, rgba(244,63,94,0.28), rgba(245,158,11,0.10) 45%, var(--app-bg) 72%)"
+          : "radial-gradient(circle at 50% 45%, rgb(var(--brand-rgb)/0.25), var(--app-bg) 70%)",
         boxShadow: warning ? "inset 0 0 40px rgba(244,63,94,0.18)" : undefined,
       }}
     >
@@ -163,7 +163,7 @@ function TwinHeader({ title, sub, warning = false, badge = null }: { title: stri
       <div className="absolute inset-0">
         <CharacterSprite src={look.spriteSrc} imgClassName="object-cover object-top scale-[1.35] origin-top" fallbackClassName="w-16 h-16" />
       </div>
-      <div className="absolute inset-x-0 bottom-0 px-3.5 pb-3 pt-10 bg-gradient-to-t from-[#090d16] via-[#090d16]/70 to-transparent">
+      <div className="absolute inset-x-0 bottom-0 px-3.5 pb-3 pt-10 bg-gradient-to-t from-app via-app/70 to-transparent">
         <h4 className="text-base font-black text-white tracking-tight">{title}</h4>
         <p className="text-[11px] text-slate-300">{sub}</p>
       </div>

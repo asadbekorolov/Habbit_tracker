@@ -4,6 +4,8 @@
 // Shakllar oddiy (kapsula, ellipsoid), jins va BMI bo'yicha o'lchami o'zgaradi.
 import * as THREE from "three";
 import type { HumanBone } from "./clips";
+import { themeService } from "../../services/themeService";
+import { brandHex } from "../../utils/theme";
 
 export interface MannequinOptions {
   gender: "male" | "female";
@@ -41,7 +43,8 @@ export function buildMannequin({ gender, bmi }: MannequinOptions): Rig {
   const shirt = mat("#334155");
   const shorts = mat("#1e293b");
   const hair = mat(female ? "#2b1c18" : "#1b2232", { roughness: 0.8 });
-  const accent = mat("#10b981", { emissive: "#065f46", emissiveIntensity: 0.6 });
+  const theme = themeService.get();
+  const accent = mat(brandHex(theme), { emissive: brandHex(theme, 800), emissiveIntensity: 0.6 });
   const eye = mat("#0a0f1a", { roughness: 0.3 });
 
   const bone = (name: string, parent: THREE.Object3D | null, x: number, y: number, z = 0) => {

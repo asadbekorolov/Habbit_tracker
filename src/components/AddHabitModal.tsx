@@ -166,8 +166,8 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                     onClick={() => { setNewType(typ); }}
                     className="flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all"
                     style={{
-                      background: newType === typ ? (typ === "positive" ? "rgba(16, 185, 129, 0.2)" : "rgba(244, 63, 94, 0.2)") : "transparent",
-                      color: newType === typ ? (typ === "positive" ? ("#10B981") : ("#F43F5E")) : ("rgba(255,255,255,0.4)"),
+                      background: newType === typ ? (typ === "positive" ? "rgb(var(--brand-rgb)/0.2)" : "rgba(244, 63, 94, 0.2)") : "transparent",
+                      color: newType === typ ? (typ === "positive" ? ("var(--brand)") : ("#F43F5E")) : ("rgba(255,255,255,0.4)"),
                     }}
                   >
                     {typ === "positive" ? t('habits_positive_tab') : t('habits_negative_tab')}

@@ -11,6 +11,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
 import { CLIPS, HUMAN_BONES, isClipDone, sampleClip, type AvatarAction, type AvatarState, type ClipName, type HumanBone, type Pose } from "./clips";
 import { buildMannequin, widthFactor, type Rig } from "./mannequin";
+import { themeService } from "../../services/themeService";
+import { brandHex } from "../../utils/theme";
 import { buildProp, disposeProp, PROP_ANCHOR } from "./props";
 import type { PropKind } from "./clips";
 
@@ -115,7 +117,8 @@ export class AvatarScene {
     const key = new THREE.DirectionalLight(0xffffff, 1.6);
     key.position.set(1.6, 3, 2.6);
     this.scene.add(key);
-    const rim = new THREE.DirectionalLight(0x10b981, 1.6);
+    const brand = brandHex(themeService.get());
+    const rim = new THREE.DirectionalLight(brand, 1.6);
     rim.position.set(-2.4, 2.2, -2);
     this.scene.add(rim);
     this.scene.add(this.buildPedestal());
@@ -260,7 +263,7 @@ export class AvatarScene {
     g.add(disc);
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(0.64, 0.012, 8, 96),
-      new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 1.4 }),
+      new THREE.MeshStandardMaterial({ color: brandHex(themeService.get(), 400), emissive: brandHex(themeService.get()), emissiveIntensity: 1.4 }),
     );
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.002;

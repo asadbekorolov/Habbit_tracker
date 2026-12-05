@@ -101,10 +101,10 @@ export function AvatarStage({ profile, nextHabitName, nextHabitIcon, celebrateKe
   );
 
   return (
-    <section className="relative rounded-3xl overflow-hidden border border-slate-800/80 shadow-xl" style={{ background: "#090d16" }}>
+    <section className="relative rounded-3xl overflow-hidden border border-slate-800/80 shadow-xl" style={{ background: "var(--app-bg)" }}>
       <div
         className="absolute inset-0 pointer-events-none"
-        style={{ background: "radial-gradient(ellipse 60% 55% at 50% 60%, rgba(16,185,129,0.20), rgba(16,185,129,0.05) 55%, transparent 75%)" }}
+        style={{ background: "radial-gradient(ellipse 60% 55% at 50% 60%, rgb(var(--brand-rgb)/0.20), rgb(var(--brand-rgb)/0.05) 55%, transparent 75%)" }}
       />
 
       {/* Avatar */}

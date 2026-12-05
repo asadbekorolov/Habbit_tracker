@@ -3,6 +3,10 @@
 // koordinatasi T-pozada dunyo bilan bir xil (Y — tepa, Z — oldinga, chap +X).
 import * as THREE from "three";
 import type { HumanBone, PropKind } from "./clips";
+import { themeService } from "../../services/themeService";
+import { brandHex } from "../../utils/theme";
+
+const brand = (shade: 400 | 500 | 800 | 900 = 500) => brandHex(themeService.get(), shade);
 
 export const PROP_ANCHOR: Record<PropKind, HumanBone> = {
   book: "hips",
@@ -26,7 +30,7 @@ function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 
 /** Ochiq kitob: ikki sahifa va muqova, yuzga qarab qiya */
 function book() {
   const g = new THREE.Group();
-  const cover = std("#10b981", { roughness: 0.6, emissive: "#064e3b", emissiveIntensity: 0.5 });
+  const cover = std(brand(), { roughness: 0.6, emissive: brand(900), emissiveIntensity: 0.5 });
   const paper = std("#f1f5f9", { roughness: 0.9 });
   for (const side of [-1, 1]) {
     const half = new THREE.Group();
@@ -45,13 +49,13 @@ function book() {
 function screen() {
   const g = new THREE.Group();
   const glow = (opacity: number) =>
-    new THREE.MeshBasicMaterial({ color: "#34d399", transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
+    new THREE.MeshBasicMaterial({ color: brand(400), transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
   const panel = mesh(new THREE.PlaneGeometry(0.34, 0.2), glow(0.22), 0, 0.12, 0.42);
   panel.rotation.x = -0.12;
   g.add(panel);
   const frame = new THREE.LineSegments(
     new THREE.EdgesGeometry(new THREE.PlaneGeometry(0.34, 0.2)),
-    new THREE.LineBasicMaterial({ color: "#6ee7b7" }),
+    new THREE.LineBasicMaterial({ color: brand(400) }),
   );
   frame.position.copy(panel.position);
   frame.rotation.copy(panel.rotation);
@@ -71,7 +75,7 @@ function screen() {
 function headphones() {
   const g = new THREE.Group();
   const dark = std("#0f172a", { roughness: 0.4, metalness: 0.4 });
-  const accent = std("#10b981", { emissive: "#065f46", emissiveIntensity: 0.6 });
+  const accent = std(brand(), { emissive: brand(800), emissiveIntensity: 0.6 });
   const band = mesh(new THREE.TorusGeometry(0.1, 0.008, 8, 32, Math.PI), dark, 0, 0.09, 0);
   g.add(band);
   for (const side of [-1, 1]) {

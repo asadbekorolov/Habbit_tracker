@@ -56,7 +56,7 @@ export function NumericMetrics({ inputStyle, profile, logDate, locked }: { input
       <div className="space-y-10">
         <MetricSlider
           label={t('log_nature_time')} value={natureTime} onChange={setNatureTime}
-          max={120} target={60} color="#10B981" unit={t('minutes')} step={5}
+          max={120} target={60} color="var(--brand)" unit={t('minutes')} step={5}
           dirty={natureTime !== savedNature} saving={savingNature} disabled={disabled}
           onSave={() => saveMetric('nature_time_minutes', natureTime, setSavingNature, setSavedNature)}
         />

@@ -49,7 +49,7 @@ export function MembersTab({ s }: { s: GroupDetailState }) {
                   <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>@{p.username}</p>
                   {mStats && (
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1" style={{ background: "rgba(16, 185, 129, 0.1)", color: "#10B981" }}>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1" style={{ background: "rgb(var(--brand-rgb)/0.1)", color: "var(--brand)" }}>
                         <CheckCircle2 size={10} /> {mStats.approved}
                       </span>
                       {mStats.pending > 0 && (

@@ -8,6 +8,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { habitSyncQueue } from '../services/habitSyncQueue';
 import { syncAutoMetrics } from '../services/autoMetricsService';
 import { queryClient, queryKeys } from '../services/queryClient';
+import { themeService } from '../services/themeService';
 
 interface UseMobileLifecycleOptions {
   profileId?: string;
@@ -50,7 +51,7 @@ export function useMobileLifecycle({ profileId }: UseMobileLifecycleOptions) {
       try {
         // Ilova faqat qorong'i rejimda.
         await StatusBar.setStyle({ style: Style.Dark });
-        await StatusBar.setBackgroundColor({ color: '#0E1117' });
+        await themeService.applyStatusBar();
       } catch (err) {
         console.warn('StatusBar update failed:', err);
       }

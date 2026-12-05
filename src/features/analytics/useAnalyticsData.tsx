@@ -17,6 +17,8 @@ import { useLang } from "../../store/LangContext";
 import { AnalyticsProps, uzMonths } from "./analyticsShared";
 import { useIntegrityAudit } from "./useIntegrityAudit";
 import { describeFlagForAi } from "../../utils/integrityRules";
+import { themeService } from "../../services/themeService";
+import { brandHex } from "../../utils/theme";
 
 export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onProfileUpdate }: AnalyticsProps) {
   const { t, lang } = useLang();
@@ -637,7 +639,8 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
       icon: ShieldCheck, label: "Intizom ko'rsatkichi",
       value: `${avgPercent}%`,
       sub: totalHabits > 0 ? `${completedToday}/${totalHabits} bugun` : t('analytics_no_habits'),
-      color: "#10B981",
+      // Hex kerak: KpiGrid unga shaffoflik qo'shadi (`${color}20`)
+      color: brandHex(themeService.get()),
     },
     {
       icon: Flame, label: "Joriy & Rekord Streak",

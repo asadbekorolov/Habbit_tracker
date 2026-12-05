@@ -114,7 +114,7 @@ export function WeekNavigator({ userId, selectedDate, onSelectDate, onOpenDay }:
                 onOpenDay(d);
               }}
               className={`rounded-xl border py-2 flex flex-col items-center gap-0.5 transition-all active:scale-95 cursor-pointer disabled:cursor-default ${
-                isSelected ? "bg-emerald-500 border-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(16,185,129,0.35)]" : tone
+                isSelected ? "bg-emerald-500 border-emerald-400 text-slate-950 shadow-[0_0_12px_rgb(var(--brand-rgb)/0.35)]" : tone
               } ${d === today && !isSelected ? "ring-1 ring-emerald-400/70" : ""}`}
             >
               <span className="text-[10px] font-mono opacity-80">{DAYS_SHORT[lang][parseDateStr(d).getDay()]}</span>
