@@ -1,15 +1,15 @@
 // Guruh tafsilotlari — ApproveTab.
-import { Check, X, ShieldCheck, MessageSquare, AlertTriangle } from "lucide-react";
+import { Check, X, ShieldCheck, MessageSquare, AlertTriangle, Loader2 } from "lucide-react";
 import type { GroupDetailState } from "../useGroupDetail";
 import { getHabitCategory, getCategoryTheme } from "../../../../utils/categoryTheme";
 import { publicName, nameInitials } from "../../../../utils/publicName";
 
 export function ApproveTab({ s }: { s: GroupDetailState }) {
-  const { t, pendingApprovals, error, setRejectLogId, setRejectReason, handleApprove } = s;
+  const { t, pendingApprovals, approvingIds, error, rejectLogId, setRejectLogId, setRejectReason, handleApprove } = s;
 
   return (
     <div className="flex flex-col gap-3">
-      {error && <p className="text-xs px-1" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
+      {error && !rejectLogId && <p className="text-xs px-1" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
       {pendingApprovals.length === 0 ? (
         <div className="card-surface p-10 flex flex-col items-center gap-3">
           <ShieldCheck size={32} style={{ color: "var(--color-emerald-400)" }} />
@@ -29,6 +29,7 @@ export function ApproveTab({ s }: { s: GroupDetailState }) {
             if (!p || !h) return null;
             const initials = nameInitials(publicName(p));
             const habitTheme = getCategoryTheme(getHabitCategory(h.name, h.emoji));
+            const approving = approvingIds.has(item.id);
             return (
               <div key={item.id} style={{ border: "1px solid rgba(251,191,36,0.2)" }} className="card-surface p-4">
                 <div className="flex items-start gap-3 mb-3">
@@ -61,14 +62,14 @@ export function ApproveTab({ s }: { s: GroupDetailState }) {
                 )}
 
                 <div className="flex gap-2">
-                  <button onClick={() => { setRejectLogId(item.id); setRejectReason(""); }}
+                  <button type="button" disabled={approving} onClick={() => { setRejectLogId(item.id); setRejectReason(""); }}
                     className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-semibold transition-all"
                     style={{ background: "rgba(248,113,113,0.1)", color: "#F87171", border: "1px solid rgba(248,113,113,0.2)" }}>
                     <X size={13} /> {t('reject')}
                   </button>
-                  <button onClick={() => handleApprove(item.id)}
-                    className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-semibold transition-all bg-emerald-400/15 text-emerald-400 border border-emerald-400/30">
-                    <Check size={13} /> {t('groups_approve_btn')}
+                  <button type="button" disabled={approving} onClick={() => handleApprove(item.id)}
+                    className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-semibold transition-all bg-emerald-400/15 text-emerald-400 border border-emerald-400/30 disabled:opacity-60">
+                    {approving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} {t('groups_approve_btn')}
                   </button>
                 </div>
               </div>

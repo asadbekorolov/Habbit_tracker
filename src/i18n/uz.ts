@@ -1928,6 +1928,16 @@ export const uz = {
   groups_team_icon_n: "Jamoa belgisi {n}",
   ep_avatar_color_n: "Avatar rangi {n}",
   svc_group_create_error: "Guruh yaratilmadi. Nomni tekshirib, qayta urinib ko'ring.",
+  groups_err_only_owner_kick_admin: "Co-adminni faqat guruh sardori chiqara oladi",
+  groups_err_cannot_kick_owner: "Guruh sardorini chiqarib bo'lmaydi",
+  groups_err_not_admin: "Bu amal faqat sardor va co-adminlar uchun",
+  groups_err_not_member: "Bu foydalanuvchi endi guruhda emas",
+  groups_err_invalid_tg_link: "Faqat Telegram havolasi: https://t.me/... yoki @nom",
+  groups_err_team_partial: "Ba'zi o'zgarishlar saqlanmadi — ro'yxat yangilandi, qayta urinib ko'ring",
+  groups_copy_failed: "Nusxalab bo'lmadi",
+  groups_stats_export_failed: "Statistika rasmini tayyorlab bo'lmadi",
+  groups_recent_rejections: "Rad etilgan belgilaringiz",
+  groups_tg_saved: "Havola saqlandi",
 }
 
 export type Dict = typeof uz

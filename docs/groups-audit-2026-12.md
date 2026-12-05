@@ -5,7 +5,7 @@ migratsiyalar; (2) foydalanuvchi tajribasi — oqimlar, ekranlar, holatlar.
 P0 topilmalar migratsiyalarning oxirgi versiyasi bo'yicha qo'lda tasdiqlandi
 (✔ — tasdiqlangan, ? — tekshirilmagan).
 
-## G1-to'lqin. Xavfsizlik va tangalar (SQL migratsiya, eng shoshilinch)
+## G1-to'lqin. Xavfsizlik va tangalar — bajarildi (064)
 
 | # | Joy | Muammo | Yechim |
 |---|-----|--------|--------|
@@ -23,7 +23,7 @@ P0 topilmalar migratsiyalarning oxirgi versiyasi bo'yicha qo'lda tasdiqlandi
 (hozir `groups` jadvalini kod bo'yicha to'g'ridan-to'g'ri o'qiydi). Migratsiyani
 Supabase'da ishga tushirish kerak bo'ladi.
 
-## G2-to'lqin. Buzilgan oqimlar va noto'g'ri raqamlar (mijoz kodi)
+## G2-to'lqin. Buzilgan oqimlar va noto'g'ri raqamlar — bajarildi (065 + mijoz)
 
 - **Co-admin tasdiqlarni ko'rmaydi** ✔ (`useGroupDetail.tsx:122`): yuklanishda a'zolar hali bo'sh → `isAdmin=false` → "Tasdiqlash (0)", kutayotganlar bor bo'lsa ham.
 - **Ro'yxat yuklanmasa "guruhingiz yo'q" deydi** ✔ (`GroupsPage.tsx:35,202`): xato faqat yaratish/qo'shilish oynasida ko'rinadi. Guruh ichida ham texnik matn (`members (TypeError…)`) va qayta urinish tugmasi yo'q.

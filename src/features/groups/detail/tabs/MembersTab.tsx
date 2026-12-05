@@ -7,7 +7,7 @@ import type { GroupDetailState } from "../useGroupDetail";
 import { publicName, nameInitials } from "../../../../utils/publicName";
 
 export function MembersTab({ s }: { s: GroupDetailState }) {
-  const { profile, group, onUserClick, t, members, isOwner, isAdmin, memberActionId, transferTargetId, setTransferTargetId, handleKickMember, handleToggleCoAdmin, handleTransferOwnership, memberStatsMap } = s;
+  const { profile, ownerId, onUserClick, t, members, isOwner, isAdmin, memberActionId, transferTargetId, setTransferTargetId, handleKickMember, handleToggleCoAdmin, handleTransferOwnership, memberStatsMap } = s;
 
   return (
     <div className="flex flex-col gap-3">
@@ -22,7 +22,9 @@ export function MembersTab({ s }: { s: GroupDetailState }) {
           if (!p) return null;
           const initials = nameInitials(publicName(p));
           const mStats = memberStatsMap[m.user_id];
-          const isThisOwner = m.user_id === group.admin_id;
+          const isThisOwner = m.user_id === ownerId;
+          // Co-adminni faqat asosiy sardor chiqaradi (serverda ham tekshiriladi)
+          const canKick = isOwner || m.role !== "admin";
           const isSelf = m.user_id === profile.id;
           const busy = memberActionId === m.user_id;
           const showTransferConfirm = transferTargetId === m.user_id;
@@ -97,9 +99,11 @@ export function MembersTab({ s }: { s: GroupDetailState }) {
                           </button>
                         </>
                       )}
-                      <ConfirmIconButton icon={UserMinus} label={t('groups_kick')}
-                        busy={memberActionId === m.user_id}
-                        onConfirm={() => handleKickMember(m.user_id)} />
+                      {canKick && (
+                        <ConfirmIconButton icon={UserMinus} label={t('groups_kick')}
+                          busy={memberActionId === m.user_id}
+                          onConfirm={() => handleKickMember(m.user_id)} />
+                      )}
                     </>
                   )}
                 </div>

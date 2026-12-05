@@ -1,5 +1,5 @@
 // Guruh tafsilotlari.
-import { Plus, ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Pencil, Settings, LogOut, AlertTriangle, Target } from "lucide-react";
+import { Plus, ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Pencil, Settings, LogOut, AlertTriangle, Target, RotateCw } from "lucide-react";
 import { addGroupHabit, updateGroupHabit } from "../../../services/db";
 import type { Profile } from "../../../services/supabase";
 import { AddGroupHabitModal } from "../../../components/AddGroupHabitModal";
@@ -126,8 +126,16 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
         ))}
       </div>
 
-      {loadError && (
-        <p className="text-xs px-1 mb-3" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{loadError}</p>
+      {loadError && !loading && (
+        <div className="card-surface flex items-center gap-3 p-3 mb-3" style={{ border: "1px solid rgba(248,113,113,0.25)" }}>
+          <AlertTriangle size={16} className="shrink-0" style={{ color: "var(--coral-red)" }} />
+          <p className="flex-1 text-xs" style={{ color: "var(--foreground)" }}>{loadError}</p>
+          <button type="button" onClick={() => s.loadAll()}
+            className="flex items-center gap-1.5 px-3 h-10 shrink-0 rounded-xl text-xs font-semibold bg-white/5"
+            style={{ color: "var(--foreground)" }}>
+            <RotateCw size={13} /> {t('retry')}
+          </button>
+        </div>
       )}
 
       {/* Proof note modal */}
@@ -300,6 +308,8 @@ export function GroupDetail(props: { profile: Profile; group: any; onBack: () =>
             const h = await addGroupHabit(group.id, habitData.name, habitData.emoji, habitData.type, habitData.target_value, habitData.unit);
             setHabits((prev) => [...prev, h]);
           }
+          // Guruh odati a'zolarning shaxsiy ro'yxatiga ham tushadi
+          s.refreshPersonalHabits();
         }}
       />
 

@@ -1,18 +1,38 @@
 // Guruh tafsilotlari — HabitsTab.
-import { Trash2, Circle, Clock, MessageSquare, Pencil, ClipboardList, AlertTriangle } from "lucide-react";
+import { Trash2, Circle, Clock, MessageSquare, Pencil, ClipboardList, AlertTriangle, XCircle } from "lucide-react";
+import { DATE_LOCALE } from "../../groupsShared";
+import { parseDateStr } from "../../../../utils/date";
 import { cleanHabitName } from "../../../../components/HabitIcon";
 import { getHabitCategory, getCategoryTheme } from "../../../../utils/categoryTheme";
 import type { GroupDetailState } from "../useGroupDetail";
 import { ConfirmIconButton } from "../../../../components/ConfirmIconButton";
 
 export function HabitsTab({ s }: { s: GroupDetailState }) {
-  const { t, habits, todayLogs, error, setError, proofHabitId, setProofHabitId, setProofCount, showAddHabit, isAdmin, openEditHabit, handleDeleteHabit, unitLabel, statusIcon, statusBg, statusBorder } = s;
+  const { t, lang, recentRejections, habits, todayLogs, error, setError, proofHabitId, setProofHabitId, setProofCount, showAddHabit, isAdmin, openEditHabit, handleDeleteHabit, unitLabel, statusIcon, statusBg, statusBorder } = s;
 
   return (
     <div className="flex flex-col gap-3">
       {error && !proofHabitId && !showAddHabit && (
         <p className="text-xs px-1" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>
       )}
+      {/* O'tgan kunlarda rad etilgan belgilarim — sababi bilan */}
+      {recentRejections.length > 0 && (
+        <div className="card-surface p-3.5 flex flex-col gap-2" style={{ border: "1px solid rgba(248,113,113,0.25)" }}>
+          <p className="text-xs font-semibold flex items-center gap-1.5" style={{ color: "#F87171" }}>
+            <XCircle size={13} /> {t('groups_recent_rejections')}
+          </p>
+          {recentRejections.map((r: any) => (
+            <div key={r.id} className="text-xs" style={{ color: "var(--foreground)" }}>
+              <span className="font-medium">{cleanHabitName(r.group_habits?.name || "")}</span>
+              <span style={{ color: "var(--muted-foreground)" }}>
+                {" · "}{parseDateStr(r.log_date).toLocaleDateString(DATE_LOCALE[lang], { day: "numeric", month: "short" })}
+              </span>
+              {r.reject_reason && <p className="mt-0.5" style={{ color: "var(--muted-foreground)" }}>{r.reject_reason}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Legend */}
       <div className="flex items-center gap-3 px-1 pb-1 flex-wrap">
         {[

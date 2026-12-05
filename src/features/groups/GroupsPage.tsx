@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { PageHeader } from "../../components/PageHeader";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMyGroupsQuery, queryKeys } from "../../hooks/queries";
 import { motion } from "framer-motion";
 import { useLang } from "../../store/LangContext";
-import { Users, Plus, LogIn, Copy, Crown, Loader2, ChevronRight, AlertTriangle } from "lucide-react";
+import { Users, Plus, LogIn, Copy, Crown, Loader2, ChevronRight, AlertTriangle, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import { copyText } from "../../utils/share";
 import { createGroup, joinGroup } from "../../services/db";
@@ -31,9 +31,6 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
     queryClient.setQueryData<any[]>(queryKeys.myGroups(profile.id), (old) => updater(old || []));
     queryClient.invalidateQueries({ queryKey: queryKeys.myGroups(profile.id) });
   };
-  useEffect(() => {
-    if (groupsQ.isError && !groupsQ.data) setError(t('groups_err_load'));
-  }, [groupsQ.isError, groupsQ.data]);
 
   const [showCreate, setShowCreate] = useState(false);
   const [showJoin, setShowJoin] = useState(false);
@@ -69,6 +66,8 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
       const group = await joinGroup(joinCode.trim().toUpperCase(), profile.id);
       trackEvent('group_joined', {}, profile.id);
       setGroups((prev) => [group, ...prev]);
+      // Guruh odatlari shaxsiy ro'yxatga qo'shildi — darhol ko'rinsin
+      queryClient.invalidateQueries({ queryKey: queryKeys.habits(profile.id) });
       setJoinCode("");
       setShowJoin(false);
     } catch (e: any) {
@@ -177,7 +176,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
           <button
             type="button"
             onClick={handleJoin}
-            disabled={joining || joinCode.length < 4}
+            disabled={joining || joinCode.length < 6}
             className={sheetBtn.primary}
           >
             {joining ? <Loader2 size={18} className="animate-spin" /> : <LogIn size={18} />}
@@ -188,9 +187,10 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
         <input
           style={{ textTransform: "uppercase", letterSpacing: 4, textAlign: "center" }}
           className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-4 text-2xl font-black font-mono focus:border-emerald-500 outline-none text-white transition-all"
-          placeholder="ABC123" value={joinCode}
-          onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 6))}
-          onKeyDown={(e) => e.key === "Enter" && handleJoin()} autoFocus maxLength={6} />
+          placeholder="A1B2C3D4" value={joinCode}
+          onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12))}
+          onKeyDown={(e) => e.key === "Enter" && handleJoin()} autoFocus maxLength={12}
+          autoCapitalize="characters" autoComplete="off" spellCheck={false} />
         {error && <p className="text-xs mt-3 text-rose-500 text-center"><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
       </Sheet>
 
@@ -198,6 +198,16 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
         <div className="flex flex-col gap-4 max-w-2xl animate-pulse">
           <div className="h-28 bg-slate-800/40 rounded-3xl w-full" />
           <div className="h-28 bg-slate-800/40 rounded-3xl w-full" />
+        </div>
+      ) : groupsQ.isError && groups.length === 0 ? (
+        <div className="card-surface p-8 flex flex-col items-center gap-3">
+          <AlertTriangle size={28} style={{ color: "var(--coral-red)" }} />
+          <p className="text-sm text-center" style={{ color: "var(--foreground)" }}>{t('groups_err_load')}</p>
+          <button type="button" onClick={() => groupsQ.refetch()} disabled={groupsQ.isFetching}
+            className="flex items-center gap-1.5 px-4 min-h-10 rounded-xl text-sm font-medium bg-white/5 disabled:opacity-60"
+            style={{ color: "var(--foreground)" }}>
+            {groupsQ.isFetching ? <Loader2 size={14} className="animate-spin" /> : <RotateCw size={14} />} {t('retry')}
+          </button>
         </div>
       ) : groups.length === 0 ? (
         <div className="card-surface p-10 flex flex-col items-center gap-3">

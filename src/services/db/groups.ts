@@ -175,7 +175,7 @@ export async function getGroupWeeklyLeaderboard(groupId: string) {
 
   for (const m of members) {
     scores[m.user_id] = {
-      name: m.profiles.display_name,
+      name: publicName(m.profiles),
       color: m.profiles.avatar_color,
       avatarUrl: m.profiles.avatar_url,
       score: 0,
@@ -252,6 +252,26 @@ export async function getTodayGroupLogs(groupId: string, userId: string) {
   return data
 }
 
+// O'tgan kunlardagi (bugundan oldingi 7 kun) rad etilgan loglarim — a'zo
+// sababni ko'rishi uchun. Bugungi log odat qatorining o'zida ko'rinadi.
+export async function getMyRecentGroupRejections(groupId: string, userId: string) {
+  const today = toDateStr()
+  const from = new Date(tashkentTodayAnchor())
+  from.setDate(from.getDate() - 7)
+  const { data, error } = await supabase
+    .from('group_habit_logs')
+    .select('id, log_date, reject_reason, group_habit_id, group_habits(name, emoji)')
+    .eq('group_id', groupId)
+    .eq('user_id', userId)
+    .eq('approval_status', 'rejected')
+    .gte('log_date', toDateStr(from))
+    .lt('log_date', today)
+    .order('log_date', { ascending: false })
+    .limit(5)
+  if (error) throw error
+  return data || []
+}
+
 export async function getPendingGroupApprovals(groupId: string) {
   const { data, error } = await supabase
     .from('group_habit_logs')
@@ -265,12 +285,13 @@ export async function getPendingGroupApprovals(groupId: string) {
 }
 
 // ─── GROUP TELEGRAM LINK ──────────────────────────────────────
-export async function updateGroupTelegramLink(groupId: string, link: string | null) {
-  const { error } = await supabase
-    .from('groups')
-    .update({ telegram_link: link })
-    .eq('id', groupId)
+// Sardor yoki co-admin (065-migratsiya). Server faqat t.me / telegram.me
+// havolasi yoki @nomni qabul qiladi ('invalid_link'); saqlangan qiymatni
+// qaytaradi (bo'sh — havola o'chirildi).
+export async function updateGroupTelegramLink(groupId: string, link: string | null): Promise<string | null> {
+  const { data, error } = await supabase.rpc('set_group_telegram_link', { p_group_id: groupId, p_link: link })
   if (error) throw error
+  return (data as string | null) ?? null
 }
 
 // ─── GROUP SUBTEAMS ───────────────────────────────────────────
