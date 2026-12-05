@@ -1607,4 +1607,7 @@ export const en: Dict = {
   auto_sleep_nodata_step2: "Allow Samsung Health to write \"Sleep\"",
   auto_sleep_nodata_step3: "Sleep must be recorded by a watch or phone; open Samsung Health once, then tap \"Check again\" here",
   auto_recheck: "Check again",
+  notes_autosaved: "Saved",
+  notes_saved_offline: "Saved on this phone (offline)",
+  notes_saved_offline_short: "Saved locally",
 }

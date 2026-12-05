@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../hooks/queries";
 import { toast } from "sonner";
-import { Save, Smile, Lock, Laugh, Meh, Frown, Angry } from "lucide-react";
+import { Save, Smile, Lock, Laugh, Meh, Frown, Angry, Check, Loader2, CloudOff } from "lucide-react";
 import { getDailyNote, upsertDailyNote, getHealthLog } from "../../services/db";
 import type { Profile } from "../../services/supabase";
 import { tashkentTodayAnchor, toDateStr } from "../../utils/date";
@@ -69,48 +69,87 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
     loadNote();
   }, [loadNote]);
 
-  async function handleSave() {
-    if (isReadOnly) return;
-    setSaving(true);
+  // ─── Avtomatik saqlash ───────────────────────────────────────────────
+  // Kayfiyat bosilishi bilan, eslatma esa yozish to'xtagach saqlanadi;
+  // kun almashsa yoki sahifa yopilsa — saqlanmagan o'zgarish yuboriladi.
+  // Har saqlash o'z sanasi bilan "surat" oladi: kun almashganda eski kun
+  // matni yangi kunga yozilib ketmasin.
+  type Snapshot = { content: string; mood: number | undefined; date: string; uid: string };
+  const pending = useRef<Snapshot | null>(null);
+  const debounce = useRef<number | undefined>(undefined);
+  const savedTimer = useRef<number | undefined>(undefined);
+  const [autoStatus, setAutoStatus] = useState<"idle" | "saving" | "saved" | "offline">("idle");
 
-    // 1. Optimistic local update
-    const cacheKey = `daily_note_cache_${profile.id}_${selectedDate}`;
+  const persist = useCallback(async (snap: Snapshot, opts: { silent: boolean }) => {
+    window.clearTimeout(debounce.current);
+    pending.current = null;
+    if (opts.silent) setAutoStatus("saving"); else setSaving(true);
+
+    // 1. Mahalliy nusxa (offline bo'lsa ham yo'qolmasin)
     try {
-      localStorage.setItem(cacheKey, JSON.stringify({ content, mood }));
+      localStorage.setItem(`daily_note_cache_${snap.uid}_${snap.date}`, JSON.stringify({ content: snap.content, mood: snap.mood }));
     } catch (e) {
       console.warn("Failed to update local cache", e);
     }
 
     try {
-      const writes: Promise<any>[] = [upsertDailyNote(profile.id, selectedDate, content, mood)];
-
-      // 2. Network sync with 5-second timeout race
-      const syncPromise = Promise.all(writes);
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('NETWORK_TIMEOUT')), 5000)
-      );
-
-      await Promise.race([syncPromise, timeoutPromise]);
+      // 2. Tarmoq, 5 soniya chegarasi
+      await Promise.race([
+        upsertDailyNote(snap.uid, snap.date, snap.content, snap.mood ?? null),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("NETWORK_TIMEOUT")), 5000)),
+      ]);
       // Oylik jadval (MonthGrid), Analytics va Salomatlik keshlari yangilansin.
-      queryClient.invalidateQueries({ queryKey: ['notes', profile.id] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.health(profile.id) });
-
-      setSaved(true);
-      toast.success(t('log_metrics_saved'));
-      setTimeout(() => setSaved(false), 2000);
+      queryClient.invalidateQueries({ queryKey: ["notes", snap.uid] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.health(snap.uid) });
+      if (opts.silent) setAutoStatus("saved");
+      else toast.success(t("log_metrics_saved"));
     } catch (e: any) {
       console.warn("Daily note save fallback to local:", e?.message);
-      // Notify user gently
-      toast.info("Yozuv mahalliy saqlandi (offline)");
+      if (opts.silent) setAutoStatus("offline");
+      else toast.info(t("notes_saved_offline"));
+    } finally {
+      if (!opts.silent) {
+        setSaving(false);
+        setSaved(true);
+        window.setTimeout(() => setSaved(false), 2000);
+      }
+      window.clearTimeout(savedTimer.current);
+      savedTimer.current = window.setTimeout(() => setAutoStatus("idle"), 2500);
+    }
+  }, [queryClient, t]);
 
-      // Still treat as saved to unblock the UI
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    }
-    finally {
-      // 3. Always reset loading state
-      setSaving(false);
-    }
+  // Kun almashsa yoki sahifa yopilsa — saqlanmagan eslatmani (o'z sanasi bilan) yuboramiz
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(debounce.current);
+      const snap = pending.current;
+      if (snap) void persist(snap, { silent: true });
+    };
+  }, [selectedDate, persist]);
+  useEffect(() => () => window.clearTimeout(savedTimer.current), []);
+
+  const snapshot = (over: Partial<Snapshot> = {}): Snapshot =>
+    ({ content, mood, date: selectedDate, uid: profile.id, ...over });
+
+  function handleSave() {
+    if (isReadOnly || loading) return;
+    void persist(snapshot(), { silent: false });
+  }
+
+  function selectMood(value: number) {
+    if (isReadOnly || loading) return;
+    const next = mood === value ? undefined : value;
+    setMood(next);
+    void persist(snapshot({ mood: next }), { silent: true });
+  }
+
+  function changeContent(value: string) {
+    setContent(value);
+    pending.current = snapshot({ content: value });
+    window.clearTimeout(debounce.current);
+    debounce.current = window.setTimeout(() => {
+      if (pending.current) void persist(pending.current, { silent: true });
+    }, 1200);
   }
 
   const isToday = selectedDate === todayStr;
@@ -138,13 +177,23 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
             <div className="flex items-center gap-2 mb-3">
               <Smile size={14} className="text-slate-400" />
               <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">{t('notes_mood_label')}</span>
+              {!isReadOnly && autoStatus !== "idle" && (
+                <span
+                  aria-live="polite"
+                  className={`ml-auto flex items-center gap-1 text-[10px] font-semibold ${autoStatus === "offline" ? "text-amber-400" : "text-emerald-400"}`}
+                >
+                  {autoStatus === "saving" ? <Loader2 size={11} className="animate-spin" /> : autoStatus === "offline" ? <CloudOff size={11} /> : <Check size={11} />}
+                  {autoStatus === "saving" ? t("notes_saving") : autoStatus === "offline" ? t("notes_saved_offline_short") : t("notes_autosaved")}
+                </span>
+              )}
             </div>
             <div className="grid grid-cols-5 gap-2 w-full">
               {MOODS.map((m) => (
                 <button
                   key={m.value}
-                  onClick={() => !isReadOnly && setMood(mood === m.value ? undefined : m.value)}
-                  disabled={isReadOnly}
+                  onClick={() => selectMood(m.value)}
+                  disabled={isReadOnly || loading}
+                  aria-pressed={mood === m.value}
                   title={m.label}
                   className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl transition-all duration-200 active:scale-95 border"
                   style={{
@@ -199,7 +248,7 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
         </div>
         <textarea
           value={loading ? "" : content}
-          onChange={(e) => setContent(e.target.value)}
+          onChange={(e) => changeContent(e.target.value)}
           placeholder={
             loading ? t('notes_loading_ph')
             : isFuture ? t('notes_future_ph')

@@ -17,14 +17,15 @@ export async function getDailyNote(userId: string, date: string) {
   return data
 }
 
-export async function upsertDailyNote(userId: string, date: string, content: string, mood?: number) {
+export async function upsertDailyNote(userId: string, date: string, content: string, mood?: number | null) {
   // Uyqu/ekran vaqti endi shu yerda saqlanmaydi — yagona manba health_logs
   // (upsertHealthLog), HealthPage va DailyNotes ikkalasi ham o'shandan
   // o'qiydi/yozadi, aks holda ikki joyda ikki xil qiymat ko'rinib qolardi.
   const { data, error } = await supabase
     .from('daily_notes')
     .upsert(
-      { user_id: userId, note_date: date, content, mood },
+      // mood: null — tanlov olib tashlangan (undefined bo'lsa eski qiymat qolib ketardi)
+      { user_id: userId, note_date: date, content, mood: mood ?? null },
       { onConflict: 'user_id,note_date' }
     )
     .select()

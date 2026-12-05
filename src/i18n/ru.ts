@@ -1607,4 +1607,7 @@ export const ru: Dict = {
   auto_sleep_nodata_step2: "Разрешите Samsung Health записывать «Сон»",
   auto_sleep_nodata_step3: "Сон должен быть записан часами или телефоном; откройте Samsung Health и нажмите здесь «Проверить снова»",
   auto_recheck: "Проверить снова",
+  notes_autosaved: "Сохранено",
+  notes_saved_offline: "Запись сохранена на телефоне (нет интернета)",
+  notes_saved_offline_short: "Сохранено на телефоне",
 }

@@ -1605,6 +1605,9 @@ export const uz = {
   auto_sleep_nodata_step2: "Samsung Health'ga «Uyqu»ni yozish ruxsatini bering",
   auto_sleep_nodata_step3: "Uyqu soat yoki telefonda yozilgan bo'lishi kerak; Samsung Health'ni bir marta ochib, bu yerda «Qayta tekshirish»ni bosing",
   auto_recheck: "Qayta tekshirish",
+  notes_autosaved: "Saqlandi",
+  notes_saved_offline: "Yozuv telefonda saqlandi (internet yo'q)",
+  notes_saved_offline_short: "Telefonda saqlandi",
 }
 
 export type Dict = typeof uz
