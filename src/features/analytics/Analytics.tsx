@@ -83,10 +83,10 @@ export function Analytics(props: AnalyticsProps) {
           <div className="flex justify-center mb-2">
             <div className="flex bg-slate-100 dark:bg-white/5 p-1 rounded-2xl border border-slate-200 dark:border-white/10">
               {[
-                { id: 'weekly', label: 'Haftalik' },
-                { id: 'monthly', label: 'Oylik' },
-                { id: 'yearly', label: 'Yillik' },
-                { id: 'all', label: 'Hammasi' }
+                { id: 'weekly', label: t('an_filter_weekly') },
+                { id: 'monthly', label: t('an_filter_monthly') },
+                { id: 'yearly', label: t('an_filter_yearly') },
+                { id: 'all', label: t('an_filter_all') }
               ].map((f) => (
                 <button
                   key={f.id}

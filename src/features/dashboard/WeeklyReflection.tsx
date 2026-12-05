@@ -5,7 +5,7 @@ import { getWeeklyReflection, upsertWeeklyReflection } from "../../services/db";
 import type { Profile } from "../../services/supabase";
 import { tashkentTodayAnchor, getTashkentHour, toDateStr } from "../../utils/date";
 import { useLang } from "../../store/LangContext";
-import { MONTHS_SHORT, DAYS_FULL, type Lang } from "../../utils/i18n";
+import { MONTHS_SHORT, type Lang } from "../../utils/i18n";
 
 interface WeeklyReflectionProps {
   profile: Profile;
@@ -183,7 +183,8 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
         <div className="flex items-center justify-between">
           <button
             onClick={prevWeek}
-            className="p-1.5 rounded-lg"
+            aria-label={t('journal_prev_week')}
+            className="w-10 h-10 rounded-xl flex items-center justify-center"
             style={{ background: "rgba(255,255,255,0.06)" }}
           >
             <ChevronLeft size={16} style={{ color: "var(--foreground)" }} />
@@ -202,7 +203,8 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
           <button
             onClick={nextWeek}
             disabled={isCurrentWeek}
-            className="p-1.5 rounded-lg"
+            aria-label={t('journal_next_week')}
+            className="w-10 h-10 rounded-xl flex items-center justify-center"
             style={{ background: "rgba(255,255,255,0.06)", opacity: isCurrentWeek ? 0.3 : 1 }}
           >
             <ChevronRight size={16} style={{ color: "var(--foreground)" }} />
@@ -214,36 +216,6 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
             <Lock size={12} /> {isPastWeek ? t('reflect_readonly_hint') : t('reflect_time_locked_hint')}
           </p>
         )}
-
-        {/* Days of week mini row */}
-        <div className="flex gap-1 mt-3 overflow-x-auto pb-0.5" style={{ scrollbarWidth: "none" }}>
-          {Array.from({ length: 7 }, (_, i) => {
-            const d = new Date(weekStart + "T00:00:00");
-            d.setDate(d.getDate() + i);
-            const ds = toDateStr(d);
-            const today = toDateStr();
-            const isPast = ds <= today;
-            const isToday = ds === today;
-            return (
-              <div
-                key={i}
-                className="flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-lg"
-                style={{
-                  background: isToday ? "var(--color-emerald-400)" : "rgba(255,255,255,0.03)",
-                  opacity: isPast ? 1 : 0.35,
-                  minWidth: 36,
-                }}
-              >
-                <span className="text-[9px]" style={{ color: isToday ? "#0a0a0a" : "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
-                  {DAYS_FULL[lang][d.getDay()].slice(0, 2)}
-                </span>
-                <span className="text-xs font-bold" style={{ color: isToday ? "#0a0a0a" : "var(--foreground)", fontFamily: "'Geist Mono', monospace" }}>
-                  {d.getDate()}
-                </span>
-              </div>
-            );
-          })}
-        </div>
       </div>
 
       {/* Question 1: Went well */}

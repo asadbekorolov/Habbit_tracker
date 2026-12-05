@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMyGroupsQuery, queryKeys } from "../../hooks/queries";
 import { motion } from "framer-motion";
 import { useLang } from "../../store/LangContext";
-import { Users, Plus, LogIn, Copy, Crown, Loader2, X, ChevronRight, Compass, AlertTriangle, Globe, Lock } from "lucide-react";
+import { Users, Plus, LogIn, Copy, Crown, Loader2, X, ChevronRight, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { copyText } from "../../utils/share";
 import { createGroup, joinGroup } from "../../services/db";
@@ -17,7 +17,6 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
   const profile = useProfile();
   const { t } = useLang();
   const [view, setView] = useState<View>("list");
-  const [subView, setSubView] = useState<"my" | "explore">("my");
   const [selectedGroup, setSelectedGroup] = useState<any>(null);
   const [error, setError] = useState("");
 
@@ -142,32 +141,6 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
         }
       />
 
-      {/* Sub-view Switcher */}
-      <div className="flex bg-slate-100 dark:bg-white/5 p-1 rounded-2xl border border-slate-200 dark:border-white/10 mb-6">
-        <button
-          onClick={() => setSubView('my')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
-            subView === 'my'
-              ? "bg-white dark:bg-white/10 text-emerald-600 dark:text-emerald-500 shadow-sm"
-              : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
-          }`}
-        >
-          <Users size={14} />
-          Mening Guruhlarim
-        </button>
-        <button
-          onClick={() => setSubView('explore')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
-            subView === 'explore'
-              ? "bg-white dark:bg-white/10 text-emerald-600 dark:text-emerald-500 shadow-sm"
-              : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
-          }`}
-        >
-          <Compass size={14} />
-          Ommaviy Guruhlar
-        </button>
-      </div>
-
       {showCreate && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
           style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(8px)" }}
@@ -275,7 +248,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {groups.filter(g => subView === 'my' ? true : g.is_public).map((group) => {
+          {groups.map((group) => {
             const isOwner = group.admin_id === profile.id;
             const adminProfile = group.admin_profile;
             const openGroup = () => { setSelectedGroup(group); setView("detail"); };
@@ -302,19 +275,14 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
                       {isOwner && <Crown size={16} className="text-amber-500 dark:text-amber-400" />}
                     </div>
 
-                    {/* Faqat haqiqiy ma'lumot: ochiq/yopiq va admin (avval bu yerda
-                        "x/20 A'ZO" va "BUGUN 65%" soxta raqamlari turardi) */}
-                    <div className="flex items-center gap-1.5 mt-1.5 min-w-0">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700/60 shrink-0">
-                        {group.is_public ? <Globe size={11} /> : <Lock size={11} />}
-                        {group.is_public ? t('groups_badge_public') : t('groups_badge_private')}
-                      </span>
-                      {!isOwner && adminProfile && (
-                        <span className="text-[11px] text-slate-500 truncate">
-                          {adminProfile.display_name || adminProfile.username}
-                        </span>
-                      )}
-                    </div>
+                    {/* Faqat haqiqiy ma'lumot — admin (guruhlar faqat taklif kodi
+                        bilan; "ochiq guruh" tushunchasi bazada yo'q) */}
+                    {!isOwner && adminProfile && (
+                      <p className="flex items-center gap-1 mt-1 text-xs text-slate-500 min-w-0">
+                        <Crown size={12} className="text-amber-500/80 shrink-0" />
+                        <span className="truncate">{adminProfile.display_name || adminProfile.username}</span>
+                      </p>
+                    )}
                   </div>
                   <span
                     aria-hidden="true"

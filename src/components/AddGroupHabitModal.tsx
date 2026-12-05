@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles, WandSparkles, X, Loader2,
@@ -34,6 +34,22 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
   );
   const [newTarget, setNewTarget] = useState<number>(initialData?.target_value || 1);
   const [newUnit, setNewUnit] = useState(initialData?.unit || "");
+
+  // Oyna har safar ochilganda (yoki boshqa odat tahrirga olinganda) forma
+  // o'sha odat ma'lumoti bilan qayta to'ldiriladi — aks holda komponent
+  // doim o'rnatilgani uchun avvalgi qiymatlar qolib ketardi.
+  const { reset: resetIcon } = icon;
+  useEffect(() => {
+    if (!isOpen) return;
+    setNewName(initialData?.name || "");
+    resetIcon(initialData?.emoji);
+    setNewType(initialData?.type || "positive");
+    setNewMetricType(initialData?.unit === "daqiqa" ? "time" : (initialData?.target_value > 1 || initialData?.unit ? "count" : "check"));
+    setNewTarget(initialData?.target_value || 1);
+    setNewUnit(initialData?.unit || "");
+    setError("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialData?.id]);
 
   const handleAdd = async () => {
     if (!newName.trim()) return;

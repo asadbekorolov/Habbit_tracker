@@ -112,7 +112,7 @@ export function AvatarStage({ profile, nextHabitName, nextHabitIcon, celebrateKe
         type="button"
         onClick={() => trigger(TAP_ACTIONS[tapIdx.current++ % TAP_ACTIONS.length])}
         aria-label={t("avatar_tap_hint")}
-        className="relative block w-full h-72 cursor-pointer"
+        className="relative block w-full h-60 sm:h-72 cursor-pointer"
       >
         {use3d ? (
           <Suspense fallback={sprite}>

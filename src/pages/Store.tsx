@@ -1013,6 +1013,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                 <button
                   type="button"
                   onClick={() => setConfirmItem(null)}
+                  data-modal-close-trigger
                   className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-all"
                 >
                   {t('cancel')}

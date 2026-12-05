@@ -177,6 +177,13 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
             <div className="flex items-center gap-2 mb-3">
               <Smile size={14} className="text-slate-400" />
               <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">{t('notes_mood_label')}</span>
+              {/* Tanlangan kayfiyat nomi — tor ekranda tugmalar ichiga sig'maydi, shu yerda */}
+              {(() => {
+                const cur = MOODS.find((m) => m.value === mood);
+                return cur ? (
+                  <span className="text-[11px] font-semibold truncate" style={{ color: cur.color }}>· {cur.label}</span>
+                ) : null;
+              })()}
               {!isReadOnly && autoStatus !== "idle" && (
                 <span
                   aria-live="polite"
@@ -194,8 +201,9 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
                   onClick={() => selectMood(m.value)}
                   disabled={isReadOnly || loading}
                   aria-pressed={mood === m.value}
+                  aria-label={m.label}
                   title={m.label}
-                  className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl transition-all duration-200 active:scale-95 border"
+                  className="h-12 flex items-center justify-center rounded-2xl transition-all duration-200 active:scale-95 border"
                   style={{
                     background: mood === m.value
                       ? `${m.color}33`
@@ -209,16 +217,10 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
                   }}
                 >
                   <m.icon
-                    size={22}
-                    strokeWidth={2.5}
-                    style={{ color: mood === m.value ? m.color : "rgba(255,255,255,0.3)" }}
+                    size={24}
+                    strokeWidth={2.25}
+                    style={{ color: mood === m.value ? m.color : "rgba(255,255,255,0.35)" }}
                   />
-                  <span
-                    className="text-[11px] font-semibold uppercase tracking-wide text-center px-1"
-                    style={{ color: mood === m.value ? m.color : "rgba(255,255,255,0.3)" }}
-                  >
-                    {m.label}
-                  </span>
                 </button>
               ))}
             </div>

@@ -9,8 +9,6 @@ import { Capacitor } from "@capacitor/core";
 import { X, Share2, Send, Download, Loader2, Smartphone, Square, Info, AlignLeft, Copy, Check, ImageIcon } from "lucide-react";
 import { useScrollLock } from "../../../hooks/useScrollLock";
 import { useReferralInfoQuery } from "../../../hooks/queries";
-import { MONTHS_FULL } from "../../../utils/i18n";
-import { tashkentTodayAnchor } from "../../../utils/date";
 import { getPosterFontCSS } from "../../../utils/posterFonts";
 import { PUBLIC_SITE_URL } from "../../../config/site";
 import { REFERRED_BONUS, referralLink } from "../../../utils/referral";
@@ -42,7 +40,7 @@ async function waitImages(node: HTMLElement) {
 }
 
 export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalProps) {
-  const { t, lang, profile, bestStreak, totalMonth, avgPercent, totalHabits, heatmapData, getHeatColor, lv, coachNote } = s;
+  const { t, lang, profile, bestStreak, totalMonth, avgPercent, totalHabits, heatmapData, getHeatColor, lv, coachNote, periodLabel } = s;
   useScrollLock(isOpen);
   const [mode, setMode] = useState<PosterFormat | "text">("story");
   const isText = mode === "text";
@@ -73,10 +71,11 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
       totalHabits,
       aiLine: ai ? firstSentence(ai) : null,
       code,
-      monthLabel: `${MONTHS_FULL[lang][tashkentTodayAnchor().getMonth()]} ${tashkentTodayAnchor().getFullYear()}`,
+      // Raqamlar tanlangan davrga tegishli — sarlavha ham shuni aytsin
+      monthLabel: periodLabel,
       heat: heatmapData.slice(-30).map((d) => getHeatColor(d.score)),
     };
-  }, [profile, lv.level, avgPercent, bestStreak, totalMonth, totalHabits, coachNote, code, lang, heatmapData, getHeatColor]);
+  }, [profile, lv.level, avgPercent, bestStreak, totalMonth, totalHabits, coachNote, code, lang, heatmapData, getHeatColor, periodLabel]);
 
   // Ma'lumot o'zgarsa — tayyor PNG'lar eskiradi
   const dataKey = JSON.stringify(data);

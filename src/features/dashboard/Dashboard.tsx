@@ -145,8 +145,6 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
 
         <ActiveRoutinePill userId={profile.id} onNavigate={onNavigate} />
 
-        <TipCard userId={profile.id} onNavigate={onNavigate} />
-
         {/* Bugungi rivojlantiruvchi odatlar */}
         <section className="space-y-3 pt-1">
           <div className="flex items-center justify-between px-1">
@@ -312,6 +310,10 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
             </AnimatePresence>
           </section>
         )}
+
+        {/* Maslahat — ikkinchi darajali: odatlar ro'yxatidan keyin (avval
+            avatar ostida turib, ro'yxatni ekrandan pastga surib yuborardi) */}
+        <TipCard userId={profile.id} onNavigate={onNavigate} />
       </main>
 
       <AnimatePresence>

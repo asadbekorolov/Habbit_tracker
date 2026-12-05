@@ -3,13 +3,6 @@ import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import type { AnalyticsData } from "../useAnalyticsData";
 
-const PERIOD_LABEL: Record<string, string> = {
-  weekly: "So'nggi 7 kunda",
-  monthly: "So'nggi 30 kunda",
-  yearly: "So'nggi 1 yilda",
-  all: "Barcha vaqt davomida",
-};
-
 const DOMAIN_COLOR: Record<string, string> = {
   Rivojlanish: "#A855F7",
   "Sog'lik": "#10B981",
@@ -18,7 +11,7 @@ const DOMAIN_COLOR: Record<string, string> = {
 };
 
 export function CategoryBalance({ s }: { s: AnalyticsData }) {
-  const { categoryBalance, card, timeFilter } = s;
+  const { t, categoryBalance, card, periodLabel } = s;
   const max = Math.max(...categoryBalance.map((c) => c.done), 1);
 
   return (
@@ -27,10 +20,10 @@ export function CategoryBalance({ s }: { s: AnalyticsData }) {
         <div className="p-2 rounded-xl bg-purple-400/10">
           <Sparkles size={16} className="text-purple-400" />
         </div>
-        <h3 className="font-semibold text-sm text-white">Yo'nalishlar balansi</h3>
+        <h3 className="font-semibold text-sm text-white">{t("an_cat_title")}</h3>
       </div>
       <p className="text-[11px] text-slate-400 mb-4">
-        {PERIOD_LABEL[timeFilter] ?? "Tanlangan davrda"} har bir yo'nalishda necha marta odat bajarilgani
+        {t("an_cat_sub").replace("{p}", periodLabel)}
       </p>
       <div className="space-y-4">
         {categoryBalance.map(({ domain, done, habitCount }) => {

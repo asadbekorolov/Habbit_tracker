@@ -191,6 +191,7 @@ export function StreakOverlay({ mode, streak, onClose }: { mode: StreakOverlayMo
         <motion.button
           type="button"
           onClick={onClose}
+          data-modal-close-trigger
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: celebrate ? 1.25 : 0.2 }}

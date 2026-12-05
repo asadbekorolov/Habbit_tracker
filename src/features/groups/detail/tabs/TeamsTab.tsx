@@ -152,7 +152,7 @@ export function TeamsTab({ s }: { s: GroupDetailState }) {
             />
             {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
             <div className="flex gap-2 mt-4">
-              <button type="button" onClick={() => setShowCreateTeam(false)}
+              <button type="button" onClick={() => setShowCreateTeam(false)} data-modal-close-trigger
                 className="flex-1 py-2.5 rounded-xl text-sm font-medium"
                 style={{ background: "rgba(255,255,255,0.06)", color: "var(--muted-foreground)" }}>
                 {t('cancel_short')}
@@ -227,7 +227,7 @@ export function TeamsTab({ s }: { s: GroupDetailState }) {
             )}
             <div className="px-4 py-3 flex gap-2"
               style={{ borderTop: `1px solid rgba(255,255,255,0.07)`, paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
-              <button type="button" onClick={() => { setManagingTeam(null); setError(""); }}
+              <button type="button" onClick={() => { setManagingTeam(null); setError(""); }} data-modal-close-trigger
                 className="flex-1 py-2.5 rounded-xl text-sm font-medium"
                 style={{ background: "rgba(255,255,255,0.06)", color: "var(--muted-foreground)" }}>
                 {t('cancel_short')}

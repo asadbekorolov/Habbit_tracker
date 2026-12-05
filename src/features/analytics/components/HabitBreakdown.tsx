@@ -4,7 +4,7 @@ import { HabitIcon, cleanHabitName } from "../../../components/HabitIcon";
 import type { AnalyticsData } from "../useAnalyticsData";
 
 export function HabitBreakdown({ s }: { s: AnalyticsData }) {
-  const { t, navigate, habitStats, card } = s;
+  const { t, navigate, habitStats, card, periodLabel, rangeDays } = s;
 
   return (
     <div style={card}>
@@ -14,7 +14,7 @@ export function HabitBreakdown({ s }: { s: AnalyticsData }) {
             {t('analytics_per_habit')}
           </h3>
           <p className="text-[11px] mt-0.5 text-slate-500 dark:text-slate-400">
-            {t('analytics_per_habit_sub')}
+            {t('an_per_habit_sub2').replace('{p}', periodLabel)}
           </p>
         </div>
 
@@ -23,7 +23,7 @@ export function HabitBreakdown({ s }: { s: AnalyticsData }) {
           className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-semibold active:scale-95 transition-all shrink-0"
         >
           <SlidersHorizontal className="w-4 h-4 text-emerald-400" />
-          <span>Boshqarish</span>
+          <span>{t('an_manage')}</span>
           <ChevronRight className="w-3.5 h-3.5 text-slate-500 ml-1" />
         </button>
       </div>
@@ -34,18 +34,18 @@ export function HabitBreakdown({ s }: { s: AnalyticsData }) {
           <div className="p-3 rounded-2xl bg-amber-400/5 border border-amber-400/10">
             <div className="flex items-center gap-2 mb-2">
                <Trophy size={14} className="text-amber-600 dark:text-amber-400" />
-               <span className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400 opacity-60">Eng yaxshi</span>
+               <span className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400 opacity-60">{t('an_best')}</span>
             </div>
             <p className="text-xs font-bold truncate text-slate-900 dark:text-white">{cleanHabitName(habitStats[0].name)}</p>
-            <p className="text-[10px] mt-1 text-amber-600 dark:text-amber-400 font-black" style={{ fontFamily: "'Geist Mono', monospace" }}>{habitStats[0].pct}% muvaffaqiyat</p>
+            <p className="text-[10px] mt-1 text-amber-600 dark:text-amber-400 font-black" style={{ fontFamily: "'Geist Mono', monospace" }}>{t('an_success').replace('{p}', String(habitStats[0].pct))}</p>
           </div>
           <div className="p-3 rounded-2xl bg-rose-400/5 border border-rose-400/10">
             <div className="flex items-center gap-2 mb-2">
                <AlertCircle size={14} className="text-rose-600 dark:text-rose-400" />
-               <span className="text-[10px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400 opacity-60">E'tibor talab</span>
+               <span className="text-[10px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400 opacity-60">{t('an_attention')}</span>
             </div>
             <p className="text-xs font-bold truncate text-slate-900 dark:text-white">{cleanHabitName(habitStats[habitStats.length-1].name)}</p>
-            <p className="text-[10px] mt-1 text-rose-600 dark:text-rose-400 font-black" style={{ fontFamily: "'Geist Mono', monospace" }}>{habitStats[habitStats.length-1].pct}% muvaffaqiyat</p>
+            <p className="text-[10px] mt-1 text-rose-600 dark:text-rose-400 font-black" style={{ fontFamily: "'Geist Mono', monospace" }}>{t('an_success').replace('{p}', String(habitStats[habitStats.length-1].pct))}</p>
           </div>
         </div>
       </div>
@@ -81,7 +81,7 @@ export function HabitBreakdown({ s }: { s: AnalyticsData }) {
                     className="text-xs"
                     style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}
                   >
-                    {h.completedDays}/30 {t('days')}
+                    {t('an_days_of').replace('{d}', String(h.completedDays)).replace('{n}', String(rangeDays))}
                   </span>
                   <span
                     className="text-xs font-bold w-10 text-right"

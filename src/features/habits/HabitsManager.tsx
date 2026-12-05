@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import {
   Plus, Trash2, Loader2, CheckCircle2, XCircle, Pencil, Check, X,
-  GripVertical, Sparkles, ChevronUp, ChevronDown, TrendingUp, Activity,
+  GripVertical, ArrowUpDown, Sparkles, ChevronUp, ChevronDown, TrendingUp, Activity,
   ShieldAlert, Trees, Clock, Shield, ClipboardList, CheckSquare, CalendarCheck,
   Footprints, Dumbbell, Utensils, Droplets, Moon, Target, BookOpen, PenTool, Music, Smartphone, Zap, Sun, Timer, Sunrise, Heart, ArrowRight, Flame, Trophy,
   AlertTriangle
@@ -119,6 +119,9 @@ export function HabitsManager({}: HabitsManagerProps) {
 
   // Drag state
   const [dragId, setDragId] = useState<string | null>(null);
+  // Tartiblash rejimi: telefonda sudrab tashlash (HTML5 drag) ishlamaydi —
+  // shuning uchun har qatorda yuqoriga/pastga tugmalari chiqadi.
+  const [reorderMode, setReorderMode] = useState(false);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
 
   const card = {
@@ -279,7 +282,20 @@ export function HabitsManager({}: HabitsManagerProps) {
     );
   }
 
-  const dragProps = { onDragStart: handleDragStart, onDragOver: handleDragOver, onDrop: handleDrop, onDragEnd: handleDragEnd, dragId, dragOverId, onMove: moveHabit };
+  const dragProps = { onDragStart: handleDragStart, onDragOver: handleDragOver, onDrop: handleDrop, onDragEnd: handleDragEnd, dragId, dragOverId, onMove: moveHabit, reorder: reorderMode };
+  const reorderToggle = (count: number) => count > 1 && (
+    <button
+      type="button"
+      onClick={() => setReorderMode((v) => !v)}
+      aria-pressed={reorderMode}
+      className={`h-8 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+        reorderMode ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" : "bg-white/5 text-slate-400 border border-white/10"
+      }`}
+    >
+      {reorderMode ? <Check size={13} /> : <ArrowUpDown size={13} />}
+      {reorderMode ? t('habits_reorder_done') : t('habits_reorder')}
+    </button>
+  );
 
   return (
     <div className="flex flex-col gap-5 max-w-2xl">
@@ -427,7 +443,8 @@ export function HabitsManager({}: HabitsManagerProps) {
                   </p>
                 </div>
                 <button type="button" onClick={() => { setShowGoalPack(false); setSelectedGoal(null); }}
-                  className="p-1.5 rounded-lg"
+                  data-modal-close-trigger aria-label={t('close')}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl"
                   style={{ background: "rgba(255,255,255,0.07)" }}>
                   <X size={15} style={{ color: "var(--muted-foreground)" }} />
                 </button>
@@ -527,13 +544,14 @@ export function HabitsManager({}: HabitsManagerProps) {
           <span className="ml-auto text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: "rgba(74,222,128,0.1)", color: "var(--neon-green)" }}>
             {positiveHabits.length} ta
           </span>
+          {reorderToggle(positiveHabits.length)}
         </div>
         {positiveHabits.length === 0
           ? <p className="text-sm text-center py-4" style={{ color: "var(--muted-foreground)" }}>{t('habits_no_positive')}</p>
           : (
             <div className="space-y-2">
-              {positiveHabits.map((h) => (
-                <HabitRow key={h.id} habit={h}
+              {positiveHabits.map((h, i) => (
+                <HabitRow key={h.id} habit={h} isFirst={i === 0} isLast={i === positiveHabits.length - 1}
                   onStartEdit={startEditing} onDelete={handleDelete}
                   onSelectAnalytics={setAnalyticsHabit}
                   accentColor="rgba(74,222,128" rowBg={"rgba(74,222,128,0.04)"} rowBorder="rgba(74,222,128,0.1)"
@@ -552,13 +570,14 @@ export function HabitsManager({}: HabitsManagerProps) {
           <span className="ml-auto text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: "rgba(248,113,113,0.1)", color: "var(--coral-red)" }}>
             {negativeHabits.length} ta
           </span>
+          {reorderToggle(negativeHabits.length)}
         </div>
         {negativeHabits.length === 0
           ? <p className="text-sm text-center py-4" style={{ color: "var(--muted-foreground)" }}>{t('habits_no_negative')}</p>
           : (
             <div className="space-y-2">
-              {negativeHabits.map((h) => (
-                <HabitRow key={h.id} habit={h}
+              {negativeHabits.map((h, i) => (
+                <HabitRow key={h.id} habit={h} isFirst={i === 0} isLast={i === negativeHabits.length - 1}
                   onStartEdit={startEditing} onDelete={handleDelete}
                   onSelectAnalytics={setAnalyticsHabit}
                   accentColor="rgba(248,113,113" rowBg={"rgba(248,113,113,0.04)"} rowBorder="rgba(248,113,113,0.1)"
@@ -609,12 +628,15 @@ interface HabitRowProps {
   dragId: string | null;
   dragOverId: string | null;
   onMove: (habitId: string, direction: -1 | 1) => void;
+  reorder: boolean;
+  isFirst: boolean;
+  isLast: boolean;
 }
 
 function HabitRow({
   habit,
   onStartEdit, onDelete, onSelectAnalytics,
-  accentColor, rowBg, rowBorder, onDragStart, onDragOver, onDrop, onDragEnd, dragId, dragOverId, onMove,
+  accentColor, rowBg, rowBorder, onDragStart, onDragOver, onDrop, onDragEnd, dragId, dragOverId, onMove, reorder, isFirst, isLast,
 }: HabitRowProps) {
   const { t } = useLang();
   const isDragging = dragId === habit.id;
@@ -622,13 +644,13 @@ function HabitRow({
 
   return (
     <div
-      draggable
+      draggable={!reorder}
       onDragStart={() => onDragStart(habit.id)}
       onDragOver={(e) => onDragOver(e, habit.id)}
       onDrop={(e) => onDrop(e, habit.id)}
       onDragEnd={onDragEnd}
-      onClick={() => onSelectAnalytics(habit)}
-      className="flex items-center gap-2 px-3 py-2.5 rounded-xl group transition-all relative overflow-hidden cursor-pointer active:scale-[0.99]"
+      onClick={() => { if (!reorder) onSelectAnalytics(habit); }}
+      className={`flex items-center gap-2 px-3 py-2.5 rounded-xl group transition-all relative overflow-hidden ${reorder ? "" : "cursor-pointer active:scale-[0.99]"}`}
       style={{
         background: rowBg,
         border: `1px solid ${isDragOver ? `${accentColor},0.5)` : rowBorder}`,
@@ -641,7 +663,9 @@ function HabitRow({
       <div className="absolute left-0 top-0 bottom-0 w-1 opacity-20" style={{ background: getCategoryTheme(getHabitCategory(habit.name, habit.emoji)).color }} />
 
       {/* Sleek single grip icon for reordering */}
-      <GripVertical size={16} className="text-slate-400 dark:text-slate-600 opacity-50 hover:opacity-100 shrink-0 cursor-grab mr-0.5" />
+      {!reorder && (
+        <GripVertical size={16} className="hidden md:block text-slate-400 dark:text-slate-600 opacity-50 hover:opacity-100 shrink-0 cursor-grab mr-0.5" />
+      )}
 
       <HabitIcon emoji={habit.emoji} name={habit.name} size={20} />
 
@@ -670,6 +694,28 @@ function HabitRow({
       </div>
 
       {/* Compact Action Controls */}
+      {reorder ? (
+        <div className="flex items-center gap-1 -mr-1.5 shrink-0">
+          <button
+            type="button"
+            aria-label={t('habits_move_up')}
+            disabled={isFirst}
+            onClick={(e) => { e.stopPropagation(); onMove(habit.id, -1); }}
+            className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 text-slate-300 active:scale-90 transition-transform disabled:opacity-25"
+          >
+            <ChevronUp size={18} />
+          </button>
+          <button
+            type="button"
+            aria-label={t('habits_move_down')}
+            disabled={isLast}
+            onClick={(e) => { e.stopPropagation(); onMove(habit.id, 1); }}
+            className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 text-slate-300 active:scale-90 transition-transform disabled:opacity-25"
+          >
+            <ChevronDown size={18} />
+          </button>
+        </div>
+      ) : (
       <div className="flex items-center gap-0.5 -mr-1.5 shrink-0 opacity-100 md:opacity-80 md:group-hover:opacity-100 transition-all">
         <button
           type="button"
@@ -694,6 +740,7 @@ function HabitRow({
           <Trash2 size={15} />
         </button>
       </div>
+      )}
     </div>
   );
 }
