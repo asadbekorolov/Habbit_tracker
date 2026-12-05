@@ -1768,4 +1768,10 @@ export const ru: Dict = {
   crash_reload: "Перезагрузить",
   crash_reset: "Очистить кэш и перезагрузить",
   crash_details: "Технические детали",
+  pp_active_days: "Активных дней",
+  pp_xp_to_next: "До следующего уровня {n} XP",
+  pp_cmp_you_ahead: "Вы впереди на {n} XP — так держать!",
+  pp_cmp_they_ahead: "{name} впереди на {n} XP. Догоните?",
+  pp_cmp_equal: "У вас одинаково XP",
+  pp_follow_error: "Не получилось. Проверьте интернет и попробуйте снова",
 }

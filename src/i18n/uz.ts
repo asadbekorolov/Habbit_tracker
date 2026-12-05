@@ -1766,6 +1766,12 @@ export const uz = {
   crash_reload: "Qayta yuklash",
   crash_reset: "Keshni tozalab qayta yuklash",
   crash_details: "Texnik ma'lumot",
+  pp_active_days: "Faol kunlar",
+  pp_xp_to_next: "Keyingi darajagacha {n} XP",
+  pp_cmp_you_ahead: "Siz {n} XP oldindasiz — bo'sh kelmang!",
+  pp_cmp_they_ahead: "{name} sizdan {n} XP oldinda. Quvib yetasizmi?",
+  pp_cmp_equal: "XP bo'yicha tengsiz",
+  pp_follow_error: "Bajarilmadi. Internetni tekshirib qayta urinib ko'ring",
 }
 
 export type Dict = typeof uz

@@ -36,7 +36,8 @@ import { useIsSiteAdmin } from "./hooks/useIsSiteAdmin";
 import { useUser } from "./store/UserContext";
 import { MONTHS_FULL, DAYS_FULL, isLangLoaded, loadLang } from "./utils/i18n";
 import { trackEvent } from "./utils/analytics";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
+import { AppToaster } from "./components/AppToaster";
 import { useMobileLifecycle } from "./hooks/useMobileLifecycle";
 import { useReferralAutoApply } from "./hooks/useReferralAutoApply";
 import { HabitPackImportGate } from "./features/habits/HabitPackImportGate";
@@ -750,7 +751,7 @@ export default function App() {
   if (isResettingPassword) {
     return (
       <LangContext.Provider value={langVal}>
-        <Toaster position="top-right" richColors theme={"dark"} />
+        <AppToaster />
         <Suspense fallback={<ScreenSkeleton />}>
           <ResetPasswordPage onComplete={() => setIsResettingPassword(false)} />
         </Suspense>
@@ -760,7 +761,7 @@ export default function App() {
 
   return (
     <LangContext.Provider value={langVal}>
-      <Toaster position="top-right" richColors theme={"dark"} />
+      <AppToaster />
       {/* Havola / idrok:// / .idrok fayl bilan kelgan to'plam — kirgach qabul qilish oynasi */}
       <IncomingPackLinks />
       <OpenInAppBanner />

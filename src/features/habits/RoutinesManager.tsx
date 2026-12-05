@@ -133,6 +133,7 @@ export function RoutinesManager({ profile, userHabits }: RoutinesManagerProps) {
     }, 5000);
     toast(t("rt_deleted"), {
       duration: 5000,
+      icon: <Trash2 className="w-[18px] h-[18px]" />,
       action: {
         label: t("rt_undo"),
         onClick: () => {

@@ -1768,4 +1768,10 @@ export const en: Dict = {
   crash_reload: "Reload",
   crash_reset: "Clear cache and reload",
   crash_details: "Technical details",
+  pp_active_days: "Active days",
+  pp_xp_to_next: "{n} XP to next level",
+  pp_cmp_you_ahead: "You're {n} XP ahead — keep it up!",
+  pp_cmp_they_ahead: "{name} is {n} XP ahead. Can you catch up?",
+  pp_cmp_equal: "You're tied on XP",
+  pp_follow_error: "Didn't work. Check your connection and try again",
 }

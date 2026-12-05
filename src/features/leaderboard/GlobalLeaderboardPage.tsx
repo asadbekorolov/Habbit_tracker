@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PageHeader } from "../../components/PageHeader";
-import { Trophy, Star, Medal, Crown, Loader2, Lock, AlertCircle, User } from "lucide-react";
+import { Trophy, Sparkles, Medal, Crown, Loader2, Lock, AlertCircle, User } from "lucide-react";
 import type { LeaderboardEntry } from "../../services/db";
 import { useLeaderboardQuery, useMyRankQuery } from "../../hooks/queries";
 import type { Profile } from "../../services/supabase";
@@ -282,7 +282,7 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
                           {user.efficiency_pct ?? 0}%
                         </span>
                         <span className="text-[10px] flex items-center gap-1 font-black" style={{ color: "var(--muted-foreground)", fontFamily: "'Geist Mono', monospace" }}>
-                          <Star size={11} className="fill-amber-400 text-amber-400 mr-0.5" strokeWidth={2.5} />
+                          <Sparkles size={11} className="text-amber-400 mr-0.5" strokeWidth={2.5} />
                           {(user.score ?? 0).toLocaleString()} XP
                         </span>
                       </div>

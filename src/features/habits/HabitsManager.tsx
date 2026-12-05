@@ -200,6 +200,7 @@ export function HabitsManager({}: HabitsManagerProps) {
     }, 5500);
     toast(t('habit_deleted').replace('{name}', habit.name), {
       duration: 5000,
+      icon: <Trash2 className="w-[18px] h-[18px]" />,
       action: {
         label: t('rt_undo'),
         onClick: async () => {
