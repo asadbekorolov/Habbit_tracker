@@ -10,6 +10,7 @@ import { shortDate } from "../../groupsShared";
 import { AnnouncementCard, WaitingCard, GroupFeed } from "../social/SocialParts";
 import { ChallengesSection, GroupStreakCard, WeekSummaryCard } from "../challenges/ChallengeParts";
 import { InactiveCard, ObserverNote } from "../classmode/ClassParts";
+import { AutoCheckChip, SourceChip, TrustCard } from "../verify/VerifyParts";
 import { DAYS_SHORT } from "../../../../utils/i18n";
 import { daysLabel, normalizeApprovalMode } from "../../../../utils/groupSchedule";
 
@@ -45,6 +46,7 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
 
       {/* Sinf: o'qituvchi kuzatadi */}
       <ObserverNote s={s} />
+      <TrustCard s={s} />
 
       {/* Yangi guruh: 3 qadam (sardor uchun) */}
       {showSetup && (
@@ -224,6 +226,8 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
                         {mode === "peer" ? <Users size={10} /> : <Zap size={10} />} {mode === "peer" ? t('groups_badge_peer') : t('groups_badge_auto')}
                       </span>
                     )}
+                    {!done && <AutoCheckChip s={s} habit={habit} />}
+                    {status && status !== "rejected" && <SourceChip source={logState?.source} t={t} />}
                   </div>
                 </div>
 

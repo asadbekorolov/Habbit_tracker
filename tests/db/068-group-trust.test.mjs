@@ -11,8 +11,11 @@ test("068: ishonch va isbot", async () => {
   const OWNER = id(1), A = id(2), B = id(3), C = id(4);
 
   await db.exec(`INSERT INTO profiles (id, username) VALUES ('${OWNER}','own'), ('${A}','a'), ('${B}','b'), ('${C}','c');`);
-  for (const f of migrationFiles().filter((f) => Number(f.slice(0, 3)) >= 47)) await db.exec(readMigration(f));
+  const num = (f) => Number(f.slice(0, 3));
+  for (const f of migrationFiles().filter((f) => num(f) >= 47 && num(f) <= 68)) await db.exec(readMigration(f));
   await db.exec(readMigration('068')); // idempotent
+  // Keyingilari (071 log_group_habit/create_group_habit'ni kengaytiradi) — tekshiruvlar eng so'nggi holatda
+  for (const f of migrationFiles().filter((f) => num(f) > 68)) await db.exec(readMigration(f));
 
   const { as, err, q } = roles(db);
   const g = (await as(OWNER, `SELECT * FROM create_group('Sinf')`))[0];

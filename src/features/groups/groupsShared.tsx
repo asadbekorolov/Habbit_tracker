@@ -42,4 +42,6 @@ export type LogState = {
   status: "pending" | "approved" | "rejected" | "auto";
   proofNote: string;
   rejectReason?: string;
+  /** G9: 'timer' | 'health' | 'trust' | 'spot' | null */
+  source?: "trust" | "spot" | "timer" | "health" | null;
 };

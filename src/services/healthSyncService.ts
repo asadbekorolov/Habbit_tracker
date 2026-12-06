@@ -105,6 +105,34 @@ class HealthSyncService {
     }
   }
 
+  /**
+   * Guruh tekshiruvi (071): bugungi qadamlar yoki o'tgan tun uyqusi (daqiqa).
+   * Ruxsat bo'lmasa so'raydi. Veb'da va Health Connect yo'q bo'lsa — sababi bilan.
+   */
+  async readGroupMetric(kind: 'steps' | 'sleep'): Promise<{ ok: true; value: number } | { ok: false; reason: 'web' | 'unavailable' | 'denied' | 'error' }> {
+    if (!Capacitor.isNativePlatform()) return { ok: false, reason: 'web' };
+    if (!(await this.isAvailable())) return { ok: false, reason: 'unavailable' };
+    try {
+      let granted = (await Health.checkAuthorization({ read: [kind], write: [] })).readAuthorized.includes(kind);
+      if (!granted) granted = (await Health.requestAuthorization({ read: [kind], write: [] })).readAuthorized.includes(kind);
+      if (!granted) return { ok: false, reason: 'denied' };
+      if (kind === 'sleep') return { ok: true, value: (await this.readLastNightSleep()).minutes };
+      const now = new Date();
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const { samples } = await Health.queryAggregated({
+        dataType: 'steps',
+        startDate: startOfDay.toISOString(),
+        endDate: now.toISOString(),
+        bucket: 'day',
+        aggregation: 'sum',
+      });
+      return { ok: true, value: Math.round(samples.reduce((sum, x) => sum + (x.value || 0), 0)) };
+    } catch (e) {
+      console.warn('Group metric read failed:', e);
+      return { ok: false, reason: 'error' };
+    }
+  }
+
   async syncData(): Promise<HealthSyncData | null> {
     // Veb'da Health Connect yo'q — soxta raqam qaytarmaymiz.
     if (!Capacitor.isNativePlatform()) return null;

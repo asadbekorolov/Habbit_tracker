@@ -121,7 +121,9 @@ export async function logGroupHabit(
   completed: boolean,
   reps = 1,
   proofNote?: string,
-  proofPath?: string | null
+  proofPath?: string | null,
+  // G9 (071): taymer seansi yoki Health Connect qiymati — maqsadga yetsa darhol hisoblanadi
+  verify: { timerId?: string | null; metric?: number | null } = {}
 ) {
   const today = toDateStr()
   const { data, error } = await supabase.rpc('log_group_habit', {
@@ -132,6 +134,8 @@ export async function logGroupHabit(
     p_reps: reps,
     p_proof_note: proofNote || null,
     p_proof_path: proofPath || null,
+    ...(verify.timerId ? { p_timer_id: verify.timerId } : {}),
+    ...(typeof verify.metric === 'number' ? { p_metric: Math.round(verify.metric) } : {}),
   })
   if (error) {
     if ((error.message || '').includes('date_locked')) throw new Error(st('sync_err_date_locked'))
@@ -410,4 +414,44 @@ export async function nudgeWaiting(groupId: string): Promise<number> {
   const { data, error } = await supabase.rpc('nudge_waiting', { p_group_id: groupId })
   if (error) throw error
   return Number(data) || 0
+}
+
+// ─── AVTOMATIK TEKSHIRUV (071) ────────────────────────────────
+// Taymer: boshlanish vaqti serverda; ochiq seans bo'lsa o'shani qaytaradi.
+export type GroupTimerSession = { id: string; group_habit_id: string; log_date: string; started_at: string }
+
+export async function startGroupTimer(groupHabitId: string): Promise<GroupTimerSession> {
+  const { data, error } = await supabase.rpc('start_group_timer', { p_group_habit_id: groupHabitId })
+  if (error) throw error
+  return data as GroupTimerSession
+}
+
+export async function cancelGroupTimer(sessionId: string) {
+  const { error } = await supabase.rpc('cancel_group_timer', { p_session_id: sessionId })
+  if (error) throw error
+}
+
+/** Bugungi ochiq taymerlar (o'ziniki — RLS) */
+export async function getOpenGroupTimers(groupId: string): Promise<GroupTimerSession[]> {
+  const { data, error } = await supabase
+    .from('group_timer_sessions')
+    .select('id, group_habit_id, log_date, started_at')
+    .eq('group_id', groupId)
+    .eq('log_date', toDateStr())
+    .is('used_at', null)
+  if (error) throw error
+  return (data || []) as GroupTimerSession[]
+}
+
+/** Ishonch bali: sardorga — hamma a'zolar, oddiy a'zoga — faqat o'zi */
+export async function getGroupTrust(groupId: string): Promise<{ user_id: string; good: number; bad: number; trusted: boolean }[]> {
+  const { data, error } = await supabase.rpc('get_group_trust', { p_group_id: groupId })
+  if (error) throw error
+  return (data || []) as any[]
+}
+
+export async function setGroupTrustAuto(groupId: string, on: boolean) {
+  const { data, error } = await supabase.rpc('set_group_trust_auto', { p_group_id: groupId, p_on: on })
+  if (error) throw error
+  return data as { trust_auto: boolean }
 }

@@ -1,5 +1,5 @@
 // Guruh tafsilotlari — sarlavha, 4 yorliq va umumiy oynalar.
-import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield, Pencil, Megaphone, EyeOff, Circle, CheckCircle2, Camera, ImagePlus, GraduationCap, QrCode } from "lucide-react";
+import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield, Pencil, Megaphone, EyeOff, Circle, CheckCircle2, Camera, ImagePlus, GraduationCap, QrCode, ShieldCheck } from "lucide-react";
 import { addGroupHabit, updateGroupHabit } from "../../../services/db";
 import type { Profile } from "../../../services/supabase";
 import { AddGroupHabitModal } from "../../../components/AddGroupHabitModal";
@@ -18,6 +18,7 @@ import { RatingTab } from "./tabs/RatingTab";
 import { ApproveTab } from "./tabs/ApproveTab";
 import { ChallengeSheet, CreateChallengeSheet } from "./challenges/ChallengeParts";
 import { GroupKindSheet, InviteQrSheet } from "./classmode/ClassParts";
+import { AutoVerifyPanel, TrustSheet } from "./verify/VerifyParts";
 
 function tgHref(link: string): string {
   if (link.startsWith("@")) return `https://t.me/${link.slice(1)}`;
@@ -170,13 +171,15 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
             <button type="button" onClick={closeProof} className={sheetBtn.secondary}>
               {t('cancel_short')}
             </button>
-            <button type="button" onClick={submitHabit} disabled={submitting || s.preparingPhoto || photoMissing} className={sheetBtn.primary}>
+            <button type="button" onClick={() => submitHabit()} disabled={submitting || s.preparingPhoto || photoMissing} className={sheetBtn.primary}>
               {submitting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
               {t('done_mark')}
             </button>
           </div>
         }
       >
+        {/* Taymer / Health Connect — rasm va sardor tasdig'i o'rniga */}
+        <AutoVerifyPanel s={s} habit={proofHabit} />
         {needsCount && (
           <div className="mb-3">
             <label className="text-xs font-medium mb-1.5 block" style={{ color: "var(--muted-foreground)" }}>
@@ -312,6 +315,21 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
         )}
 
         {isAdmin && (
+          <button type="button" onClick={() => { setShowSettings(false); s.setShowTrust(true); }}
+            className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
+            style={{ color: "var(--foreground)" }}>
+            <ShieldCheck size={16} className="text-emerald-400 shrink-0" />
+            <span className="flex-1 min-w-0">
+              {t('groups_trust_mode')}
+              <span className="block text-[11px] truncate" style={{ color: "var(--muted-foreground)" }}>
+                {s.trustAuto ? t('groups_trust_on') : t('groups_trust_off')}
+              </span>
+            </span>
+            <ChevronRight size={16} style={{ color: "var(--muted-foreground)" }} />
+          </button>
+        )}
+
+        {isAdmin && (
           <button type="button" onClick={() => { setShowSettings(false); setTgInput(tgLink); setShowTgEdit(true); setError(""); }}
             className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
             style={{ color: "var(--foreground)" }}>
@@ -382,6 +400,7 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
       {/* Musobaqalar (G7) */}
       <ChallengeSheet s={s} />
       <GroupKindSheet s={s} />
+      <TrustSheet s={s} />
       <InviteQrSheet open={showQr} onClose={() => setShowQr(false)} s={s} />
       <CreateChallengeSheet s={s} />
 
@@ -537,11 +556,13 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
               approval_mode: habitData.approval_mode,
               require_photo: habitData.require_photo,
               days_of_week: habitData.days_of_week,
+              auto_check: habitData.auto_check,
             });
             setHabits((prev) => prev.map((x) => x.id === editingHabitId ? h : x));
           } else {
             const h = await addGroupHabit(group.id, habitData.name, habitData.emoji, habitData.type, habitData.target_value, habitData.unit, {
               approval_mode: habitData.approval_mode, require_photo: habitData.require_photo, days_of_week: habitData.days_of_week,
+              auto_check: habitData.auto_check,
             });
             setHabits((prev) => [...prev, h]);
           }

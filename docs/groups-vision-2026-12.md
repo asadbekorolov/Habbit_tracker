@@ -135,7 +135,7 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 | **G6** ✅ | Ishonch | B1–B3, D3 | Sardor yuki kamayadi, aldash qiyinlashadi |
 | **G7** ✅ | Challenge | D1, D2, D4, D7 (069) | Qisqa muddatli maqsadlar, hamkorlik |
 | **G8** ✅ | Ta'lim rejimi | E1–E4, E6, E9 (070) | Maktablarga taklif qilsa bo'ladi |
-| **G9** | Avtomatik tekshiruv | B4–B6, C (Health Connect, taymer) | "Haqiqatan bajarildimi" savoliga qisman javob |
+| **G9** ✅ | Avtomatik tekshiruv | B4–B6, C (Health Connect, taymer) (071) | "Haqiqatan bajarildimi" savoliga qisman javob |
 | keyin | Kengayish | A6 (FCM), E5, E7, E8, G1–G3 | Muassasa darajasi |
 
 **A6 (FCM push)** alohida ish: Firebase loyiha + `google-services.json` + server kaliti. U G5 bilan
@@ -186,3 +186,13 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
   shablonlari (kitob, uy vazifasi, sport, uyqu, ekran vaqti, suv), taklif
   uchun QR kod (o'z kodlovchimiz, kutubxonasiz). 16 yoshgacha: profil
   majburan yopiq, Telegram so'rovlari bloklanadi (`minor_protected`).
+- **G9** (071): avtomatik tekshiruv. Odatga "taymer" / "qadamlar" / "uyqu"
+  tekshiruvi qo'yiladi. Taymer boshlanish vaqti serverda yoziladi — maqsad
+  daqiqasi o'tmaguncha taymer bilan belgilab bo'lmaydi; o'tgach darhol
+  hisoblanadi (rasm talab qilinmaydi), tugaganda telefon eslatadi. Health
+  Connect: bugungi qadamlar / o'tgan tungi uyqu maqsadga yetsa darhol (qiymat
+  telefondan keladi — server tekshira olmaydi). Ishonch rejimi (sardor yoqadi):
+  60 kunda 10+ tasdiqlangan, 90%+ va 14 kunda rad yo'q a'zo — ishonchli,
+  belgilashlari darhol o'tadi; ~15% tasodifiy tekshiruvga tushadi (yashirin
+  tuz bilan xesh, qayta belgilab "qayta tashlab" bo'lmaydi). Sardor a'zo
+  oynasida ishonch balini ko'radi, a'zo esa "yana N ta" kartasini.

@@ -7,6 +7,8 @@ import { addDays, getTashkentToday } from "../../../../utils/date";
 import { shortDate } from "../../groupsShared";
 import { useProofUrls } from "../useProofUrls";
 import { ProofThumb } from "../social/ProofPhoto";
+import { SourceChip } from "../verify/VerifyParts";
+import { normalizeVerifySource } from "../../../../utils/autoVerify";
 
 export function ApproveTab({ s }: { s: GroupDetailState }) {
   const { t, lang, reviewItems: pendingApprovals, approvingIds, error, rejectLogId, setRejectLogId, setRejectReason, handleApprove, unitLabel, isAdmin } = s;
@@ -69,6 +71,9 @@ export function ApproveTab({ s }: { s: GroupDetailState }) {
                         </>
                       )}
                     </p>
+                    {normalizeVerifySource(item.verify_source) === "spot" && (
+                      <div className="flex mt-1.5"><SourceChip source="spot" t={t} /></div>
+                    )}
                   </div>
                   <div className="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0"
                     style={{ background: "rgba(251,191,36,0.15)", color: "#FBBF24" }}>

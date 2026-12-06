@@ -1,12 +1,13 @@
 // Guruh — "A'zolar": qatorni bosish → amallar oynasi (yozuvli tugmalar,
 // oqibatini tushuntiruvchi tasdiq). Jamoalar — ro'yxat filtri.
-import { Crown, Loader2, UserPlus, Shield, ArrowRightLeft, UserMinus, User, ChevronRight, UsersRound, CheckCircle2 } from "lucide-react";
+import { Crown, Loader2, UserPlus, Shield, ArrowRightLeft, UserMinus, User, ChevronRight, UsersRound, CheckCircle2, ShieldCheck } from "lucide-react";
 import { isStarActive } from "../../../../services/db";
 import { UserBadge } from "../../../../components/UserBadge";
 import { Sheet, sheetBtn } from "../../../../components/Sheet";
 import type { GroupDetailState } from "../useGroupDetail";
 import { publicName, nameInitials } from "../../../../utils/publicName";
 import { TeamsTab } from "./TeamsTab";
+import { TrustRow } from "../verify/VerifyParts";
 
 function Avatar({ p, size = 40 }: { p: any; size?: number }) {
   return (
@@ -87,6 +88,7 @@ export function MembersTab({ s }: { s: GroupDetailState }) {
                   <UserBadge active={isStarActive(p)} size={12} />
                   {isThisOwner ? <Crown size={12} className="text-amber-400 shrink-0" />
                     : m.role === "admin" ? <Shield size={12} className="text-sky-400 shrink-0" /> : null}
+                  {isAdmin && s.trustAuto && s.trust[m.user_id]?.trusted && <ShieldCheck size={12} className="text-emerald-400 shrink-0" aria-label={t('groups_trusted')} />}
                 </div>
                 <p className="text-xs truncate" style={{ color: "var(--muted-foreground)" }}>
                   {isThisOwner ? t('groups_role_owner') : m.role === "admin" ? t('groups_role_coadmin') : `@${p.username || ""}`}
@@ -142,6 +144,7 @@ export function MembersTab({ s }: { s: GroupDetailState }) {
           </p>
         ) : (
           <div className="flex flex-col gap-2">
+            {isAdmin && target && <TrustRow s={s} userId={target.user_id} />}
             {onUserClick && (
               <button type="button" onClick={() => { const id = target?.user_id; closeMemberSheet(); if (id) onUserClick(id); }}
                 className="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 text-sm font-medium text-left" style={{ color: "var(--foreground)" }}>

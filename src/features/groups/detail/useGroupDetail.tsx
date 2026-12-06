@@ -18,6 +18,8 @@ import { unitLabel as formatUnit } from "../../../utils/habitUnit";
 import { groupInviteLink } from "../../../utils/groupInvite";
 import { useGroupSocial } from "./useGroupSocial";
 import { useGroupChallenges } from "./useGroupChallenges";
+import { useGroupVerify } from "./useGroupVerify";
+import { normalizeVerifySource } from "../../../utils/autoVerify";
 import { visibleRanking } from "../../../utils/groupFeed";
 import { isScheduledOn, makeIsOffDay, reviewableItems, normalizeApprovalMode } from "../../../utils/groupSchedule";
 import { prepareProofImage } from "../../../utils/proofImage";
@@ -144,6 +146,8 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   const social = useGroupSocial({ group, profileId: profile.id, members, participantIds, habits, scoreLogs, isAdmin, t, errText, onGroupUpdated });
   const isOffDay = useMemo(() => makeIsOffDay(habits), [habits]);
   const challenges = useGroupChallenges({ group, members: participants, scoreLogs, isOffDay, t, errText });
+  // Avtomatik tekshiruv (G9): ishonch, taymer, Health Connect
+  const verify = useGroupVerify({ group, t, errText, onGroupUpdated });
   const hasPeerHabits = habits.some((h: any) => normalizeApprovalMode(h.approval_mode) === "peer");
   const canReview = isAdmin || hasPeerHabits;
   const canReviewRef = useRef(canReview);
@@ -222,6 +226,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
         status: l.approval_status || "auto",
         proofNote: l.proof_note || "",
         rejectReason: l.reject_reason || "",
+        source: normalizeVerifySource(l.verify_source),
       };
     }
     return logMap;
@@ -230,6 +235,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   function refreshScores() {
     getGroupScoreLogs(group.id).then((l) => setScoreLogs(l || [])).catch(() => {});
     getGroupMembersMonthlyStats(group.id).then((s) => setMonthlyStats(s || [])).catch(() => {});
+    verify.refreshTrust();
   }
 
   async function loadAll() {
@@ -333,6 +339,10 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       challenge_limit: 'groups_ch_err_limit',
       challenge_not_found: 'groups_ch_err_not_found',
       habit_not_found: 'groups_ch_err_not_found',
+      timer_not_done: 'groups_err_timer_not_done',
+      invalid_timer: 'groups_err_timer_invalid',
+      timer_limit: 'groups_err_timer_limit',
+      invalid_auto_check: 'groups_err_generic',
     };
     for (const [code, key] of Object.entries(codes)) if (msg.includes(code)) return t(key);
     return msg || t(fallbackKey);
@@ -368,12 +378,15 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     setProofHabitId(habit.id);
     setProofCount(habit.target_value || 1);
     setError("");
+    verify.setHealth(null);
   }
 
-  async function submitHabit() {
+  /** opts.timerId / opts.metric — taymer yoki Health Connect isboti (rasm o'rniga) */
+  async function submitHabit(opts: { timerId?: string; metric?: number } = {}) {
     if (!proofHabitId || submitting) return;
     const habit = habits.find((h: any) => h.id === proofHabitId);
-    if (habit?.require_photo && !proofPhoto) { setError(t('groups_photo_required')); return; }
+    const autoProof = !!opts.timerId || typeof opts.metric === "number";
+    if (habit?.require_photo && !proofPhoto && !autoProof) { setError(t('groups_photo_required')); return; }
     setSubmitting(true);
     setError("");
     try {
@@ -383,18 +396,23 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
         try { proofPath = await uploadGroupProof(group.id, profile.id, proofPhoto.blob); }
         catch { throw new Error(t('groups_photo_upload_failed')); }
       }
-      const log = await logGroupHabit(proofHabitId, group.id, profile.id, true, reps, proofNote, proofPath);
+      const log = await logGroupHabit(proofHabitId, group.id, profile.id, true, reps, proofNote, proofPath, opts);
       const auto = log.approval_status === "auto";
+      const source = normalizeVerifySource(log.verify_source);
       setTodayLogs((prev) => ({
         ...prev,
         // Sardor/co-admin logi serverda darhol tasdiqlanadi ('auto')
-        [proofHabitId]: { id: log.id, completed: true, status: auto ? "auto" : "pending", proofNote, rejectReason: "" },
+        [proofHabitId]: { id: log.id, completed: true, status: auto ? "auto" : "pending", proofNote, rejectReason: "", source },
       }));
+      if (opts.timerId) verify.forgetTimer(proofHabitId);
+      verify.setHealth(null);
       if (auto) {
         postApi('/api/notify-group', { log_id: log.id }).catch(() => {});
         refreshScores();
       }
-      toast.success(auto ? t('groups_marked_auto') : t('groups_marked_pending'));
+      toast.success(source === "timer" ? t('groups_marked_timer') : source === "health" ? t('groups_marked_health')
+        : source === "trust" ? t('groups_marked_trust') : source === "spot" ? t('groups_marked_spot')
+        : auto ? t('groups_marked_auto') : t('groups_marked_pending'));
       setProofHabitId(null);
       setProofNote("");
       setProofCount(1);
@@ -945,6 +963,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     members, setMembers, habits, setHabits,
     ...social,
     ...challenges,
+    ...verify,
     scoreLogs, weekWinner, weekWinnerName, ranking, rankingTopPoints, ratingLimited, myWeek, ratingPeriod, setRatingPeriod,
     todayLogs, setTodayLogs, recentRejections, todayDoneCount, todayPendingCount,
     pendingApprovals, setPendingApprovals, approvingIds,

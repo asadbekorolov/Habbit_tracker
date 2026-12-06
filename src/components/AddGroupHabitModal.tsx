@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   WandSparkles, Loader2,
   ChevronDown, ChevronUp,
-  AlertTriangle, Check, Plus, ShieldCheck, Users, Zap, Camera, LayoutTemplate
+  AlertTriangle, Check, Plus, ShieldCheck, Users, Zap, Camera, LayoutTemplate,
+  CircleOff, Timer, Footprints, BedDouble
 } from 'lucide-react';
 import { useLang } from '../store/LangContext';
 import { Sheet, sheetBtn } from './Sheet';
@@ -12,6 +13,7 @@ import { normalizeDays } from '../utils/weekdays';
 import { normalizeApprovalMode, type ApprovalMode } from '../utils/groupSchedule';
 import { SCHOOL_TEMPLATES, type HabitTemplate } from '../utils/groupKind';
 import { HabitIcon } from './HabitIcon';
+import { normalizeAutoCheck, validAutoCheck, autoCheckForm, AUTO_CHECK_LIMITS, type AutoCheck } from '../utils/autoVerify';
 
 
 interface AddGroupHabitModalProps {
@@ -45,6 +47,26 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
   const [approvalMode, setApprovalMode] = useState<ApprovalMode>(normalizeApprovalMode(initialData?.approval_mode));
   const [requirePhoto, setRequirePhoto] = useState<boolean>(!!initialData?.require_photo);
   const [days, setDays] = useState<number[]>(normalizeDays(initialData?.days_of_week));
+  // Avtomatik tekshiruv (071): taymer — "vaqt" o'lchovi, qadam/uyqu — "son"
+  const [autoCheck, setAutoCheck] = useState<AutoCheck>(normalizeAutoCheck(initialData?.auto_check));
+  const pickAutoCheck = (c: AutoCheck) => {
+    setAutoCheck(c);
+    setError("");
+    if (c === "none") return;
+    const f = autoCheckForm(c, parsedTarget || 0);
+    setNewType("positive");
+    setNewMetricType(f.metric);
+    setNewTarget(String(f.target));
+    if (f.metric === "count") setNewUnit(f.unit);
+  };
+  const pickMetric = (m: "check" | "count" | "time") => {
+    setNewMetricType(m);
+    if ((autoCheck === "timer" && m !== "time") || ((autoCheck === "steps" || autoCheck === "sleep") && m !== "count")) setAutoCheck("none");
+  };
+  const pickType = (v: "positive" | "negative") => {
+    setNewType(v);
+    if (v === "negative") setAutoCheck("none");
+  };
 
   // Oyna har safar ochilganda (yoki boshqa odat tahrirga olinganda) forma
   // o'sha odat ma'lumoti bilan qayta to'ldiriladi — aks holda komponent
@@ -61,6 +83,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
     setApprovalMode(normalizeApprovalMode(initialData?.approval_mode));
     setRequirePhoto(!!initialData?.require_photo);
     setDays(normalizeDays(initialData?.days_of_week));
+    setAutoCheck(normalizeAutoCheck(initialData?.auto_check));
     setError("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialData?.id]);
@@ -74,6 +97,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
     setNewTarget(String(tpl.target));
     setNewUnit(tpl.unit === "daqiqa" ? "" : tpl.unit);
     setDays(normalizeDays(tpl.days));
+    setAutoCheck("none");
     setError("");
   };
 
@@ -85,6 +109,13 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
     try {
       const targetValue = newMetricType === "check" ? 1 : parsedTarget;
       const unit = newMetricType === "time" ? "daqiqa" : newMetricType === "count" ? (newUnit || "ta") : "";
+      if (autoCheck !== "none" && !validAutoCheck(autoCheck, newType, targetValue)) {
+        const [lo, hi] = AUTO_CHECK_LIMITS[autoCheck];
+        setError(newType !== "positive" ? t('groups_auto_positive_only')
+          : t('groups_auto_err_range').replace('{min}', String(lo)).replace('{max}', String(hi)));
+        setSaving(false);
+        return;
+      }
 
       await onAdd({
         name: newName.trim(),
@@ -95,6 +126,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
         approval_mode: approvalMode,
         require_photo: requirePhoto,
         days_of_week: days,
+        auto_check: autoCheck,
       });
       onClose();
     } catch (e: any) {
@@ -149,7 +181,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
                     ["positive", t('positive'), "bg-emerald-400/10 border-emerald-400/30 text-emerald-400"],
                     ["negative", t('negative'), "bg-rose-400/10 border-rose-400/30 text-rose-400"],
                   ] as const).map(([val, label, activeCls]) => (
-                    <button key={val} type="button" onClick={() => setNewType(val)}
+                    <button key={val} type="button" onClick={() => pickType(val)}
                       className={`min-h-10 py-2 rounded-xl text-xs font-semibold border ${
                         newType === val ? activeCls : "bg-white/[0.04] border-white/[0.08] text-[var(--muted-foreground)]"
                       }`}>{label}</button>
@@ -189,7 +221,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
                 <p className="text-xs font-medium mb-2" style={{ color: "var(--muted-foreground)" }}>{t('groups_measure')}</p>
                 <div className="grid grid-cols-3 gap-2">
                   {([["check", t('groups_yes_no')], ["count", t('groups_count')], ["time", t('groups_time_m')]] as const).map(([val, label]) => (
-                    <button key={val} type="button" onClick={() => setNewMetricType(val)}
+                    <button key={val} type="button" onClick={() => pickMetric(val)}
                       className="min-h-10 py-2 rounded-xl text-xs font-semibold"
                       style={{
                         background: newMetricType === val ? ("rgba(255,255,255,0.12)") : ("rgba(255,255,255,0.04)"),
@@ -203,7 +235,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
               {/* Maqsad */}
               {newMetricType !== "check" && (
                 <div className="flex gap-2">
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium mb-1.5" style={{ color: "var(--muted-foreground)" }}>
                       {newMetricType === "time" ? t('groups_how_many_min') : t('groups_how_many')}
                     </p>
@@ -221,7 +253,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
                     </div>
                   </div>
                   {newMetricType === "count" && (
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium mb-1.5" style={{ color: "var(--muted-foreground)" }}>{t('groups_unit')}</p>
                       <input
                         className="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2 text-center"
@@ -231,6 +263,33 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
                       />
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Avtomatik tekshiruv — taymer / Health Connect */}
+              {newType === "positive" && (
+                <div>
+                  <p className="text-xs font-medium mb-2" style={{ color: "var(--muted-foreground)" }}>{t('groups_auto_check')}</p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {([
+                      ["none", CircleOff, t('groups_auto_none')],
+                      ["timer", Timer, t('groups_auto_timer')],
+                      ["steps", Footprints, t('groups_auto_steps')],
+                      ["sleep", BedDouble, t('groups_auto_sleep')],
+                    ] as const).map(([val, Icon, label]) => {
+                      const active = autoCheck === val;
+                      return (
+                        <button key={val} type="button" role="radio" aria-checked={active} onClick={() => pickAutoCheck(val)}
+                          className={`min-h-14 py-2 px-1 rounded-xl text-[11px] font-semibold flex flex-col items-center justify-center gap-1 border ${
+                            active ? "bg-emerald-400/10 border-emerald-400/30 text-emerald-400" : "bg-white/[0.04] border-white/[0.06] text-[var(--muted-foreground)]"}`}>
+                          <Icon size={15} /> <span className="truncate max-w-full">{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] mt-1.5" style={{ color: "var(--muted-foreground)" }}>
+                    {t(`groups_auto_${autoCheck}_desc` as any)}
+                  </p>
                 </div>
               )}
 
