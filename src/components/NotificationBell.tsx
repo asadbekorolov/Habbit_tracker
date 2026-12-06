@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useLang } from "../store/LangContext";
 import {
   Bell as BellIcon, Check, Trash2, X, CheckCheck, Zap, MessageSquare,
-  Users, UserPlus, Target, Flame, Lock
+  Users, UserPlus, Target, Flame, Lock, BellRing, Megaphone, XCircle
 } from "lucide-react";
 import { supabase } from "../services/supabase";
 import { nativeNotificationService } from "../services/nativeNotificationService";
@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { useHaptics } from "../hooks/useHaptics";
 import { ConfirmIconButton } from "./ConfirmIconButton";
 import { Sheet } from "./Sheet";
+import { cleanHabitName } from "./HabitIcon";
 
 interface NotificationBellProps {
   profile: Profile;
@@ -41,6 +42,9 @@ const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   follow:                { icon: UserPlus, color: '#A78BFA', bg: 'rgba(167,139,250,0.13)' },
   group_approval:        { icon: Target, color: 'var(--color-emerald-400)', bg: 'rgb(var(--brand-light-rgb) / 0.12)' },
   streak_warning:        { icon: Flame, color: '#F59E0B', bg: 'rgba(245,158,11,0.13)' },
+  group_nudge:           { icon: BellRing, color: '#FBBF24', bg: 'rgba(251,191,36,0.13)' },
+  group_announcement:    { icon: Megaphone, color: '#FBBF24', bg: 'rgba(251,191,36,0.13)' },
+  group_rejected:        { icon: XCircle, color: '#F87171', bg: 'rgba(248,113,113,0.13)' },
 };
 
 function timeAgo(dateStr: string, t: (k: any) => string): string {
@@ -54,8 +58,23 @@ function timeAgo(dateStr: string, t: (k: any) => string): string {
   return `${days}${t('notif_day')}`;
 }
 
+// Guruh bildirishnomalari (067) serverda parametr bilan yoziladi: title — guruh
+// nomi, body — ism / e'lon matni / odat nomi. Matn foydalanuvchi tilida yig'iladi.
+function formatNotif(n: Pick<AppNotification, 'title' | 'body' | 'type'>, t: (k: any) => string): { title: string; body: string } {
+  switch (n.type) {
+    case 'group_nudge':
+      return { title: n.title, body: t('notif_group_nudge').replace('{name}', n.body) };
+    case 'group_announcement':
+      return { title: n.title, body: t('notif_group_announcement').replace('{text}', n.body) };
+    case 'group_rejected':
+      return { title: n.title, body: t('notif_group_rejected').replace('{habit}', cleanHabitName(n.body)) };
+    default:
+      return { title: n.title, body: n.body };
+  }
+}
+
 function triggerNativeNotif(title: string, body: string, type: string) {
-  const important = ['telegram_request', 'follow', 'group_approval'];
+  const important = ['telegram_request', 'follow', 'group_approval', 'group_nudge', 'group_announcement', 'group_rejected'];
   const channelId = important.includes(type) ? 'social' : 'habits';
 
   nativeNotificationService.scheduleLocal(
@@ -85,7 +104,8 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
         (payload) => {
           const n = payload.new as AppNotification;
           setNotifications((prev) => [n, ...prev]);
-          triggerNativeNotif(n.title, n.body, n.type);
+          const f = formatNotif(n, t);
+          triggerNativeNotif(f.title, f.body, n.type);
         }
       )
       .subscribe();
@@ -278,14 +298,14 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                             <div className="flex-1 min-w-0">
                               <div className="flex items-start justify-between gap-2">
                                 <p className="text-xs font-bold text-white leading-snug truncate">
-                                  {n.title}
+                                  {formatNotif(n, t).title}
                                 </p>
                                 <span className="text-[10px] font-mono text-slate-400 shrink-0">
                                   {timeAgo(n.created_at, t)}
                                 </span>
                               </div>
                               <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                                {n.body}
+                                {formatNotif(n, t).body}
                               </p>
                             </div>
 

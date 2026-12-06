@@ -130,8 +130,8 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 
 | To'lqin | Nomi | Tarkibi | Natija |
 |---|---|---|---|
-| **G4** | Sayqal | Audit doc'dagi mayda ishlar + F1, F2 | Toza poydevor |
-| **G5** | Telegramsiz aloqa | A1–A5, D5 | Guruh "tirik" bo'ladi |
+| **G4** ✅ | Sayqal | Audit doc'dagi mayda ishlar + F1, F2 | Toza poydevor |
+| **G5** ✅ | Telegramsiz aloqa | A1–A5, D5 (067) | Guruh "tirik" bo'ladi |
 | **G6** | Ishonch | B1–B3, D3 | Sardor yuki kamayadi, aldash qiyinlashadi |
 | **G7** | Challenge | D1, D2, D4, D7 | Qisqa muddatli maqsadlar, hamkorlik |
 | **G8** | Ta'lim rejimi | E1–E4, E6, E9 | Maktablarga taklif qilsa bo'ladi |
@@ -148,3 +148,15 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
 - **Push yo'qligi** — lenta va turtki ilova ochilmaguncha ko'rinmaydi; Telegram bot vaqtinchalik yechim.
 - **Ortiqcha murakkablik** — oddiy do'stlar guruhi uchun ilova soddaligicha qolishi kerak. Murakkab
   sozlamalar faqat "Sinf" turida yoki sozlamalar ichida.
+
+## 7. Bajarilganlar
+
+- **G4** (066): guruh nomini o'zgartirish, matnlar, o'lik kod, yengil realtime.
+- **G5** (067): sardor e'loni (+ bildirishnoma, 10 daqiqada bir marta), guruh
+  lentasi (tasdiqlangan bajarilishlar + seriya bosqichlari 3/7/14/21/30/50/100),
+  reaksiyalar (olov / barakalla / kuchli), "bugun hali belgilamagan" + turtki
+  (bir kishiga kuniga 1 marta, kuniga 30 tagacha), rad etilganda bildirishnoma,
+  reyting ko'rinishi (hammasi / top-3 / faqat o'zim — sardor doim hammasini).
+  Bildirishnomalar ilova ichida (qo'ng'iroqcha + ilova ochiq bo'lsa telefon
+  bildirishnomasi). Ilova yopiq bo'lganda kelishi uchun FCM (A6) kerak.
+  Eslatma: "faqat o'zim" rejimi reytingni yashiradi, lenta esa hammaga ochiq.

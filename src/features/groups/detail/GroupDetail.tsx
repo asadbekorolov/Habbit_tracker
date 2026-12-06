@@ -1,5 +1,5 @@
 // Guruh tafsilotlari — sarlavha, 4 yorliq va umumiy oynalar.
-import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield, Pencil } from "lucide-react";
+import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield, Pencil, Megaphone, EyeOff, Circle, CheckCircle2 } from "lucide-react";
 import { addGroupHabit, updateGroupHabit } from "../../../services/db";
 import type { Profile } from "../../../services/supabase";
 import { AddGroupHabitModal } from "../../../components/AddGroupHabitModal";
@@ -28,7 +28,7 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
 }) {
   const s = useGroupDetail(props);
   const leaveConfirm = useConfirmTap();
-  const { group, onBack, inputStyle, t, activeTab, setActiveTab, members, habits, setHabits, loading, error, setError, loadError, copied, tgLink, showTgEdit, setShowTgEdit, tgInput, setTgInput, savingTg, proofHabitId, setProofHabitId, proofNote, setProofNote, proofCount, setProofCount, submitting, rejectLogId, setRejectLogId, rejectReason, setRejectReason, rejecting, showAddHabit, editingHabitId, isOwner, isAdmin, showSettings, setShowSettings, leaveError, setLeaveError, leaving, confirmDelete, setConfirmDelete, deletingGroup, submitHabit, handleRejectSubmit, resetHabitForm, handleLeaveGroup, handleDeleteGroup, handleSaveTgLink, groupName, showRename, setShowRename, nameInput, setNameInput, savingName, openRename, handleRename, tabs, showInvite, setShowInvite, inviteCode, inviteLink, shareInvite, copyInviteCode } = s;
+  const { group, onBack, inputStyle, t, activeTab, setActiveTab, members, habits, setHabits, loading, error, setError, loadError, copied, tgLink, showTgEdit, setShowTgEdit, tgInput, setTgInput, savingTg, proofHabitId, setProofHabitId, proofNote, setProofNote, proofCount, setProofCount, submitting, rejectLogId, setRejectLogId, rejectReason, setRejectReason, rejecting, showAddHabit, editingHabitId, isOwner, isAdmin, showSettings, setShowSettings, leaveError, setLeaveError, leaving, confirmDelete, setConfirmDelete, deletingGroup, submitHabit, handleRejectSubmit, resetHabitForm, handleLeaveGroup, handleDeleteGroup, handleSaveTgLink, announcement, showAnnEdit, setShowAnnEdit, annInput, setAnnInput, savingAnn, annError, openAnnEdit, saveAnnouncement, ratingMode, showRatingMode, setShowRatingMode, savingRatingMode, saveRatingMode, groupName, showRename, setShowRename, nameInput, setNameInput, savingName, openRename, handleRename, tabs, showInvite, setShowInvite, inviteCode, inviteLink, shareInvite, copyInviteCode } = s;
 
   // Isbot oynasi uchun odat (oyna yopilayotganda undefined bo'lishi mumkin)
   const proofHabit = proofHabitId ? habits.find(h => h.id === proofHabitId) : undefined;
@@ -217,6 +217,34 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
         )}
 
         {isAdmin && (
+          <button type="button" onClick={() => { setShowSettings(false); openAnnEdit(); }}
+            className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
+            style={{ color: "var(--foreground)" }}>
+            <Megaphone size={16} className="text-amber-400 shrink-0" />
+            <span className="flex-1 min-w-0">
+              {t('groups_ann_edit')}
+              <span className="block text-[11px] truncate" style={{ color: "var(--muted-foreground)" }}>{announcement || t('groups_ann_none')}</span>
+            </span>
+            <ChevronRight size={16} style={{ color: "var(--muted-foreground)" }} />
+          </button>
+        )}
+
+        {isAdmin && (
+          <button type="button" onClick={() => { setShowSettings(false); setShowRatingMode(true); }}
+            className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
+            style={{ color: "var(--foreground)" }}>
+            <EyeOff size={16} className="text-violet-400 shrink-0" />
+            <span className="flex-1 min-w-0">
+              {t('groups_rating_mode')}
+              <span className="block text-[11px] truncate" style={{ color: "var(--muted-foreground)" }}>
+                {ratingMode === "top3" ? t('groups_rating_mode_top3') : ratingMode === "self" ? t('groups_rating_mode_self') : t('groups_rating_mode_full')}
+              </span>
+            </span>
+            <ChevronRight size={16} style={{ color: "var(--muted-foreground)" }} />
+          </button>
+        )}
+
+        {isAdmin && (
           <button type="button" onClick={() => { setShowSettings(false); setTgInput(tgLink); setShowTgEdit(true); setError(""); }}
             className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
             style={{ color: "var(--foreground)" }}>
@@ -282,6 +310,78 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
           rows={3} autoFocus
         />
         {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
+      </Sheet>
+
+      {/* Sardor e'loni */}
+      <Sheet
+        open={showAnnEdit}
+        onClose={() => setShowAnnEdit(false)}
+        variant="dialog"
+        title={t('groups_ann_title')}
+        description={t('groups_ann_hint')}
+        icon={<Megaphone className="w-5 h-5 text-amber-400" />}
+        tone="neutral"
+        footer={
+          <div className="flex gap-2">
+            {announcement ? (
+              <button type="button" onClick={() => saveAnnouncement(true)} disabled={savingAnn} className={sheetBtn.secondary}>
+                <Trash2 size={15} /> {t('groups_ann_remove')}
+              </button>
+            ) : (
+              <button type="button" onClick={() => setShowAnnEdit(false)} className={sheetBtn.secondary}>
+                {t('cancel_short')}
+              </button>
+            )}
+            <button type="button" onClick={() => saveAnnouncement()} disabled={savingAnn || !annInput.trim()} className={sheetBtn.primary}>
+              {savingAnn ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+              {t('save')}
+            </button>
+          </div>
+        }
+      >
+        <textarea
+          style={{ ...inputStyle, resize: "none", minHeight: 96, fontSize: 14 }}
+          placeholder={t('groups_ann_ph')}
+          value={annInput}
+          onChange={(e) => setAnnInput(e.target.value)}
+          maxLength={500}
+          rows={4} autoFocus
+        />
+        <p className="text-[11px] mt-1 text-right font-mono" style={{ color: "var(--muted-foreground)" }}>{annInput.length}/500</p>
+        {annError && <p className="text-xs mt-1" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{annError}</p>}
+      </Sheet>
+
+      {/* Reyting ko'rinishi */}
+      <Sheet
+        open={showRatingMode}
+        onClose={() => setShowRatingMode(false)}
+        variant="dialog"
+        title={t('groups_rating_mode')}
+        description={t('groups_rating_mode_hint')}
+        icon={<EyeOff className="w-5 h-5 text-violet-400" />}
+        tone="neutral"
+      >
+        <div className="flex flex-col gap-2">
+          {([
+            ["full", t('groups_rating_mode_full'), t('groups_rating_mode_full_desc')],
+            ["top3", t('groups_rating_mode_top3'), t('groups_rating_mode_top3_desc')],
+            ["self", t('groups_rating_mode_self'), t('groups_rating_mode_self_desc')],
+          ] as const).map(([mode, label, desc]) => {
+            const active = ratingMode === mode;
+            return (
+              <button key={mode} type="button" role="radio" aria-checked={active} disabled={savingRatingMode}
+                onClick={() => saveRatingMode(mode)}
+                className={`w-full flex items-start gap-3 p-3 rounded-xl text-left border disabled:opacity-60 ${
+                  active ? "bg-emerald-400/10 border-emerald-400/30" : "bg-white/5 border-transparent"}`}>
+                {active ? <CheckCircle2 size={18} className="text-emerald-400 shrink-0 mt-0.5" /> : <Circle size={18} className="shrink-0 mt-0.5" style={{ color: "var(--muted-foreground)" }} />}
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-medium" style={{ color: "var(--foreground)" }}>{label}</span>
+                  <span className="block text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{desc}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </Sheet>
 
       {/* Guruh nomi */}

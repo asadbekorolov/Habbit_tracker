@@ -198,6 +198,66 @@ export async function updateGroupTelegramLink(groupId: string, link: string | nu
   return (data as string | null) ?? null
 }
 
+// ─── GURUH ICHIDAGI ALOQA (067) ───────────────────────────────
+// Lenta: tasdiqlangan bajarilishlar + "bugun kim belgilamadi" uchun bugungi loglar.
+export async function getGroupFeedLogs(groupId: string, fromDate: string) {
+  const { data, error } = await supabase
+    .from('group_habit_logs')
+    .select('id, user_id, log_date, created_at, approved_at, approval_status, completed, group_habits(name, emoji)')
+    .eq('group_id', groupId)
+    .gte('log_date', fromDate)
+    .order('created_at', { ascending: false })
+    .limit(300)
+  if (error) throw error
+  return (data || []) as any[]
+}
+
+export async function getGroupReactions(groupId: string, logIds: string[]) {
+  if (logIds.length === 0) return []
+  const { data, error } = await supabase
+    .from('group_log_reactions')
+    .select('log_id, user_id, kind')
+    .eq('group_id', groupId)
+    .in('log_id', logIds)
+  if (error) throw error
+  return (data || []) as { log_id: string; user_id: string; kind: string }[]
+}
+
+/** true — qo'shildi, false — olib tashlandi */
+export async function toggleGroupReaction(logId: string, kind: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('toggle_group_reaction', { p_log_id: logId, p_kind: kind })
+  if (error) throw error
+  return !!data
+}
+
+export async function getMyNudgesToday(groupId: string, userId: string, today: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('group_nudges')
+    .select('to_user')
+    .eq('group_id', groupId)
+    .eq('from_user', userId)
+    .eq('nudge_date', today)
+  if (error) throw error
+  return (data || []).map((r: any) => r.to_user)
+}
+
+export async function nudgeMember(groupId: string, userId: string) {
+  const { error } = await supabase.rpc('nudge_member', { p_group_id: groupId, p_user_id: userId })
+  if (error) throw error
+}
+
+export async function setGroupAnnouncement(groupId: string, text: string | null) {
+  const { data, error } = await supabase.rpc('set_group_announcement', { p_group_id: groupId, p_text: text })
+  if (error) throw error
+  return data as { announcement: string | null; announcement_at: string | null }
+}
+
+export async function setGroupRatingMode(groupId: string, mode: string): Promise<string> {
+  const { data, error } = await supabase.rpc('set_group_rating_mode', { p_group_id: groupId, p_mode: mode })
+  if (error) throw error
+  return data as string
+}
+
 // ─── GROUP SUBTEAMS ───────────────────────────────────────────
 export async function getGroupSubteams(groupId: string) {
   const { data, error } = await supabase

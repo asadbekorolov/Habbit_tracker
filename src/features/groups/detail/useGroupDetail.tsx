@@ -16,6 +16,8 @@ import { DetailTab, LogState, monthYear } from "../groupsShared";
 import { publicName } from "../../../utils/publicName";
 import { unitLabel as formatUnit } from "../../../utils/habitUnit";
 import { groupInviteLink } from "../../../utils/groupInvite";
+import { useGroupSocial } from "./useGroupSocial";
+import { visibleRanking } from "../../../utils/groupFeed";
 import { periodStart, rankMembers, type RatingPeriod, type ScoreLog } from "../../../utils/groupScore";
 
 export type MemberConfirm = "kick" | "transfer" | null;
@@ -115,19 +117,28 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
 
   useEffect(() => { loadAll(); }, [group.id]);
 
+  // Lenta, reaksiyalar, turtki, e'lon, reyting ko'rinishi (G5)
+  const social = useGroupSocial({ group, profileId: profile.id, members, scoreLogs, isAdmin, t, errText, onGroupUpdated });
+  const socialRef = useRef(social);
+  socialRef.current = social;
+
   // Real-time sync: a'zo odat bajarganda/tasdiqlanganda yoki
   // qo'shilganda/chiqib ketganda barcha ochiq oynalarda darhol
   // yangilanishi uchun — faqat ta'sirlangan qismlarni qayta yuklaymiz.
   // Hodisalar ketma-ket kelsa (masalan sardor 10 ta logni tasdiqlasa) —
   // bitta yangilanishga yig'iladi. Yangi "kutilmoqda" logi ballga ta'sir
   // qilmaydi — butun tarix qayta yuklanmaydi.
-  const rtPending = useRef({ scores: false, timer: 0 as any });
+  const rtPending = useRef({ logs: false, scores: false, reactions: false, timer: 0 as any });
   useEffect(() => {
     const flush = () => {
       const st = rtPending.current;
+      const { logs, scores, reactions } = st;
       st.timer = 0;
-      if (st.scores) refreshScores();
-      st.scores = false;
+      st.logs = st.scores = st.reactions = false;
+      if (scores) refreshScores();
+      if (logs) socialRef.current.reloadFeed();
+      else if (reactions) socialRef.current.reloadReactions();
+      if (!logs) return;
       // A'zo o'z logi tasdiqlangani/rad etilganini darhol ko'radi
       getTodayGroupLogs(group.id, profile.id).then((logs) => setTodayLogs(toLogMap(logs || []))).catch(() => {});
       getMyRecentGroupRejections(group.id, profile.id).then((r) => setRecentRejections(r || [])).catch(() => {});
@@ -142,7 +153,17 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
         { event: '*', schema: 'public', table: 'group_habit_logs', filter: `group_id=eq.${group.id}` },
         (payload: any) => {
           const st = rtPending.current;
+          st.logs = true;
           if (payload?.new?.approval_status !== 'pending') st.scores = true;
+          if (!st.timer) st.timer = setTimeout(flush, 700);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'group_log_reactions', filter: `group_id=eq.${group.id}` },
+        () => {
+          const st = rtPending.current;
+          st.reactions = true;
           if (!st.timer) st.timer = setTimeout(flush, 700);
         }
       )
@@ -158,7 +179,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       const st = rtPending.current;
       if (st.timer) clearTimeout(st.timer);
       st.timer = 0;
-      st.scores = false;
+      st.logs = st.scores = st.reactions = false;
       supabase.removeChannel(channel);
     };
   }, [group.id, isAdmin]);
@@ -249,6 +270,14 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       not_member: 'groups_err_not_member',
       invalid_link: 'groups_err_invalid_tg_link',
       invalid_name: 'groups_err_invalid_name',
+      already_nudged: 'groups_err_already_nudged',
+      already_done: 'groups_err_already_done',
+      nudge_limit: 'groups_err_nudge_limit',
+      cannot_nudge_self: 'groups_err_generic',
+      announcement_too_long: 'groups_err_ann_too_long',
+      cannot_react_own: 'groups_err_generic',
+      log_not_approved: 'groups_err_log_not_approved',
+      not_group_member: 'groups_err_not_group_member',
     };
     for (const [code, key] of Object.entries(codes)) if (msg.includes(code)) return t(key);
     return msg || t(fallbackKey);
@@ -643,7 +672,11 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
         hasStar: p ? isStarActive(p) : false,
       };
     });
-  const ranking = rankingFor(ratingPeriod);
+  const fullRanking = rankingFor(ratingPeriod);
+  // Reyting ko'rinishi: a'zolar top-3 yoki faqat o'zini ko'rishi mumkin (sardor — hammasini)
+  const ranking = visibleRanking(fullRanking, social.ratingMode, profile.id, isAdmin);
+  const rankingTopPoints = Math.max(1, fullRanking[0]?.points || 0);
+  const ratingLimited = !isAdmin && social.ratingMode !== "full";
   const myWeek = rankingFor("week").find((r) => r.userId === profile.id) || null;
   const weekWinnerName = weekWinner
     ? publicName(memberById.get(weekWinner.user_id)?.profiles, weekWinner.display_name || t('groups_member_fallback'))
@@ -671,7 +704,12 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     else if (row.approval_status === "pending") memberStatsMap[row.user_id].pending++;
     else if (row.approval_status === "rejected") memberStatsMap[row.user_id].rejected++;
   }
-  const rankedMemberStats = Object.entries(memberStatsMap).sort((a, b) => b[1].approved - a[1].approved);
+  const allMemberStats = Object.entries(memberStatsMap).sort((a, b) => b[1].approved - a[1].approved);
+  const rankedMemberStats = visibleRanking(
+    allMemberStats.map((e, i) => ({ userId: e[0], rank: i + 1, e })),
+    social.ratingMode, profile.id, isAdmin,
+  ).map((r) => [r.e[0], r.e[1], r.rank] as const);
+  const maxMonthApproved = Math.max(1, allMemberStats[0]?.[1].approved || 0);
 
   // Kunlik trend: shu oy boshidan buguni gacha, guruh bo'yicha tasdiqlangan
   // (approved/auto) loglar soni — bo'sh kunlar ham 0 bilan chizilishi uchun
@@ -766,7 +804,8 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     profile, group, onBack, onGroupRemoved, inputStyle, onUserClick, t, lang,
     activeTab: currentTab, setActiveTab,
     members, setMembers, habits, setHabits,
-    scoreLogs, weekWinner, weekWinnerName, ranking, myWeek, ratingPeriod, setRatingPeriod,
+    ...social,
+    scoreLogs, weekWinner, weekWinnerName, ranking, rankingTopPoints, ratingLimited, myWeek, ratingPeriod, setRatingPeriod,
     todayLogs, setTodayLogs, recentRejections, todayDoneCount, todayPendingCount,
     pendingApprovals, setPendingApprovals, approvingIds,
     monthlyStats, subteams, setSubteams,
@@ -792,7 +831,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     handleCreateTeam, openManageTeam, handleSaveTeamMembers, handleDeleteTeam,
     handleDownloadStats, handleSaveTgLink, refreshPersonalHabits,
     tabs, EMOJI_MAP, TEAM_ICON_NAMES, unitLabel,
-    memberStatsMap, rankedMemberStats, dailyTrend, habitBreakdown, maxHabitApproved,
+    memberStatsMap, rankedMemberStats, maxMonthApproved, dailyTrend, habitBreakdown, maxHabitApproved,
     totalApprovedMonth, activeMembersCount, pendingCount, groupAvgPct,
   };
 }

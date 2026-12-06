@@ -1,6 +1,6 @@
 // Guruh — "Reyting": hafta / oy / umumiy, bitta ball ta'rifi
 // (1 tasdiqlangan bajarilish = 1 ball). Oy — to'liq hisobot va rasm.
-import { Trophy, Coins, Info } from "lucide-react";
+import { Trophy, Coins, Info, EyeOff } from "lucide-react";
 import { UserBadge } from "../../../../components/UserBadge";
 import { nameInitials } from "../../../../utils/publicName";
 import type { RatingPeriod } from "../../../../utils/groupScore";
@@ -10,17 +10,20 @@ import { StatsTab } from "./StatsTab";
 const MEDAL = ["#FBBF24", "#94A3B8", "#B45309"];
 
 export function RatingTab({ s }: { s: GroupDetailState }) {
-  const { profile, t, ranking, ratingPeriod, setRatingPeriod, weekWinner, weekWinnerName, onUserClick } = s;
+  const { profile, t, ranking, rankingTopPoints, ratingPeriod, setRatingPeriod, weekWinner, weekWinnerName, onUserClick, isAdmin, ratingMode, ratingLimited } = s;
   const periods: { id: RatingPeriod; label: string }[] = [
     { id: "week", label: t('groups_period_week') },
     { id: "month", label: t('groups_period_month') },
     { id: "all", label: t('groups_period_all') },
   ];
-  const top = Math.max(1, ranking[0]?.points || 0);
+  const top = rankingTopPoints;
+  const modeLabel = ratingMode === "top3" ? t('groups_rating_mode_top3') : t('groups_rating_mode_self');
+  // "Faqat o'z natijasi" rejimida g'olib nomi ham ko'rsatilmaydi (o'zim bo'lmasam)
+  const showWinner = !!weekWinner && (!ratingLimited || ratingMode !== "self" || weekWinner.user_id === profile.id);
 
   return (
     <div className="flex flex-col gap-3">
-      {weekWinner && (
+      {showWinner && weekWinner && (
         <div className="card-surface flex items-center gap-3 p-3.5"
           style={{ background: "rgba(251,191,36,0.08)", border: "1px solid rgba(251,191,36,0.3)" }}>
           <Trophy size={20} className="text-amber-400 shrink-0" />
@@ -39,6 +42,13 @@ export function RatingTab({ s }: { s: GroupDetailState }) {
       <p className="text-[11px] px-1 flex items-start gap-1.5" style={{ color: "var(--muted-foreground)" }}>
         <Info size={12} className="shrink-0 mt-0.5" /> {t('groups_score_rule')}
       </p>
+
+      {ratingMode !== "full" && (
+        <p className="text-[11px] px-1 flex items-start gap-1.5" style={{ color: "var(--muted-foreground)" }}>
+          <EyeOff size={12} className="shrink-0 mt-0.5" />
+          {(isAdmin ? t('groups_rating_admin_note') : t('groups_rating_limited_note')).replace('{mode}', modeLabel)}
+        </p>
+      )}
 
       <div role="tablist" className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.06]">
         {periods.map((p) => (

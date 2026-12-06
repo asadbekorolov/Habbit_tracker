@@ -7,7 +7,7 @@ import { monthYear } from "../../groupsShared";
 import type { GroupDetailState } from "../useGroupDetail";
 
 export function StatsTab({ s }: { s: GroupDetailState }) {
-  const { profile, group, t, lang, members, downloading, statsRef, handleDownloadStats, rankedMemberStats, dailyTrend, habitBreakdown, maxHabitApproved, totalApprovedMonth, activeMembersCount, pendingCount, groupAvgPct } = s;
+  const { profile, group, t, lang, members, downloading, statsRef, handleDownloadStats, rankedMemberStats, maxMonthApproved, dailyTrend, habitBreakdown, maxHabitApproved, totalApprovedMonth, activeMembersCount, pendingCount, groupAvgPct } = s;
 
   return (
     <div className="flex flex-col gap-4">
@@ -145,9 +145,9 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
           <div>
             <p className="text-sm font-semibold px-1 mb-2" style={{ color: "var(--foreground)" }}>{t('groups_stats_members_title')}</p>
             <div className="flex flex-col gap-3">
-              {rankedMemberStats.map(([uid, s], i) => {
+              {rankedMemberStats.map(([uid, s, rank]) => {
                 // Ball = tasdiqlangan bajarilishlar (Reyting bilan bir xil); chiziq — yetakchiga nisbatan
-                const barPct = Math.round((s.approved / Math.max(1, rankedMemberStats[0]?.[1].approved || 0)) * 100);
+                const barPct = Math.round((s.approved / maxMonthApproved) * 100);
                 const isMe = uid === profile.id;
                 return (
                   <div key={uid} className="p-4 rounded-xl"
@@ -156,9 +156,9 @@ export function StatsTab({ s }: { s: GroupDetailState }) {
                       border: `1px solid rgba(255,255,255,0.05)`,
                     }}>
                     <div className="flex items-center gap-2 mb-3">
-                      {i === 0 ? <Crown size={16} className="text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.5)]" />
-                        : i === 1 ? <Medal size={16} className="text-slate-300 drop-shadow-[0_0_6px_rgba(203,213,225,0.5)]" />
-                        : i === 2 ? <Medal size={16} className="text-amber-700 drop-shadow-[0_0_6px_rgba(180,83,9,0.5)]" />
+                      {rank === 1 ? <Crown size={16} className="text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.5)]" />
+                        : rank === 2 ? <Medal size={16} className="text-slate-300 drop-shadow-[0_0_6px_rgba(203,213,225,0.5)]" />
+                        : rank === 3 ? <Medal size={16} className="text-amber-700 drop-shadow-[0_0_6px_rgba(180,83,9,0.5)]" />
                         : null}
                       <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden"
                         style={{ background: s.color, color: "#0B0F17" }}>

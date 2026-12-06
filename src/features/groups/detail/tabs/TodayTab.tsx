@@ -7,6 +7,7 @@ import { getHabitCategory, getCategoryTheme } from "../../../../utils/categoryTh
 import type { GroupDetailState } from "../useGroupDetail";
 import { ConfirmIconButton } from "../../../../components/ConfirmIconButton";
 import { shortDate } from "../../groupsShared";
+import { AnnouncementCard, WaitingCard, GroupFeed } from "../social/SocialParts";
 
 const EXPLAINER_KEY = "groups_explainer_dismissed";
 
@@ -17,7 +18,7 @@ function explainerDismissed(): boolean {
 export function TodayTab({ s }: { s: GroupDetailState }) {
   const { t, lang, habits, todayLogs, recentRejections, error, proofHabitId, showAddHabit, isAdmin, editMode, setEditMode,
     openEditHabit, handleDeleteHabit, unitLabel, openProof, pendingApprovals, setActiveTab, myWeek, members,
-    showSetup, setupSteps, setShowAddHabit, setEditingHabitId, setShowInvite, todayDoneCount, todayPendingCount, setError } = s;
+    showSetup, setupSteps, setShowAddHabit, setEditingHabitId, setShowInvite, todayDoneCount, todayPendingCount, setError, ratingMode } = s;
   const [showExplainer, setShowExplainer] = useState(() => !explainerDismissed());
 
   const dismissExplainer = () => {
@@ -31,6 +32,9 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
       {error && !proofHabitId && !showAddHabit && (
         <p className="text-xs px-1" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>
       )}
+
+      {/* Sardor e'loni */}
+      <AnnouncementCard s={s} />
 
       {/* Yangi guruh: 3 qadam (sardor uchun) */}
       {showSetup && (
@@ -77,10 +81,12 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
           className="card-surface flex items-center gap-3 p-3.5 text-left">
           <Trophy size={18} className="text-amber-400 shrink-0" />
           <p className="flex-1 text-sm" style={{ color: "var(--foreground)" }}>
-            {t('groups_my_week')
-              .replace('{rank}', String(myWeek.rank))
-              .replace('{total}', String(members.length))
-              .replace('{points}', String(myWeek.points))}
+            {!isAdmin && ratingMode === "self"
+              ? t('groups_my_week_points').replace('{points}', String(myWeek.points))
+              : t('groups_my_week')
+                .replace('{rank}', String(myWeek.rank))
+                .replace('{total}', String(members.length))
+                .replace('{points}', String(myWeek.points))}
           </p>
           <ChevronRight size={16} style={{ color: "var(--muted-foreground)" }} />
         </button>
@@ -235,6 +241,12 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
           );
         })
       )}
+
+      {/* Bugun hali belgilamaganlar — turtki */}
+      <WaitingCard s={s} />
+
+      {/* Guruh lentasi */}
+      <GroupFeed s={s} />
     </div>
   );
 }

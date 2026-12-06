@@ -20,7 +20,7 @@ function Avatar({ p, size = 40 }: { p: any; size?: number }) {
 export function MembersTab({ s }: { s: GroupDetailState }) {
   const { profile, ownerId, onUserClick, t, members, visibleMembers, subteams, teamFilter, setTeamFilter, isOwner, isAdmin,
     memberActionId, memberSheet, openMemberSheet, closeMemberSheet, memberConfirm, setMemberConfirm,
-    handleKickMember, handleToggleCoAdmin, handleTransferOwnership, memberStatsMap, showTeams, setShowTeams, setShowInvite } = s;
+    handleKickMember, handleToggleCoAdmin, handleTransferOwnership, memberStatsMap, showTeams, setShowTeams, setShowInvite, ratingLimited } = s;
 
   const target = memberSheet;
   const tp = target?.profiles;
@@ -92,10 +92,12 @@ export function MembersTab({ s }: { s: GroupDetailState }) {
                   {isThisOwner ? t('groups_role_owner') : m.role === "admin" ? t('groups_role_coadmin') : `@${p.username || ""}`}
                 </p>
               </div>
-              <span className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-full shrink-0 bg-emerald-400/10 text-emerald-400"
-                title={t('groups_points_month')}>
-                <CheckCircle2 size={11} /> <span className="font-mono">{points}</span>
-              </span>
+              {(!ratingLimited || isSelf) && (
+                <span className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-full shrink-0 bg-emerald-400/10 text-emerald-400"
+                  title={t('groups_points_month')}>
+                  <CheckCircle2 size={11} /> <span className="font-mono">{points}</span>
+                </span>
+              )}
               <ChevronRight size={16} className="shrink-0" style={{ color: "var(--muted-foreground)" }} />
             </button>
           );
