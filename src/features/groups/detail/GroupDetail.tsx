@@ -1,5 +1,5 @@
 // Guruh tafsilotlari — sarlavha, 4 yorliq va umumiy oynalar.
-import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield, Pencil, Megaphone, EyeOff, Circle, CheckCircle2, Camera, ImagePlus, GraduationCap, QrCode, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield, Pencil, Megaphone, EyeOff, Circle, CheckCircle2, Camera, ImagePlus, GraduationCap, QrCode, ShieldCheck, DoorOpen, BellOff, Bell } from "lucide-react";
 import { addGroupHabit, updateGroupHabit } from "../../../services/db";
 import type { Profile } from "../../../services/supabase";
 import { AddGroupHabitModal } from "../../../components/AddGroupHabitModal";
@@ -19,6 +19,7 @@ import { ApproveTab } from "./tabs/ApproveTab";
 import { ChallengeSheet, CreateChallengeSheet } from "./challenges/ChallengeParts";
 import { GroupKindSheet, InviteQrSheet } from "./classmode/ClassParts";
 import { AutoVerifyPanel, TrustSheet } from "./verify/VerifyParts";
+import { InviteExpiry, JoinModeSheet, ReportSheet } from "./admin/AdminParts";
 
 function tgHref(link: string): string {
   if (link.startsWith("@")) return `https://t.me/${link.slice(1)}`;
@@ -156,6 +157,7 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
             <QrCode size={16} /> {t('groups_qr_show')}
           </button>
         )}
+        <InviteExpiry s={s} />
       </Sheet>
 
       {/* Belgilash (isbot) oynasi */}
@@ -315,6 +317,21 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
         )}
 
         {isAdmin && (
+          <button type="button" onClick={() => { setShowSettings(false); s.setShowJoinMode(true); }}
+            className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
+            style={{ color: "var(--foreground)" }}>
+            <DoorOpen size={16} className="text-sky-400 shrink-0" />
+            <span className="flex-1 min-w-0">
+              {t('groups_join_mode')}
+              <span className="block text-[11px] truncate" style={{ color: "var(--muted-foreground)" }}>
+                {s.joinMode === "request" ? t('groups_join_mode_request') : t('groups_join_mode_open')}
+              </span>
+            </span>
+            <ChevronRight size={16} style={{ color: "var(--muted-foreground)" }} />
+          </button>
+        )}
+
+        {isAdmin && (
           <button type="button" onClick={() => { setShowSettings(false); s.setShowTrust(true); }}
             className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
             style={{ color: "var(--foreground)" }}>
@@ -341,6 +358,24 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
             <ChevronRight size={16} style={{ color: "var(--muted-foreground)" }} />
           </button>
         )}
+
+        {/* Ovozsiz rejim — har bir a'zo o'zi uchun */}
+        <button type="button" role="switch" aria-checked={s.muted} onClick={s.toggleMute} disabled={s.savingMute}
+          className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left disabled:opacity-60"
+          style={{ color: "var(--foreground)" }}>
+          {s.muted ? <BellOff size={16} className="text-amber-400 shrink-0" /> : <Bell size={16} className="text-emerald-400 shrink-0" />}
+          <span className="flex-1 min-w-0">
+            {t('groups_mute')}
+            <span className="block text-[11px]" style={{ color: "var(--muted-foreground)" }}>
+              {s.muted ? t('groups_mute_on_desc') : t('groups_mute_off_desc')}
+            </span>
+          </span>
+          {s.savingMute ? <Loader2 size={16} className="animate-spin shrink-0" /> : (
+            <span className={`w-10 h-6 rounded-full p-0.5 shrink-0 transition-colors ${s.muted ? "bg-amber-400" : "bg-white/15"}`}>
+              <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${s.muted ? "translate-x-4" : ""}`} />
+            </span>
+          )}
+        </button>
 
         <button type="button" onClick={() => leaveConfirm.tap("leave", handleLeaveGroup)} disabled={leaving || deletingGroup}
           className={`w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 border transition-colors ${
@@ -401,6 +436,8 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
       <ChallengeSheet s={s} />
       <GroupKindSheet s={s} />
       <TrustSheet s={s} />
+      <JoinModeSheet s={s} />
+      <ReportSheet s={s} />
       <InviteQrSheet open={showQr} onClose={() => setShowQr(false)} s={s} />
       <CreateChallengeSheet s={s} />
 

@@ -136,7 +136,8 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 | **G7** ✅ | Challenge | D1, D2, D4, D7 (069) | Qisqa muddatli maqsadlar, hamkorlik |
 | **G8** ✅ | Ta'lim rejimi | E1–E4, E6, E9 (070) | Maktablarga taklif qilsa bo'ladi |
 | **G9** ✅ | Avtomatik tekshiruv | B4–B6, C (Health Connect, taymer) (071) | "Haqiqatan bajarildimi" savoliga qisman javob |
-| keyin | Kengayish | A6 (FCM), E5, E7, E8, G1–G3 | Muassasa darajasi |
+| **G10** ✅ | Boshqaruv + hisobot | F3, F4, F6, E5, G1, G2 (072) | Sardor guruhni nazorat qiladi, hisobot beradi |
+| keyin | Kengayish | A6 (FCM), E7, E8, G3, F5 | Muassasa darajasi |
 
 **A6 (FCM push)** alohida ish: Firebase loyiha + `google-services.json` + server kaliti. U G5 bilan
 parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
@@ -196,3 +197,19 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
   belgilashlari darhol o'tadi; ~15% tasodifiy tekshiruvga tushadi (yashirin
   tuz bilan xesh, qayta belgilab "qayta tashlab" bo'lmaydi). Sardor a'zo
   oynasida ishonch balini ko'radi, a'zo esa "yana N ta" kartasini.
+- **G10** (072): taklif kodini yangilash (sardor yoki co-admin; muddatsiz,
+  1 yoki 7 kun — eski kod va havola darhol ishlamay qoladi, muddati o'tgan kod
+  `invite_expired` beradi). Qo'shilish tartibi "ochiq" / "so'rov orqali":
+  so'rov rejimida kod bilan kirgan odam so'rov yuboradi, sardor va co-adminlar
+  bildirishnoma oladi va A'zolar yorlig'idagi kartada qabul qiladi yoki rad
+  etadi (so'rovchiga ham xabar boradi; kuniga 20 ta so'rov, guruhda 200 ta
+  kutilayotgan). Ovozsiz rejim — har a'zo o'zi uchun: turtki, e'lon, musobaqa
+  va so'rov xabarlari kelmaydi (server trigger'i tashlab yuboradi), Telegram
+  e'lonlaridan ham chiqariladi; rad etish xabari keladi. Sardorga: a'zo
+  oynasida oxirgi 4 haftalik issiqlik xaritasi (to'liq / qisman / bajarilmagan
+  / reja yo'q), Reyting → Statistikada "Odatlar holati" (oxirgi 14 kun oldingi
+  14 kunga nisbatan; 40% dan past yoki 20 punktdan ko'p tushgan — "so'nmoqda")
+  va Excel hisobot (shu/o'tgan hafta, shu/o'tgan oy; "A'zolar" va "Odatlar"
+  varaqlari — bajarildi, rejada, %, kutilmoqda, rad etildi, faol kunlar;
+  .xlsx o'z yozuvchimiz bilan, kutubxonasiz). Sinfda kuzatuvchilar hisobotga
+  kirmaydi.

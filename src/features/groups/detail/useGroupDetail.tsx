@@ -19,6 +19,7 @@ import { groupInviteLink } from "../../../utils/groupInvite";
 import { useGroupSocial } from "./useGroupSocial";
 import { useGroupChallenges } from "./useGroupChallenges";
 import { useGroupVerify } from "./useGroupVerify";
+import { useGroupAdmin } from "./useGroupAdmin";
 import { normalizeVerifySource } from "../../../utils/autoVerify";
 import { visibleRanking } from "../../../utils/groupFeed";
 import { isScheduledOn, makeIsOffDay, reviewableItems, normalizeApprovalMode } from "../../../utils/groupSchedule";
@@ -148,6 +149,11 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   const challenges = useGroupChallenges({ group, members: participants, scoreLogs, isOffDay, t, errText });
   // Avtomatik tekshiruv (G9): ishonch, taymer, Health Connect
   const verify = useGroupVerify({ group, t, errText, onGroupUpdated });
+  // Boshqaruv va hisobot (G10): taklif kodi, so'rovlar, ovozsiz, analitika
+  const admin = useGroupAdmin({
+    group, t, errText, onGroupUpdated, isAdmin, myMembership, participants, habits, groupName,
+    reloadMembers: () => { getGroupMembers(group.id).then((mem) => setMembers(mem || [])).catch(() => {}); },
+  });
   const hasPeerHabits = habits.some((h: any) => normalizeApprovalMode(h.approval_mode) === "peer");
   const canReview = isAdmin || hasPeerHabits;
   const canReviewRef = useRef(canReview);
@@ -343,6 +349,10 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       invalid_timer: 'groups_err_timer_invalid',
       timer_limit: 'groups_err_timer_limit',
       invalid_auto_check: 'groups_err_generic',
+      invite_expired: 'svc_group_invite_expired',
+      request_not_found: 'groups_err_req_not_found',
+      invalid_days: 'groups_err_generic',
+      invalid_mode: 'groups_err_generic',
     };
     for (const [code, key] of Object.entries(codes)) if (msg.includes(code)) return t(key);
     return msg || t(fallbackKey);
@@ -964,6 +974,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     ...social,
     ...challenges,
     ...verify,
+    ...admin,
     scoreLogs, weekWinner, weekWinnerName, ranking, rankingTopPoints, ratingLimited, myWeek, ratingPeriod, setRatingPeriod,
     todayLogs, setTodayLogs, recentRejections, todayDoneCount, todayPendingCount,
     pendingApprovals, setPendingApprovals, approvingIds,

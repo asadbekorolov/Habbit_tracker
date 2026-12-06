@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../../components/PageHeader";
 import { useQueryClient } from "@tanstack/react-query";
@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { useLang } from "../../store/LangContext";
 import { Users, Plus, LogIn, Crown, Loader2, ChevronRight, AlertTriangle, RotateCw, ArrowLeft, GraduationCap } from "lucide-react";
 import { createGroup, joinGroup, setGroupKind } from "../../services/db";
+import { toast } from "sonner";
 import { trackEvent } from "../../utils/analytics";
 import { useProfile } from "../../store/UserContext";
 import { Sheet, sheetBtn } from "../../components/Sheet";
@@ -44,6 +45,16 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
   const [joining, setJoining] = useState(false);
 
   const openGroup = (id: string) => navigate(`/groups/${id}`);
+
+  // Ro'yxatda yo'q guruhga o'tildi (masalan, so'rov qabul qilingani haqidagi
+  // xabardan) — kesh eskirgan bo'lishi mumkin: bir marta qayta yuklaymiz
+  const refetchedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!groupId || loading || groupsQ.isFetching || refetchedFor.current === groupId) return;
+    if (groups.some((g) => g.id === groupId)) return;
+    refetchedFor.current = groupId;
+    groupsQ.refetch();
+  }, [groupId, loading, groupsQ.isFetching, groups]);
 
   // Guruhdan ro'yxatga qaytish: tarixda oldingi sahifa ro'yxat bo'lsa —
   // o'sha yozuvga qaytamiz (Android "Orqaga" tarixida takror qolmasin).
@@ -105,7 +116,15 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
     setJoining(true);
     setError("");
     try {
-      const group = await joinGroup(code, profile.id);
+      const res = await joinGroup(code, profile.id);
+      if (res.status === "requested") {
+        // "So'rov orqali" guruh — sardor tasdiqlagach a'zo bo'ladi (bildirishnoma keladi)
+        toast.success(t('groups_join_requested').replace('{name}', res.group?.name || ""));
+        setJoinCode("");
+        setShowJoin(false);
+        return;
+      }
+      const group = res.group;
       trackEvent('group_joined', {}, profile.id);
       setGroups((prev) => [group, ...prev.filter((g) => g.id !== group.id)]);
       // Guruh odatlari shaxsiy ro'yxatga qo'shildi — darhol ko'rinsin

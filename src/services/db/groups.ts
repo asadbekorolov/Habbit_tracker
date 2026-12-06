@@ -16,15 +16,19 @@ export async function createGroup(name: string, _adminId?: string) {
   return data
 }
 
-export async function joinGroup(inviteCode: string, _userId?: string) {
-  const { data, error } = await supabase.rpc('join_group', { p_code: inviteCode })
+// 072: ochiq guruhga darhol qo'shiladi; "so'rov orqali" guruhda — sardorga
+// so'rov ketadi ({ status: 'requested', group: { id, name } }).
+export async function joinGroup(inviteCode: string, _userId?: string): Promise<{ status: 'joined' | 'requested'; group: any }> {
+  const { data, error } = await supabase.rpc('join_or_request_group', { p_code: inviteCode })
   if (error) {
     const msg = error.message || ''
     if (msg.includes('group_not_found')) throw new Error(st('svc_group_not_found'))
     if (msg.includes('already_member')) throw new Error(st('svc_group_already_member'))
+    if (msg.includes('invite_expired')) throw new Error(st('svc_group_invite_expired'))
+    if (msg.includes('request_limit')) throw new Error(st('svc_group_request_limit'))
     throw new Error(st('svc_group_join_error'))
   }
-  return data
+  return data as { status: 'joined' | 'requested'; group: any }
 }
 
 // Oddiy a'zo darhol chiqadi. Asosiy sardor uchun: yagona a'zo bo'lsa guruh
@@ -454,4 +458,61 @@ export async function setGroupTrustAuto(groupId: string, on: boolean) {
   const { data, error } = await supabase.rpc('set_group_trust_auto', { p_group_id: groupId, p_on: on })
   if (error) throw error
   return data as { trust_auto: boolean }
+}
+
+// ─── BOSHQARUV (072) ──────────────────────────────────────────
+/** Yangi taklif kodi; validDays — 1..30 kun yoki null (muddatsiz) */
+export async function resetGroupInvite(groupId: string, validDays: number | null) {
+  const { data, error } = await supabase.rpc('reset_group_invite', { p_group_id: groupId, p_valid_days: validDays })
+  if (error) throw error
+  return data as { invite_code: string; invite_expires_at: string | null }
+}
+
+export async function setGroupJoinMode(groupId: string, mode: 'open' | 'request') {
+  const { data, error } = await supabase.rpc('set_group_join_mode', { p_group_id: groupId, p_mode: mode })
+  if (error) throw error
+  return data as { join_mode: string }
+}
+
+/** Kutilayotgan qo'shilish so'rovlari (faqat sardorga ko'rinadi — RLS) */
+export async function getJoinRequests(groupId: string) {
+  const { data, error } = await supabase
+    .from('group_join_requests')
+    .select(`id, user_id, created_at, profiles(${PUBLIC_PROFILE_COLUMNS})`)
+    .eq('group_id', groupId)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return (data || []) as any[]
+}
+
+export async function decideJoinRequest(requestId: string, approve: boolean) {
+  const { error } = await supabase.rpc('decide_join_request', { p_request_id: requestId, p_approve: approve })
+  if (error) throw error
+}
+
+export async function setGroupMuted(groupId: string, muted: boolean): Promise<boolean> {
+  const { data, error } = await supabase.rpc('set_group_muted', { p_group_id: groupId, p_muted: muted })
+  if (error) throw error
+  return !!data
+}
+
+/** Analitika va hisobot uchun loglar (har holatda); server 1000 qatordan bo'lib beradi */
+export type GroupInsightLog = { user_id: string; group_habit_id: string; log_date: string; approval_status: string | null; completed: boolean | null }
+export async function getGroupInsightLogs(groupId: string, from: string, to?: string): Promise<GroupInsightLog[]> {
+  const PAGE = 1000
+  const out: GroupInsightLog[] = []
+  for (let page = 0; page < 30; page++) {
+    let q = supabase
+      .from('group_habit_logs')
+      .select('id, user_id, group_habit_id, log_date, approval_status, completed')
+      .eq('group_id', groupId)
+      .gte('log_date', from)
+    if (to) q = q.lte('log_date', to)
+    const { data, error } = await q.order('id').range(page * PAGE, page * PAGE + PAGE - 1)
+    if (error) throw error
+    out.push(...((data || []) as GroupInsightLog[]))
+    if (!data || data.length < PAGE) break
+  }
+  return out
 }

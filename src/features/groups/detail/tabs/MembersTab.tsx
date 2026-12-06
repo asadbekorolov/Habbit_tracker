@@ -8,6 +8,7 @@ import type { GroupDetailState } from "../useGroupDetail";
 import { publicName, nameInitials } from "../../../../utils/publicName";
 import { TeamsTab } from "./TeamsTab";
 import { TrustRow } from "../verify/VerifyParts";
+import { JoinRequestsCard, MemberHeatmap } from "../admin/AdminParts";
 
 function Avatar({ p, size = 40 }: { p: any; size?: number }) {
   return (
@@ -35,6 +36,7 @@ export function MembersTab({ s }: { s: GroupDetailState }) {
 
   return (
     <div className="flex flex-col gap-3">
+      <JoinRequestsCard s={s} />
       {/* Jamoalar — filtr */}
       {(subteams.length > 0 || isAdmin) && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: "none" }}>
@@ -144,6 +146,7 @@ export function MembersTab({ s }: { s: GroupDetailState }) {
           </p>
         ) : (
           <div className="flex flex-col gap-2">
+            {isAdmin && target && !s.observers.has(target.user_id) && <MemberHeatmap s={s} userId={target.user_id} />}
             {isAdmin && target && <TrustRow s={s} userId={target.user_id} />}
             {onUserClick && (
               <button type="button" onClick={() => { const id = target?.user_id; closeMemberSheet(); if (id) onUserClick(id); }}

@@ -138,3 +138,43 @@ export async function saveImage(dataUrl: string, fileName: string): Promise<Shar
     return "failed";
   }
 }
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** Ikkilik faylni (masalan .xlsx hisobot) ulashish: ilovada — fayl sifatida, vebda — yuklab olish */
+export async function shareBinaryFile(
+  bytes: Uint8Array,
+  opts: { fileName: string; mime: string; title: string; text: string; dialogTitle?: string },
+): Promise<ShareOutcome> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const written = await Filesystem.writeFile({
+        path: `share/${opts.fileName}`,
+        data: bytesToBase64(bytes),
+        directory: Directory.Cache,
+        recursive: true,
+      });
+      await Share.share({ title: opts.title, text: opts.text, files: [written.uri], dialogTitle: opts.dialogTitle ?? opts.title });
+      return "shared";
+    } catch (e) {
+      return isCancel(e) ? "cancelled" : "failed";
+    }
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: opts.mime }));
+    const a = document.createElement("a");
+    a.download = opts.fileName;
+    a.href = url;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return "saved";
+  } catch {
+    return "failed";
+  }
+}

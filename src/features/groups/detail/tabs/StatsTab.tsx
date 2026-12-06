@@ -5,12 +5,15 @@ import { getHabitCategory, getCategoryTheme } from "../../../../utils/categoryTh
 import { tashkentTodayAnchor } from "../../../../utils/date";
 import { monthYear } from "../../groupsShared";
 import type { GroupDetailState } from "../useGroupDetail";
+import { HabitHealthCard, ReportButton } from "../admin/AdminParts";
 
 export function StatsTab({ s }: { s: GroupDetailState }) {
   const { profile, group, t, lang, members, downloading, statsRef, handleDownloadStats, rankedMemberStats, maxMonthApproved, dailyTrend, habitBreakdown, maxHabitApproved, totalApprovedMonth, activeMembersCount, pendingCount, groupAvgPct } = s;
 
   return (
     <div className="flex flex-col gap-4">
+      <ReportButton s={s} />
+      <HabitHealthCard s={s} />
       <div className="flex items-center justify-between px-1">
         <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
           {t('groups_month_all_stats').replace('{date}', monthYear(lang, tashkentTodayAnchor()))}
