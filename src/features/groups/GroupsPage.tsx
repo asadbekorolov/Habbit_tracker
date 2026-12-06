@@ -5,8 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMyGroupsQuery, queryKeys } from "../../hooks/queries";
 import { motion } from "framer-motion";
 import { useLang } from "../../store/LangContext";
-import { Users, Plus, LogIn, Crown, Loader2, ChevronRight, AlertTriangle, RotateCw, ArrowLeft } from "lucide-react";
-import { createGroup, joinGroup } from "../../services/db";
+import { Users, Plus, LogIn, Crown, Loader2, ChevronRight, AlertTriangle, RotateCw, ArrowLeft, GraduationCap } from "lucide-react";
+import { createGroup, joinGroup, setGroupKind } from "../../services/db";
 import { trackEvent } from "../../utils/analytics";
 import { useProfile } from "../../store/UserContext";
 import { Sheet, sheetBtn } from "../../components/Sheet";
@@ -38,6 +38,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
   const [showCreate, setShowCreate] = useState(false);
   const [showJoin, setShowJoin] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
+  const [newGroupKind, setNewGroupKind] = useState<"friends" | "class">("friends");
   const [creating, setCreating] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [joining, setJoining] = useState(false);
@@ -74,10 +75,20 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
     setCreating(true);
     setError("");
     try {
-      const group = await createGroup(newGroupName.trim(), profile.id);
-      trackEvent('group_created', {}, profile.id);
+      let group = await createGroup(newGroupName.trim(), profile.id);
+      // Sinf (G8): tur alohida RPC bilan (create_group imzosi o'zgarmaydi)
+      if (newGroupKind === "class") {
+        try {
+          const k = await setGroupKind(group.id, "class");
+          group = { ...group, kind: k?.kind ?? "class", rating_mode: k?.rating_mode ?? group.rating_mode };
+        } catch (e) {
+          console.error("setGroupKind", e);
+        }
+      }
+      trackEvent('group_created', { kind: newGroupKind }, profile.id);
       setGroups((prev) => [group, ...prev.filter((g) => g.id !== group.id)]);
       setNewGroupName("");
+      setNewGroupKind("friends");
       setShowCreate(false);
       // Darhol guruhga — "Bugun" yorlig'ida boshlash qadamlari kutadi
       openGroup(group.id);
@@ -232,6 +243,24 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
               onChange={(e) => setNewGroupName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleCreate()} autoFocus
             />
+          </div>
+          <div>
+            <label className="text-[10px] font-black uppercase tracking-widest mb-2 block text-slate-500">{t('groups_kind')}</label>
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                ["friends", Users, t('groups_kind_friends')],
+                ["class", GraduationCap, t('groups_kind_class')],
+              ] as const).map(([kind, Icon, label]) => (
+                <button key={kind} type="button" onClick={() => setNewGroupKind(kind)} aria-pressed={newGroupKind === kind}
+                  className={`h-11 rounded-xl text-sm font-medium flex items-center justify-center gap-2 border ${
+                    newGroupKind === kind ? "bg-emerald-400/10 border-emerald-400/30 text-emerald-400" : "bg-white/5 border-white/10 text-slate-300"}`}>
+                  <Icon size={15} /> {label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] mt-1.5" style={{ color: "var(--muted-foreground)" }}>
+              {newGroupKind === "class" ? t('groups_kind_class_desc') : t('groups_kind_friends_desc')}
+            </p>
           </div>
         </div>
         {error && <p className="text-xs mt-3 text-rose-500 text-center"><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}

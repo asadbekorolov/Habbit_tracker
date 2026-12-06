@@ -9,6 +9,7 @@ import { ConfirmIconButton } from "../../../../components/ConfirmIconButton";
 import { shortDate } from "../../groupsShared";
 import { AnnouncementCard, WaitingCard, GroupFeed } from "../social/SocialParts";
 import { ChallengesSection, GroupStreakCard, WeekSummaryCard } from "../challenges/ChallengeParts";
+import { InactiveCard, ObserverNote } from "../classmode/ClassParts";
 import { DAYS_SHORT } from "../../../../utils/i18n";
 import { daysLabel, normalizeApprovalMode } from "../../../../utils/groupSchedule";
 
@@ -41,6 +42,9 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
 
       {/* O'tgan hafta xulosasi (yopilguncha) */}
       <WeekSummaryCard s={s} />
+
+      {/* Sinf: o'qituvchi kuzatadi */}
+      <ObserverNote s={s} />
 
       {/* Yangi guruh: 3 qadam (sardor uchun) */}
       {showSetup && (
@@ -232,7 +236,7 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
                     </button>
                     <ConfirmIconButton icon={Trash2} label={t('delete')} onConfirm={() => handleDeleteHabit(habit.id)} />
                   </div>
-                ) : canMark ? (
+                ) : s.isObserver ? null : canMark ? (
                   <button type="button" onClick={() => openProof(habit)}
                     className="h-10 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform"
                     style={{ background: "var(--neon-green)", color: "#0B0F17" }}>
@@ -283,6 +287,9 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
 
       {/* Bugun hali belgilamaganlar — turtki */}
       <WaitingCard s={s} />
+
+      {/* Sardorga: 3+ kun faol bo'lmaganlar */}
+      <InactiveCard s={s} />
 
       {/* Guruh lentasi */}
       <GroupFeed s={s} />

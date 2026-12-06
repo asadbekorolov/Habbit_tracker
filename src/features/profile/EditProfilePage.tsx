@@ -10,6 +10,8 @@ import { FREE_AVATAR_COLORS, PREMIUM_AVATAR_COLORS, cosmeticName } from "../../u
 import type { Profile } from "../../services/supabase";
 import { AvatarCropperModal } from "../../components/AvatarCropperModal";
 import { toast } from "sonner";
+import { isMinorProfile } from "../../utils/minor";
+import { getTashkentToday } from "../../utils/date";
 
 interface EditProfilePageProps {
   onProfileUpdate: (newProfile: Profile) => void;
@@ -35,7 +37,9 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
   const [telegram, setTelegram] = useState(profile.telegram_username || "");
   const [instagram, setInstagram] = useState(profile.instagram_username || "");
   const [tgPrivate, setTgPrivate] = useState(profile.telegram_private ?? false);
-  const [profilePrivate, setProfilePrivate] = useState(profile.profile_private ?? false);
+  // 16 yoshgacha — profil doim yopiq (server ham shuni ta'minlaydi)
+  const minorLocked = isMinorProfile(profile, getTashkentToday());
+  const [profilePrivate, setProfilePrivate] = useState((profile.profile_private ?? false) || minorLocked);
 
   // Avatar Crop State
   const [rawSelectedImageSrc, setRawSelectedImageSrc] = useState<string | null>(null);
@@ -333,8 +337,9 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
           <Field label={t('ep_privacy_label')}>
             <button
               type="button"
-              onClick={() => setProfilePrivate(!profilePrivate)}
-              className={`w-full flex items-center justify-between gap-2 px-4 py-3 rounded-2xl text-xs font-bold transition-all border ${
+              onClick={() => { if (!minorLocked) setProfilePrivate(!profilePrivate); }}
+              disabled={minorLocked}
+              className={`w-full flex disabled:opacity-70 items-center justify-between gap-2 px-4 py-3 rounded-2xl text-xs font-bold transition-all border ${
                 profilePrivate
                   ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
                   : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
@@ -346,7 +351,9 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
               </span>
             </button>
             <p className="text-[11px] mt-1.5 leading-relaxed text-slate-400">
-              {profilePrivate
+              {minorLocked
+                ? t('privacy_minor_locked')
+                : profilePrivate
                 ? (t('ep_privacy_private_hint'))
                 : (t('ep_privacy_public_hint'))}
             </p>

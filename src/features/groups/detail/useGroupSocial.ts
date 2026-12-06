@@ -19,10 +19,12 @@ type T = (k: any) => string;
 const HIDDEN_ANN_KEY = (groupId: string) => `group_ann_hidden:${groupId}`;
 const FEED_PAGE = 15;
 
-export function useGroupSocial({ group, profileId, members, habits, scoreLogs, isAdmin, t, errText, onGroupUpdated }: {
+export function useGroupSocial({ group, profileId, members, participantIds, habits, scoreLogs, isAdmin, t, errText, onGroupUpdated }: {
   group: any;
   profileId: string;
   members: any[];
+  /** Turtki kutiladiganlar (sinfda o'qituvchilarsiz) */
+  participantIds: string[];
   habits: any[];
   scoreLogs: ScoreLog[];
   isAdmin: boolean;
@@ -105,9 +107,13 @@ export function useGroupSocial({ group, profileId, members, habits, scoreLogs, i
     [feedLogs, scoreLogs, memberIds, today, yesterday, isOffDay],
   );
   const waiting = useMemo(
-    () => (feedLoaded ? waitingMembers(memberIds, feedLogs, today, profileId) : []),
-    [feedLoaded, memberIds, feedLogs, today, profileId],
+    () => (feedLoaded ? waitingMembers(participantIds, feedLogs, today, profileId) : []),
+    [feedLoaded, participantIds, feedLogs, today, profileId],
   );
+
+  function refreshNudged() {
+    getMyNudgesToday(group.id, profileId, today).then((ids) => setNudged(new Set(ids))).catch(() => {});
+  }
 
   async function handleReact(logId: string, kind: ReactionKind) {
     const before = reactions;
@@ -187,7 +193,7 @@ export function useGroupSocial({ group, profileId, members, habits, scoreLogs, i
     today, yesterday,
     feed, feedLoaded, feedLimit, setFeedLimit, feedPage: FEED_PAGE, reactions, handleReact, profileById,
     reloadFeed, reloadReactions,
-    waiting, nudged, nudgingId, handleNudge,
+    waiting, nudged, nudgingId, handleNudge, refreshNudged,
     announcement, announcementAt, annVisible, hideAnnouncement,
     showAnnEdit, setShowAnnEdit, annInput, setAnnInput, savingAnn, annError, openAnnEdit, saveAnnouncement,
     ratingMode, showRatingMode, setShowRatingMode, savingRatingMode, saveRatingMode,

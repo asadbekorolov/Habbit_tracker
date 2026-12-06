@@ -52,8 +52,8 @@ function unitOf(s: GroupDetailState, c: Challenge): string {
 
 // ── Guruh seriyasi ───────────────────────────────────────────────
 export function GroupStreakCard({ s }: { s: GroupDetailState }) {
-  const { t, groupStreak: g, members, habits } = s;
-  if (members.length < 2 || habits.length === 0) return null;
+  const { t, groupStreak: g, participants, habits } = s;
+  if (participants.length < 2 || habits.length === 0) return null;
   const hint = g.todayComplete ? t("groups_streak_all_done")
     : g.todayNeeded === 0 ? t("groups_streak_rest") : t("groups_streak_hint");
   return (
@@ -193,9 +193,9 @@ export function WeekSummaryCard({ s }: { s: GroupDetailState }) {
 
 // ── Musobaqalar ro'yxati ─────────────────────────────────────────
 function ChallengeCard({ s, c }: { s: GroupDetailState; c: Challenge }) {
-  const { t, challengeLogs, members, profile } = s;
+  const { t, challengeLogs, profile } = s;
   const st = challengeStatus(c, s.today);
-  const memberIds = members.map((m: any) => m.user_id);
+  const memberIds = s.participantIds;
   const isTeam = c.kind === "team";
   const Icon = isTeam ? Target : Flag;
 
@@ -307,9 +307,9 @@ function Row({ s, uid, right, pct, rank, highlight }: {
 }
 
 export function ChallengeSheet({ s }: { s: GroupDetailState }) {
-  const { t, lang, openChallenge: c, setOpenChallengeId, challengeLogs, members, profile, isAdmin, ratingMode,
+  const { t, lang, openChallenge: c, setOpenChallengeId, challengeLogs, profile, isAdmin, ratingMode,
     deletingChallenge, handleDeleteChallenge } = s;
-  const memberIds = members.map((m: any) => m.user_id);
+  const memberIds = s.participantIds;
   const close = () => setOpenChallengeId(null);
 
   let content: React.ReactNode = null;

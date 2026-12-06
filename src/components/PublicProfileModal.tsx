@@ -145,6 +145,8 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
         setTgStatus(status);
         setTgRetryAt(retryAt || null);
         toast(formatCooldown(retryAt || null));
+      } else if (String(e?.message || '').includes('minor_protected')) {
+        toast.error(t('groups_err_minor_protected'));
       } else {
         toast.error(t('err_loading'));
       }

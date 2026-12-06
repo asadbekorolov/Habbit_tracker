@@ -134,7 +134,7 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 | **G5** ✅ | Telegramsiz aloqa | A1–A5, D5 (067) | Guruh "tirik" bo'ladi |
 | **G6** ✅ | Ishonch | B1–B3, D3 | Sardor yuki kamayadi, aldash qiyinlashadi |
 | **G7** ✅ | Challenge | D1, D2, D4, D7 (069) | Qisqa muddatli maqsadlar, hamkorlik |
-| **G8** | Ta'lim rejimi | E1–E4, E6, E9 | Maktablarga taklif qilsa bo'ladi |
+| **G8** ✅ | Ta'lim rejimi | E1–E4, E6, E9 (070) | Maktablarga taklif qilsa bo'ladi |
 | **G9** | Avtomatik tekshiruv | B4–B6, C (Health Connect, taymer) | "Haqiqatan bajarildimi" savoliga qisman javob |
 | keyin | Kengayish | A6 (FCM), E5, E7, E8, G1–G3 | Muassasa darajasi |
 
@@ -177,3 +177,12 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
   hisoblanadi). Haftalik xulosa kartasi: bajarilishlar (o'tgan haftaga
   nisbatan), faol a'zolar, hamma bajargan kunlar, g'olib, eng ko'p o'sgan;
   rasm qilib ulashish. Reyting cheklangan bo'lsa ismlar yashiriladi.
+- **G8** (070): guruh turi "Do'stlar" / "Sinf" (faqat egasi o'zgartiradi).
+  Sinfda sardor va co-adminlar kuzatuvchi: odatlarni belgilamaydi, reyting,
+  seriya, musobaqa va "kutilmoqda"da hisobga olinmaydi, shaxsiy nusxalari
+  yashiriladi; reyting "to'liq"dan "top-3"ga tushadi; o'quvchilar rasmi va
+  profili boshqalarga yopiq. "Hammasiga eslatish" (bugun belgilamaganlarga,
+  kuniga 100 tagacha), "Faol emas" kartasi (3+ kun bajarmaganlar), maktab
+  shablonlari (kitob, uy vazifasi, sport, uyqu, ekran vaqti, suv), taklif
+  uchun QR kod (o'z kodlovchimiz, kutubxonasiz). 16 yoshgacha: profil
+  majburan yopiq, Telegram so'rovlari bloklanadi (`minor_protected`).

@@ -1,5 +1,5 @@
 // Guruh tafsilotlari — sarlavha, 4 yorliq va umumiy oynalar.
-import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield, Pencil, Megaphone, EyeOff, Circle, CheckCircle2, Camera, ImagePlus } from "lucide-react";
+import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield, Pencil, Megaphone, EyeOff, Circle, CheckCircle2, Camera, ImagePlus, GraduationCap, QrCode } from "lucide-react";
 import { addGroupHabit, updateGroupHabit } from "../../../services/db";
 import type { Profile } from "../../../services/supabase";
 import { AddGroupHabitModal } from "../../../components/AddGroupHabitModal";
@@ -9,7 +9,7 @@ import { getHabitCategory, getCategoryTheme } from "../../../utils/categoryTheme
 import { openExternal } from "../../../utils/share";
 import { useGroupDetail } from "./useGroupDetail";
 import { useConfirmTap } from "../../../hooks/useConfirmTap";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { normalizeApprovalMode } from "../../../utils/groupSchedule";
 import type { DetailTab } from "../groupsShared";
 import { TodayTab } from "./tabs/TodayTab";
@@ -17,6 +17,7 @@ import { MembersTab } from "./tabs/MembersTab";
 import { RatingTab } from "./tabs/RatingTab";
 import { ApproveTab } from "./tabs/ApproveTab";
 import { ChallengeSheet, CreateChallengeSheet } from "./challenges/ChallengeParts";
+import { GroupKindSheet, InviteQrSheet } from "./classmode/ClassParts";
 
 function tgHref(link: string): string {
   if (link.startsWith("@")) return `https://t.me/${link.slice(1)}`;
@@ -39,6 +40,7 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
   const ProofIcon = proofHabit ? getCategoryTheme(getHabitCategory(proofHabit.name, proofHabit.emoji)).icon : Target;
   const closeProof = () => { setProofHabitId(null); setProofNote(""); setProofCount(1); s.clearProofPhoto(); };
   const photoInput = useRef<HTMLInputElement>(null);
+  const [showQr, setShowQr] = useState(false);
   const proofMode = normalizeApprovalMode(proofHabit?.approval_mode);
   const proofDescription = isAdmin || proofMode === "auto" ? t('groups_proof_auto_note')
     : proofMode === "peer" ? t('groups_proof_peer_note') : t('groups_proof_pending_note');
@@ -59,6 +61,9 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
           <h2 className="text-base font-semibold truncate" style={{ color: "var(--foreground)" }}>{groupName}</h2>
           <p className="text-xs flex items-center gap-1.5 min-w-0" style={{ color: "var(--muted-foreground)" }}>
             <span className="shrink-0"><span className="font-mono">{members.length}</span> {t('groups_member')}</span>
+            {s.isClass && (
+              <span className="flex items-center gap-1 shrink-0">· <GraduationCap size={11} className="text-sky-400 shrink-0" /> {t('groups_kind_class')}</span>
+            )}
             {roleLabel && (
               <span className="flex items-center gap-1 truncate">
                 · {isOwner ? <Crown size={11} className="text-amber-400 shrink-0" /> : <Shield size={11} className="text-sky-400 shrink-0" />} {roleLabel}
@@ -142,6 +147,13 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
         </button>
         {inviteLink && (
           <p className="mt-3 text-xs break-all font-mono" style={{ color: "var(--muted-foreground)" }}>{inviteLink}</p>
+        )}
+        {inviteLink && (
+          <button type="button" onClick={() => { setShowInvite(false); setShowQr(true); }}
+            className="mt-3 h-11 w-full rounded-xl text-sm font-semibold flex items-center justify-center gap-2 bg-white/[0.06]"
+            style={{ color: "var(--foreground)" }}>
+            <QrCode size={16} /> {t('groups_qr_show')}
+          </button>
         )}
       </Sheet>
 
@@ -256,6 +268,21 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
           </button>
         )}
 
+        {isOwner && (
+          <button type="button" onClick={() => { setShowSettings(false); s.setShowKind(true); }}
+            className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
+            style={{ color: "var(--foreground)" }}>
+            <GraduationCap size={16} className="text-sky-400 shrink-0" />
+            <span className="flex-1 min-w-0">
+              {t('groups_kind')}
+              <span className="block text-[11px] truncate" style={{ color: "var(--muted-foreground)" }}>
+                {s.isClass ? t('groups_kind_class') : t('groups_kind_friends')}
+              </span>
+            </span>
+            <ChevronRight size={16} style={{ color: "var(--muted-foreground)" }} />
+          </button>
+        )}
+
         {isAdmin && (
           <button type="button" onClick={() => { setShowSettings(false); openAnnEdit(); }}
             className="w-full flex items-center gap-2.5 p-3 rounded-xl text-sm font-medium mb-2 bg-white/5 text-left"
@@ -354,6 +381,8 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
 
       {/* Musobaqalar (G7) */}
       <ChallengeSheet s={s} />
+      <GroupKindSheet s={s} />
+      <InviteQrSheet open={showQr} onClose={() => setShowQr(false)} s={s} />
       <CreateChallengeSheet s={s} />
 
       {/* Sardor e'loni */}

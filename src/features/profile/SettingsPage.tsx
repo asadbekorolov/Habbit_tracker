@@ -26,6 +26,8 @@ import { CustomTimePickerModal } from "../../components/CustomTimePickerModal";
 import { DeleteAccountModal } from "../../components/DeleteAccountModal";
 import { openPublicPage, PRIVACY_PATH } from "../../utils/openPublicPage";
 import { ThemeSection } from "./components/ThemeSection";
+import { isMinorProfile } from "../../utils/minor";
+import { getTashkentToday } from "../../utils/date";
 
 type Lang = "uz" | "ru" | "en";
 
@@ -153,10 +155,12 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
 
   // ── Maxfiylik ───────────────────────────────────────────────────
-  const [isPrivate, setIsPrivate] = useState(!!profile?.profile_private);
+  // 16 yoshgacha — profil doim yopiq (server ham shuni ta'minlaydi)
+  const minorLocked = isMinorProfile(profile, getTashkentToday());
+  const [isPrivate, setIsPrivate] = useState(!!profile?.profile_private || minorLocked);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   async function togglePrivacy() {
-    if (!profile) return;
+    if (!profile || minorLocked) return;
     const next = !isPrivate;
     setIsPrivate(next);
     setSavingPrivacy(true);
@@ -313,8 +317,8 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
         <Row
           icon={Shield}
           title={t("st_private")}
-          sub={isPrivate ? t("st_private_on") : t("st_private_off")}
-          right={<Switch on={isPrivate} onToggle={togglePrivacy} label={t("st_private")} disabled={savingPrivacy} />}
+          sub={minorLocked ? t("privacy_minor_locked") : isPrivate ? t("st_private_on") : t("st_private_off")}
+          right={<Switch on={isPrivate} onToggle={togglePrivacy} label={t("st_private")} disabled={savingPrivacy || minorLocked} />}
         />
         <Row icon={Ruler} title={t("st_body_params")} sub={t("st_body_params_sub")} onClick={() => onNavigate("profile?edit=params")} />
         <Row icon={UserPen} title={t("settings_edit_profile")} sub={t("settings_edit_sub")} onClick={() => onNavigate("edit-profile")} />

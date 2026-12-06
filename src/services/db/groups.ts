@@ -396,3 +396,18 @@ export async function settleGroupChallenges(groupId: string) {
   const { error } = await supabase.rpc('settle_group_challenges', { p_group_id: groupId })
   if (error) throw error
 }
+
+// ─── TA'LIM REJIMI (070) ──────────────────────────────────────
+// Guruh turi: 'friends' | 'class' — faqat egasi o'zgartiradi.
+export async function setGroupKind(groupId: string, kind: 'friends' | 'class') {
+  const { data, error } = await supabase.rpc('set_group_kind', { p_group_id: groupId, p_kind: kind })
+  if (error) throw error
+  return data as { kind: string; rating_mode: string }
+}
+
+/** Bugun hali belgilamaganlarga turtki (faqat sardor/co-admin). Yuborilganlar soni. */
+export async function nudgeWaiting(groupId: string): Promise<number> {
+  const { data, error } = await supabase.rpc('nudge_waiting', { p_group_id: groupId })
+  if (error) throw error
+  return Number(data) || 0
+}

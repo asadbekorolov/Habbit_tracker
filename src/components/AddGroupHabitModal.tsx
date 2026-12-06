@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   WandSparkles, Loader2,
   ChevronDown, ChevronUp,
-  AlertTriangle, Check, Plus, ShieldCheck, Users, Zap, Camera
+  AlertTriangle, Check, Plus, ShieldCheck, Users, Zap, Camera, LayoutTemplate
 } from 'lucide-react';
 import { useLang } from '../store/LangContext';
 import { Sheet, sheetBtn } from './Sheet';
@@ -10,6 +10,8 @@ import { HabitIconPicker, HabitIconBadge, useAutoHabitIcon } from './HabitIconPi
 import { WeekdayPicker } from './WeekdayPicker';
 import { normalizeDays } from '../utils/weekdays';
 import { normalizeApprovalMode, type ApprovalMode } from '../utils/groupSchedule';
+import { SCHOOL_TEMPLATES, type HabitTemplate } from '../utils/groupKind';
+import { HabitIcon } from './HabitIcon';
 
 
 interface AddGroupHabitModalProps {
@@ -63,6 +65,18 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialData?.id]);
 
+  // Tayyor shablon (E6) — formani to'ldiradi, keyin o'zgartirish mumkin
+  const applyTemplate = (tpl: HabitTemplate) => {
+    setNewName(t(`groups_tpl_${tpl.key}` as any));
+    icon.pick(tpl.icon);
+    setNewType(tpl.type);
+    setNewMetricType(tpl.unit === "daqiqa" ? "time" : tpl.target > 1 || tpl.unit ? "count" : "check");
+    setNewTarget(String(tpl.target));
+    setNewUnit(tpl.unit === "daqiqa" ? "" : tpl.unit);
+    setDays(normalizeDays(tpl.days));
+    setError("");
+  };
+
   const handleAdd = async () => {
     if (!newName.trim()) return;
     if (!targetValid) { setError(t('groups_target_invalid')); return; }
@@ -109,6 +123,24 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
         </div>
       }
     >
+              {/* Tayyor shablonlar — faqat yangi odatda */}
+              {!initialData && (
+                <div>
+                  <p className="text-xs font-medium mb-2 flex items-center gap-1.5" style={{ color: "var(--muted-foreground)" }}>
+                    <LayoutTemplate size={12} /> {t('groups_templates')}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SCHOOL_TEMPLATES.map((tpl) => (
+                      <button key={tpl.key} type="button" onClick={() => applyTemplate(tpl)}
+                        className="h-9 px-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 bg-white/[0.05] border border-white/[0.08]"
+                        style={{ color: "var(--foreground)" }}>
+                        <HabitIcon emoji={tpl.icon} size={13} noWrapper /> {t(`groups_tpl_${tpl.key}` as any)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Turi */}
               <div>
                 <p className="text-xs font-medium mb-2" style={{ color: "var(--muted-foreground)" }}>{t('groups_habit_type')}</p>

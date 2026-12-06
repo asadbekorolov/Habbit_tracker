@@ -142,10 +142,12 @@ export function MembersTab({ s }: { s: GroupDetailState }) {
           </p>
         ) : (
           <div className="flex flex-col gap-2">
-            <button type="button" onClick={() => { const id = target?.user_id; closeMemberSheet(); if (id) onUserClick?.(id); }}
-              className="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 text-sm font-medium text-left" style={{ color: "var(--foreground)" }}>
-              <User size={16} className="shrink-0" /> {t('groups_view_profile')}
-            </button>
+            {onUserClick && (
+              <button type="button" onClick={() => { const id = target?.user_id; closeMemberSheet(); if (id) onUserClick(id); }}
+                className="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 text-sm font-medium text-left" style={{ color: "var(--foreground)" }}>
+                <User size={16} className="shrink-0" /> {t('groups_view_profile')}
+              </button>
+            )}
 
             {canManageRole && (
               <button type="button" disabled={busy}

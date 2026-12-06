@@ -71,7 +71,7 @@ export function AnnouncementCard({ s }: { s: GroupDetailState }) {
 const WAITING_PREVIEW = 4;
 
 export function WaitingCard({ s }: { s: GroupDetailState }) {
-  const { t, waiting, nudged, nudgingId, handleNudge, profileById, habitsToday, members, onUserClick } = s;
+  const { t, waiting, nudged, nudgingId, handleNudge, profileById, habitsToday, members, onUserClick, isAdmin, nudgingAll, handleNudgeAll } = s;
   const [expanded, setExpanded] = useState(false);
   if (habitsToday.length === 0 || members.length < 2 || waiting.length === 0) return null;
   const shown = expanded ? waiting : waiting.slice(0, WAITING_PREVIEW);
@@ -87,6 +87,14 @@ export function WaitingCard({ s }: { s: GroupDetailState }) {
           <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>{t('groups_waiting_hint')}</p>
         </div>
       </div>
+      {/* Sardor: bir bosishda hammaga (E3) */}
+      {isAdmin && waiting.some((uid) => !nudged.has(uid)) && waiting.length > 1 && (
+        <button type="button" onClick={handleNudgeAll} disabled={nudgingAll || !!nudgingId}
+          className="mb-2.5 h-10 w-full rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 bg-amber-400/15 text-amber-400 border border-amber-400/25 disabled:opacity-60">
+          {nudgingAll ? <Loader2 size={13} className="animate-spin" /> : <BellRing size={13} />}
+          {t('groups_nudge_all')}
+        </button>
+      )}
       <div className="flex flex-col gap-1.5">
         {shown.map((uid) => {
           const p = profileById[uid];

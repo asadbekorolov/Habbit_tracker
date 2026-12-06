@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useLang } from "../../../store/LangContext";
 import { Trophy, CheckCircle2, ShieldCheck, Users, Target, Zap, Sparkles, Flame, Rocket, Gem, Star, Crown, Shield, Heart, Mountain } from "lucide-react";
 import { tashkentTodayAnchor, toDateStr, getTashkentToday, diffDays } from "../../../utils/date";
-import { getGroupMembers, getGroupHabits, deleteGroupHabit, getGroupScoreLogs, settleGroupWeek, logGroupHabit, getTodayGroupLogs, getMyRecentGroupRejections, getPendingGroupApprovals, approveGroupLog, rejectGroupLog, getGroupMembersMonthlyStats, updateGroupTelegramLink, renameGroup, uploadGroupProof, cleanupOldGroupProofs, getGroupSubteams, createSubteam, addSubteamMember, removeSubteamMember, deleteSubteam, leaveGroup, kickMember, deleteGroup, setGroupMemberRole, transferGroupOwnership, isStarActive, type GroupWeekWinner } from "../../../services/db";
+import { getGroupMembers, getGroupHabits, deleteGroupHabit, getGroupScoreLogs, settleGroupWeek, logGroupHabit, getTodayGroupLogs, getMyRecentGroupRejections, getPendingGroupApprovals, approveGroupLog, rejectGroupLog, getGroupMembersMonthlyStats, updateGroupTelegramLink, renameGroup, setGroupKind as setGroupKindRpc, nudgeWaiting, uploadGroupProof, cleanupOldGroupProofs, getGroupSubteams, createSubteam, addSubteamMember, removeSubteamMember, deleteSubteam, leaveGroup, kickMember, deleteGroup, setGroupMemberRole, transferGroupOwnership, isStarActive, type GroupWeekWinner } from "../../../services/db";
 import { supabase } from "../../../services/supabase";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../hooks/queries";
@@ -21,6 +21,7 @@ import { useGroupChallenges } from "./useGroupChallenges";
 import { visibleRanking } from "../../../utils/groupFeed";
 import { isScheduledOn, makeIsOffDay, reviewableItems, normalizeApprovalMode } from "../../../utils/groupSchedule";
 import { prepareProofImage } from "../../../utils/proofImage";
+import { normalizeGroupKind, observerIds as computeObservers, inactiveMembers, type GroupKind } from "../../../utils/groupKind";
 import { periodStart, rankMembers, type RatingPeriod, type ScoreLog } from "../../../utils/groupScore";
 
 export type MemberConfirm = "kick" | "transfer" | null;
@@ -35,7 +36,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   const { t, lang } = useLang();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<DetailTab>(initialTab || "today");
-  const [members, setMembers] = useState<any[]>([]);
+  const [rawMembers, setMembers] = useState<any[]>([]);
   const [habits, setHabits] = useState<any[]>([]);
   const [scoreLogs, setScoreLogs] = useState<ScoreLog[]>([]);
   const [weekWinner, setWeekWinner] = useState<GroupWeekWinner | null>(null);
@@ -107,11 +108,27 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   const [showAddHabit, setShowAddHabit] = useState(false);
   const [editingHabitId, setEditingHabitId] = useState<string | null>(null);
 
+  // Guruh turi (G8): sinfda o'quvchilar bir-birining rasmini ko'rmaydi (E9)
+  const [groupKind, setGroupKind] = useState<GroupKind>(normalizeGroupKind(group.kind));
+  useEffect(() => { setGroupKind(normalizeGroupKind(group.kind)); }, [group.kind]);
+  const isClass = groupKind === "class";
+  const members = useMemo(() => (isClass
+    ? rawMembers.map((m: any) => (m.user_id === profile.id || !m.profiles ? m : { ...m, profiles: { ...m.profiles, avatar_url: null } }))
+    : rawMembers), [rawMembers, isClass, profile.id]);
+  const [showKind, setShowKind] = useState(false);
+  const [savingKind, setSavingKind] = useState(false);
+  const [nudgingAll, setNudgingAll] = useState(false);
+
   // Egalik topshirilsa prop'ni o'zgartirmaymiz — mahalliy holat
   const [ownerId, setOwnerId] = useState<string>(group.admin_id);
   const isOwner = ownerId === profile.id;
   const myMembership = members.find((m: any) => m.user_id === profile.id);
   const isAdmin = isOwner || myMembership?.role === 'admin';
+  // Sinfda sardor va co-adminlar — kuzatuvchi (reyting, seriya, turtkida yo'q)
+  const observers = useMemo(() => computeObservers(groupKind, members, ownerId), [groupKind, members, ownerId]);
+  const isObserver = observers.has(profile.id);
+  const participants = useMemo(() => members.filter((m: any) => !observers.has(m.user_id)), [members, observers]);
+  const participantIds = useMemo(() => participants.map((m: any) => m.user_id), [participants]);
 
   // Guruh sozlamalari (chiqish / o'chirish) + a'zolikni boshqarish
   const [showSettings, setShowSettings] = useState(false);
@@ -124,9 +141,9 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   useEffect(() => { loadAll(); }, [group.id]);
 
   // Lenta, reaksiyalar, turtki, e'lon, reyting ko'rinishi (G5)
-  const social = useGroupSocial({ group, profileId: profile.id, members, habits, scoreLogs, isAdmin, t, errText, onGroupUpdated });
+  const social = useGroupSocial({ group, profileId: profile.id, members, participantIds, habits, scoreLogs, isAdmin, t, errText, onGroupUpdated });
   const isOffDay = useMemo(() => makeIsOffDay(habits), [habits]);
-  const challenges = useGroupChallenges({ group, members, scoreLogs, isOffDay, t, errText });
+  const challenges = useGroupChallenges({ group, members: participants, scoreLogs, isOffDay, t, errText });
   const hasPeerHabits = habits.some((h: any) => normalizeApprovalMode(h.approval_mode) === "peer");
   const canReview = isAdmin || hasPeerHabits;
   const canReviewRef = useRef(canReview);
@@ -308,6 +325,8 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       cannot_approve_own: 'groups_err_cannot_approve_own',
       not_pending: 'groups_err_not_pending',
       nothing_today: 'groups_err_nothing_today',
+      not_group_owner: 'groups_err_not_owner',
+      minor_protected: 'groups_err_minor_protected',
       invalid_title: 'groups_err_invalid_name',
       invalid_target: 'groups_ch_err_target',
       invalid_dates: 'groups_ch_err_dates',
@@ -695,6 +714,40 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     }
   }
 
+  // ── Ta'lim rejimi (G8) ──
+  async function saveGroupKind(kind: GroupKind) {
+    if (savingKind) return;
+    if (kind === groupKind) { setShowKind(false); return; }
+    setSavingKind(true);
+    try {
+      const g = await setGroupKindRpc(group.id, kind);
+      const saved = normalizeGroupKind(g?.kind);
+      setGroupKind(saved);
+      onGroupUpdated?.({ kind: saved, rating_mode: g?.rating_mode });
+      setShowKind(false);
+      refreshPersonalHabits();
+      toast.success(saved === "class" ? t('groups_kind_class_saved') : t('groups_kind_friends_saved'));
+    } catch (e: any) {
+      toast.error(errText(e));
+    } finally {
+      setSavingKind(false);
+    }
+  }
+
+  async function handleNudgeAll() {
+    if (nudgingAll) return;
+    setNudgingAll(true);
+    try {
+      const n = await nudgeWaiting(group.id);
+      social.refreshNudged();
+      toast.success(n > 0 ? t('groups_nudge_all_sent').replace('{n}', String(n)) : t('groups_nudge_all_none'));
+    } catch (e: any) {
+      toast.error(errText(e));
+    } finally {
+      setNudgingAll(false);
+    }
+  }
+
   // 4 yorliq: Bugun · (sardor) Tekshirish · Reyting · A'zolar
   const tabs = [
     { id: "today" as DetailTab, label: t('groups_tab_today'), icon: CheckCircle2, badge: 0 },
@@ -726,7 +779,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   // ── Reyting (1 tasdiqlangan bajarilish = 1 ball) ──
   const todayStr = getTashkentToday();
   const memberById = new Map<string, any>(members.map((m: any) => [m.user_id, m]));
-  const memberIdList = members.map((m: any) => m.user_id);
+  const memberIdList = participantIds;
   const rankingFor = (period: RatingPeriod) =>
     rankMembers(memberIdList, scoreLogs, periodStart(period, todayStr)).map((r) => {
       const p = memberById.get(r.userId)?.profiles;
@@ -834,7 +887,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   };
   let maxPossibleCompletions = 0;
   for (const h of habits) {
-    for (const m of members) {
+    for (const m of participants) {
       const from = [startOf(h.created_at), startOf(m.joined_at)].sort()[1];
       if (from <= todayStr) maxPossibleCompletions += diffDays(from, todayStr) + 1;
     }
@@ -874,8 +927,20 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   const visibleMembers = teamMemberIds ? members.filter((m: any) => teamMemberIds.has(m.user_id)) : members;
   const memberSheet = memberSheetId ? memberById.get(memberSheetId) || null : null;
 
+  // Faolsizlik (E4): sardorga — 3+ kun tasdiqlangan bajarilishi yo'q a'zolar
+  const inactive = useMemo(() => (isAdmin
+    ? inactiveMembers(participants.map((m: any) => ({
+        id: m.user_id,
+        since: m.joined_at ? getTashkentToday(new Date(m.joined_at)) : "0000-01-01",
+      })).filter((m) => m.id !== profile.id), scoreLogs, todayStr, 3)
+    : []), [isAdmin, participants, scoreLogs, todayStr, profile.id]);
+
   return {
-    profile, group, onBack, onGroupRemoved, inputStyle, onUserClick, t, lang,
+    profile, group, onBack, onGroupRemoved, inputStyle, t, lang,
+    // Sinfda profilga o'tish yo'q (E9)
+    onUserClick: isClass ? undefined : onUserClick,
+    groupKind, isClass, isObserver, observers, participants, participantIds,
+    showKind, setShowKind, savingKind, saveGroupKind, nudgingAll, handleNudgeAll, inactive,
     activeTab: currentTab, setActiveTab,
     members, setMembers, habits, setHabits,
     ...social,
