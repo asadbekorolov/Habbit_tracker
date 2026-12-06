@@ -6,6 +6,7 @@ import { nameInitials } from "../../../../utils/publicName";
 import type { RatingPeriod } from "../../../../utils/groupScore";
 import type { GroupDetailState } from "../useGroupDetail";
 import { StatsTab } from "./StatsTab";
+import { BadgesCard, TeamStandingsCard } from "../compete/CompeteParts";
 
 const MEDAL = ["#FBBF24", "#94A3B8", "#B45309"];
 
@@ -60,6 +61,8 @@ export function RatingTab({ s }: { s: GroupDetailState }) {
         ))}
       </div>
 
+      <TeamStandingsCard s={s} />
+
       {ratingPeriod === "month" ? (
         <StatsTab s={s} />
       ) : ranking.every((r) => r.points === 0) ? (
@@ -104,6 +107,8 @@ export function RatingTab({ s }: { s: GroupDetailState }) {
           );
         })
       )}
+
+      <BadgesCard s={s} />
     </div>
   );
 }

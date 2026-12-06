@@ -20,6 +20,7 @@ import { useGroupSocial } from "./useGroupSocial";
 import { useGroupChallenges } from "./useGroupChallenges";
 import { useGroupVerify } from "./useGroupVerify";
 import { useGroupAdmin } from "./useGroupAdmin";
+import { useGroupCompete } from "./useGroupCompete";
 import { normalizeVerifySource } from "../../../utils/autoVerify";
 import { visibleRanking } from "../../../utils/groupFeed";
 import { isScheduledOn, makeIsOffDay, reviewableItems, normalizeApprovalMode } from "../../../utils/groupSchedule";
@@ -154,6 +155,8 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     group, t, errText, onGroupUpdated, isAdmin, myMembership, participants, habits, groupName,
     reloadMembers: () => { getGroupMembers(group.id).then((mem) => setMembers(mem || [])).catch(() => {}); },
   });
+  // Jamoalar musobaqasi, nishonlar, tendensiya (G11)
+  const compete = useGroupCompete({ group, t, participants, members, habits, scoreLogs, subteams, ratingPeriod });
   const hasPeerHabits = habits.some((h: any) => normalizeApprovalMode(h.approval_mode) === "peer");
   const canReview = isAdmin || hasPeerHabits;
   const canReviewRef = useRef(canReview);
@@ -975,6 +978,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     ...challenges,
     ...verify,
     ...admin,
+    ...compete,
     scoreLogs, weekWinner, weekWinnerName, ranking, rankingTopPoints, ratingLimited, myWeek, ratingPeriod, setRatingPeriod,
     todayLogs, setTodayLogs, recentRejections, todayDoneCount, todayPendingCount,
     pendingApprovals, setPendingApprovals, approvingIds,

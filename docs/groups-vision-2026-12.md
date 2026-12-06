@@ -137,7 +137,8 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 | **G8** ✅ | Ta'lim rejimi | E1–E4, E6, E9 (070) | Maktablarga taklif qilsa bo'ladi |
 | **G9** ✅ | Avtomatik tekshiruv | B4–B6, C (Health Connect, taymer) (071) | "Haqiqatan bajarildimi" savoliga qisman javob |
 | **G10** ✅ | Boshqaruv + hisobot | F3, F4, F6, E5, G1, G2 (072) | Sardor guruhni nazorat qiladi, hisobot beradi |
-| keyin | Kengayish | A6 (FCM), E7, E8, G3, F5 | Muassasa darajasi |
+| **G11** ✅ | Musobaqa + nishonlar | D6, D8, G3 (073) | Jamoaviy raqobat va uzoq muddatli motivatsiya |
+| keyin | Kengayish | A6 (FCM), E7, E8, F5 | Muassasa darajasi |
 
 **A6 (FCM push)** alohida ish: Firebase loyiha + `google-services.json` + server kaliti. U G5 bilan
 parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
@@ -213,3 +214,14 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
   varaqlari — bajarildi, rejada, %, kutilmoqda, rad etildi, faol kunlar;
   .xlsx o'z yozuvchimiz bilan, kutubxonasiz). Sinfda kuzatuvchilar hisobotga
   kirmaydi.
+- **G11** (073): jamoalar musobaqasi — 2+ jamoa bo'lsa Reyting yorlig'ida
+  (hafta / oy / umumiy): jamoa foizi a'zolar bajarilish foizining o'rtachasi
+  (son emas, katta jamoa ustun bo'lmaydi; sinfda kuzatuvchilarsiz). Guruh
+  nishonlari serverda hisoblanadi (guruh ochilganda, cron'siz): "Birga 30 /
+  100 kun, bir yil" (kamida 2 a'zo), "100 / 1000 / 10 000 ta bajarilish",
+  "Mukammal hafta" (tugagan haftada hafta boshidagi barcha ishtirokchilar har
+  bir rejadagi odatni har kuni bajargan, kamida 2 kishi; oxirgi 4 hafta
+  tekshiriladi, har hafta alohida sanaladi). Yangi nishon — a'zolarga
+  bildirishnoma (har turdan eng yuqorisi; ovozsizlarga yo'q). Qulflangan
+  nishonlarda progress. Statistikada guruh tendensiyasi: oxirgi 8 haftaning
+  bajarilish foizi va o'tgan haftaga nisbatan o'zgarish.

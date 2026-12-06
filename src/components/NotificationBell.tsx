@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLang } from "../store/LangContext";
-import { Bell as BellIcon, Check, Trash2, X, CheckCheck, Zap, MessageSquare, Users, UserPlus, Target, Flame, Lock, BellRing, Megaphone, XCircle, Trophy, Flag } from "lucide-react";
+import { Bell as BellIcon, Check, Trash2, X, CheckCheck, Zap, MessageSquare, Users, UserPlus, Target, Flame, Lock, BellRing, Megaphone, XCircle, Trophy, Flag, Award } from "lucide-react";
 import { supabase } from "../services/supabase";
 import { nativeNotificationService } from "../services/nativeNotificationService";
 import type { Profile } from "../services/supabase";
@@ -10,6 +10,7 @@ import { useHaptics } from "../hooks/useHaptics";
 import { ConfirmIconButton } from "./ConfirmIconButton";
 import { Sheet } from "./Sheet";
 import { cleanHabitName } from "./HabitIcon";
+import { isBadgeKey } from "../utils/groupCompete";
 
 interface NotificationBellProps {
   profile: Profile;
@@ -48,6 +49,7 @@ const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   group_join_request:    { icon: UserPlus, color: '#38BDF8', bg: 'rgba(56,189,248,0.13)' },
   group_join_approved:   { icon: Check, color: 'var(--color-emerald-400)', bg: 'rgb(var(--brand-light-rgb) / 0.12)' },
   group_join_rejected:   { icon: XCircle, color: '#F87171', bg: 'rgba(248,113,113,0.13)' },
+  group_badge:           { icon: Award, color: '#FBBF24', bg: 'rgba(251,191,36,0.13)' },
 };
 
 function timeAgo(dateStr: string, t: (k: any) => string): string {
@@ -83,13 +85,15 @@ function formatNotif(n: Pick<AppNotification, 'title' | 'body' | 'type'>, t: (k:
       return { title: n.title, body: t('notif_group_join_approved') };
     case 'group_join_rejected':
       return { title: n.title, body: t('notif_group_join_rejected') };
+    case 'group_badge':
+      return { title: n.title, body: t('notif_group_badge').replace('{name}', isBadgeKey(n.body) ? t(`groups_badge_${n.body}`) : n.body) };
     default:
       return { title: n.title, body: n.body };
   }
 }
 
 function triggerNativeNotif(title: string, body: string, type: string) {
-  const important = ['telegram_request', 'follow', 'group_approval', 'group_nudge', 'group_announcement', 'group_rejected', 'group_challenge', 'group_challenge_goal', 'group_challenge_done', 'group_join_request', 'group_join_approved', 'group_join_rejected'];
+  const important = ['telegram_request', 'follow', 'group_approval', 'group_nudge', 'group_announcement', 'group_rejected', 'group_challenge', 'group_challenge_goal', 'group_challenge_done', 'group_join_request', 'group_join_approved', 'group_join_rejected', 'group_badge'];
   const channelId = important.includes(type) ? 'social' : 'habits';
 
   nativeNotificationService.scheduleLocal(

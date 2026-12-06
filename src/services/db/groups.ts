@@ -516,3 +516,23 @@ export async function getGroupInsightLogs(groupId: string, from: string, to?: st
   }
   return out
 }
+
+// ─── NISHONLAR (073) ──────────────────────────────────────────
+export type GroupBadgeRow = { id: string; badge: string; period: string | null; earned_at: string }
+
+/** Yangi nishonlarni hisoblaydi (guruh ochilganda); yangi olinganlarini qaytaradi */
+export async function settleGroupBadges(groupId: string): Promise<GroupBadgeRow[]> {
+  const { data, error } = await supabase.rpc('settle_group_badges', { p_group_id: groupId })
+  if (error) throw error
+  return (data || []) as GroupBadgeRow[]
+}
+
+export async function getGroupBadges(groupId: string): Promise<GroupBadgeRow[]> {
+  const { data, error } = await supabase
+    .from('group_badges')
+    .select('id, badge, period, earned_at')
+    .eq('group_id', groupId)
+    .order('earned_at', { ascending: false })
+  if (error) throw error
+  return (data || []) as GroupBadgeRow[]
+}
