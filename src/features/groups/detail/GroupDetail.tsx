@@ -1,5 +1,5 @@
 // Guruh tafsilotlari — sarlavha, 4 yorliq va umumiy oynalar.
-import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield, Pencil, Megaphone, EyeOff, Circle, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Copy, Check, Crown, Loader2, Trash2, X, XCircle, Send, Settings, LogOut, AlertTriangle, Target, RotateCw, UserPlus, Share2, ChevronRight, Shield, Pencil, Megaphone, EyeOff, Circle, CheckCircle2, Camera, ImagePlus } from "lucide-react";
 import { addGroupHabit, updateGroupHabit } from "../../../services/db";
 import type { Profile } from "../../../services/supabase";
 import { AddGroupHabitModal } from "../../../components/AddGroupHabitModal";
@@ -9,6 +9,8 @@ import { getHabitCategory, getCategoryTheme } from "../../../utils/categoryTheme
 import { openExternal } from "../../../utils/share";
 import { useGroupDetail } from "./useGroupDetail";
 import { useConfirmTap } from "../../../hooks/useConfirmTap";
+import { useRef } from "react";
+import { normalizeApprovalMode } from "../../../utils/groupSchedule";
 import type { DetailTab } from "../groupsShared";
 import { TodayTab } from "./tabs/TodayTab";
 import { MembersTab } from "./tabs/MembersTab";
@@ -34,7 +36,12 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
   const proofHabit = proofHabitId ? habits.find(h => h.id === proofHabitId) : undefined;
   const needsCount = !!proofHabit && (proofHabit.target_value > 1 || !!proofHabit.unit);
   const ProofIcon = proofHabit ? getCategoryTheme(getHabitCategory(proofHabit.name, proofHabit.emoji)).icon : Target;
-  const closeProof = () => { setProofHabitId(null); setProofNote(""); setProofCount(1); };
+  const closeProof = () => { setProofHabitId(null); setProofNote(""); setProofCount(1); s.clearProofPhoto(); };
+  const photoInput = useRef<HTMLInputElement>(null);
+  const proofMode = normalizeApprovalMode(proofHabit?.approval_mode);
+  const proofDescription = isAdmin || proofMode === "auto" ? t('groups_proof_auto_note')
+    : proofMode === "peer" ? t('groups_proof_peer_note') : t('groups_proof_pending_note');
+  const photoMissing = !!proofHabit?.require_photo && !s.proofPhoto;
   const closeReject = () => { setRejectLogId(null); setRejectReason(""); setError(""); };
   const closeTgEdit = () => { setShowTgEdit(false); setError(""); };
   const roleLabel = isOwner ? t('groups_role_owner') : isAdmin ? t('groups_role_coadmin') : null;
@@ -143,14 +150,14 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
         onClose={closeProof}
         size="sm"
         title={proofHabit ? cleanHabitName(proofHabit.name) : undefined}
-        description={isAdmin ? t('groups_proof_auto_note') : t('groups_proof_pending_note')}
+        description={proofDescription}
         icon={<ProofIcon className="w-5 h-5" />}
         footer={
           <div className="flex gap-2">
             <button type="button" onClick={closeProof} className={sheetBtn.secondary}>
               {t('cancel_short')}
             </button>
-            <button type="button" onClick={submitHabit} disabled={submitting} className={sheetBtn.primary}>
+            <button type="button" onClick={submitHabit} disabled={submitting || s.preparingPhoto || photoMissing} className={sheetBtn.primary}>
               {submitting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
               {t('done_mark')}
             </button>
@@ -177,6 +184,38 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
             />
           </div>
         )}
+        {/* Rasmli isbot — ilova kamerasidan, sana-vaqt muhri bilan */}
+        <input ref={photoInput} type="file" accept="image/*" capture="environment" className="hidden"
+          onChange={(e) => { s.pickProofPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+        <div className="mb-3">
+          <label className="text-xs font-medium mb-1.5 flex items-center gap-1.5" style={{ color: "var(--muted-foreground)" }}>
+            <Camera size={12} /> {proofHabit?.require_photo ? t('groups_photo_label_required') : t('groups_photo_label_optional')}
+          </label>
+          {s.proofPhoto ? (
+            <div className="relative rounded-xl overflow-hidden border border-white/10">
+              <img src={s.proofPhoto.url} alt={t('groups_photo_alt')} className="w-full max-h-56 object-cover" />
+              <div className="absolute top-2 right-2 flex gap-1.5">
+                <button type="button" onClick={() => photoInput.current?.click()} aria-label={t('groups_photo_retake')}
+                  className="w-10 h-10 rounded-xl flex items-center justify-center bg-black/60 text-white">
+                  <RotateCw size={15} />
+                </button>
+                <button type="button" onClick={s.clearProofPhoto} aria-label={t('delete')}
+                  className="w-10 h-10 rounded-xl flex items-center justify-center bg-black/60 text-white">
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => photoInput.current?.click()} disabled={s.preparingPhoto}
+              className={`w-full h-20 rounded-xl border border-dashed flex items-center justify-center gap-2 text-sm font-medium ${
+                proofHabit?.require_photo ? "border-emerald-400/40 text-emerald-400 bg-emerald-400/5" : "border-white/15 bg-white/[0.03]"}`}
+              style={proofHabit?.require_photo ? undefined : { color: "var(--muted-foreground)" }}>
+              {s.preparingPhoto ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
+              {s.preparingPhoto ? t('groups_photo_preparing') : t('groups_photo_take')}
+            </button>
+          )}
+        </div>
+
         <label className="text-xs font-medium mb-1.5 block" style={{ color: "var(--muted-foreground)" }}>{t('groups_proof_ph')}</label>
         <textarea
           style={{ ...inputStyle, resize: "none", minHeight: 72, lineHeight: 1.5, fontSize: 13 }}
@@ -460,11 +499,16 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
               emoji: habitData.emoji,
               type: habitData.type,
               target_value: habitData.target_value,
-              unit: habitData.unit
+              unit: habitData.unit,
+              approval_mode: habitData.approval_mode,
+              require_photo: habitData.require_photo,
+              days_of_week: habitData.days_of_week,
             });
             setHabits((prev) => prev.map((x) => x.id === editingHabitId ? h : x));
           } else {
-            const h = await addGroupHabit(group.id, habitData.name, habitData.emoji, habitData.type, habitData.target_value, habitData.unit);
+            const h = await addGroupHabit(group.id, habitData.name, habitData.emoji, habitData.type, habitData.target_value, habitData.unit, {
+              approval_mode: habitData.approval_mode, require_photo: habitData.require_photo, days_of_week: habitData.days_of_week,
+            });
             setHabits((prev) => [...prev, h]);
           }
           // Guruh odati a'zolarning shaxsiy ro'yxatiga ham tushadi
@@ -479,7 +523,7 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
       ) : (
         <>
           {activeTab === "today" && <TodayTab s={s} />}
-          {activeTab === "review" && isAdmin && <ApproveTab s={s} />}
+          {activeTab === "review" && s.canReview && <ApproveTab s={s} />}
           {activeTab === "rating" && <RatingTab s={s} />}
           {activeTab === "members" && <MembersTab s={s} />}
         </>

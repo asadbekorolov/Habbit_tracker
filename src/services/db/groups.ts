@@ -120,7 +120,8 @@ export async function logGroupHabit(
   _userId: string,
   completed: boolean,
   reps = 1,
-  proofNote?: string
+  proofNote?: string,
+  proofPath?: string | null
 ) {
   const today = toDateStr()
   const { data, error } = await supabase.rpc('log_group_habit', {
@@ -130,6 +131,7 @@ export async function logGroupHabit(
     p_completed: completed,
     p_reps: reps,
     p_proof_note: proofNote || null,
+    p_proof_path: proofPath || null,
   })
   if (error) {
     if ((error.message || '').includes('date_locked')) throw new Error(st('sync_err_date_locked'))
@@ -203,7 +205,7 @@ export async function updateGroupTelegramLink(groupId: string, link: string | nu
 export async function getGroupFeedLogs(groupId: string, fromDate: string) {
   const { data, error } = await supabase
     .from('group_habit_logs')
-    .select('id, user_id, log_date, created_at, approved_at, approval_status, completed, group_habits(name, emoji)')
+    .select('id, user_id, log_date, created_at, approved_at, approval_status, completed, proof_path, group_habits(name, emoji)')
     .eq('group_id', groupId)
     .gte('log_date', fromDate)
     .order('created_at', { ascending: false })
@@ -256,6 +258,42 @@ export async function setGroupRatingMode(groupId: string, mode: string): Promise
   const { data, error } = await supabase.rpc('set_group_rating_mode', { p_group_id: groupId, p_mode: mode })
   if (error) throw error
   return data as string
+}
+
+// ─── RASMLI ISBOT (068) ───────────────────────────────────────
+// Ombor: group-proofs (yopiq). Yo'l: <guruh>/<foydalanuvchi>/<sana>-<id>.jpg —
+// server faqat o'z papkasidagi rasmni qabul qiladi.
+const PROOF_BUCKET = 'group-proofs'
+export const PROOF_KEEP_DAYS = 14
+
+export async function uploadGroupProof(groupId: string, userId: string, blob: Blob): Promise<string> {
+  const rand = (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 16)
+  const path = `${groupId}/${userId}/${toDateStr()}-${rand}.jpg`
+  const { error } = await supabase.storage.from(PROOF_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false })
+  if (error) throw error
+  return path
+}
+
+/** Imzolangan havolalar (1 soat) — faqat guruh a'zolari oladi */
+export async function getProofUrls(paths: string[]): Promise<Record<string, string>> {
+  if (paths.length === 0) return {}
+  const { data, error } = await supabase.storage.from(PROOF_BUCKET).createSignedUrls(paths, 3600)
+  if (error) throw error
+  const out: Record<string, string> = {}
+  for (const r of data || []) if (r.path && r.signedUrl && !r.error) out[r.path] = r.signedUrl
+  return out
+}
+
+/** O'zimning eski rasmlarimni o'chirish (joy tejash). Xato bo'lsa — jim. */
+export async function cleanupOldGroupProofs(groupId: string, userId: string): Promise<number> {
+  const folder = `${groupId}/${userId}`
+  const { data, error } = await supabase.storage.from(PROOF_BUCKET).list(folder, { limit: 100, sortBy: { column: 'created_at', order: 'asc' } })
+  if (error || !data) return 0
+  const cutoff = Date.now() - PROOF_KEEP_DAYS * 86_400_000
+  const old = data.filter((f: any) => f.created_at && Date.parse(f.created_at) < cutoff).map((f: any) => `${folder}/${f.name}`)
+  if (old.length === 0) return 0
+  const { error: rmError } = await supabase.storage.from(PROOF_BUCKET).remove(old)
+  return rmError ? 0 : old.length
 }
 
 // ─── GROUP SUBTEAMS ───────────────────────────────────────────

@@ -17,7 +17,8 @@ test("064: guruhlar — RLS, RPC va mukofotlar", async () => {
     -- "Hammasini bajarish" kunlik topshirig'i (+10) ishga tushmasin
     INSERT INTO habits (user_id, name, type) VALUES ('${A}','Suv','positive'), ('${B}','Suv','positive');`);
   // 047 dan 064 gacha (064 — ikki marta: idempotent)
-  for (const f of migrationFiles().filter((f) => Number(f.slice(0, 3)) >= 47)) await db.exec(readMigration(f));
+  // 068 dan keyin 064 ni qayta yurgizish eski funksiya nusxalarini qaytaradi — shuning uchun faqat 064 gacha
+  for (const f of migrationFiles().filter((f) => Number(f.slice(0, 3)) >= 47 && Number(f.slice(0, 3)) <= 64)) await db.exec(readMigration(f));
   await db.exec(readMigration('064'));
 
   const { as, err, q } = roles(db);

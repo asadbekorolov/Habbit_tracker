@@ -2,11 +2,14 @@ import React, { useEffect, useState } from 'react';
 import {
   WandSparkles, Loader2,
   ChevronDown, ChevronUp,
-  AlertTriangle, Check, Plus
+  AlertTriangle, Check, Plus, ShieldCheck, Users, Zap, Camera
 } from 'lucide-react';
 import { useLang } from '../store/LangContext';
 import { Sheet, sheetBtn } from './Sheet';
 import { HabitIconPicker, HabitIconBadge, useAutoHabitIcon } from './HabitIconPicker';
+import { WeekdayPicker } from './WeekdayPicker';
+import { normalizeDays } from '../utils/weekdays';
+import { normalizeApprovalMode, type ApprovalMode } from '../utils/groupSchedule';
 
 
 interface AddGroupHabitModalProps {
@@ -36,6 +39,10 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
   const targetValid = newMetricType === "check" || (Number.isFinite(parsedTarget) && parsedTarget >= 1);
   const stepTarget = (d: number) => setNewTarget((v) => String(Math.max(1, (parseInt(v, 10) || (d > 0 ? 0 : 2)) + d)));
   const [newUnit, setNewUnit] = useState(initialData?.unit || "");
+  // Ishonch (068): tasdiqlash usuli, rasm talabi, hafta kunlari
+  const [approvalMode, setApprovalMode] = useState<ApprovalMode>(normalizeApprovalMode(initialData?.approval_mode));
+  const [requirePhoto, setRequirePhoto] = useState<boolean>(!!initialData?.require_photo);
+  const [days, setDays] = useState<number[]>(normalizeDays(initialData?.days_of_week));
 
   // Oyna har safar ochilganda (yoki boshqa odat tahrirga olinganda) forma
   // o'sha odat ma'lumoti bilan qayta to'ldiriladi — aks holda komponent
@@ -49,6 +56,9 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
     setNewMetricType(initialData?.unit === "daqiqa" ? "time" : (initialData?.target_value > 1 || initialData?.unit ? "count" : "check"));
     setNewTarget(String(initialData?.target_value || 1));
     setNewUnit(initialData?.unit || "");
+    setApprovalMode(normalizeApprovalMode(initialData?.approval_mode));
+    setRequirePhoto(!!initialData?.require_photo);
+    setDays(normalizeDays(initialData?.days_of_week));
     setError("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialData?.id]);
@@ -67,7 +77,10 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
         emoji: newEmoji,
         type: newType,
         target_value: targetValue,
-        unit
+        unit,
+        approval_mode: approvalMode,
+        require_photo: requirePhoto,
+        days_of_week: days,
       });
       onClose();
     } catch (e: any) {
@@ -188,6 +201,47 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
                   )}
                 </div>
               )}
+
+              {/* Hafta kunlari */}
+              <WeekdayPicker value={days} onChange={setDays} />
+
+              {/* Kim tasdiqlaydi */}
+              <div>
+                <p className="text-xs font-medium mb-2" style={{ color: "var(--muted-foreground)" }}>{t('groups_approval_mode')}</p>
+                <div className="flex flex-col gap-1.5">
+                  {([
+                    ["admin", ShieldCheck, t('groups_mode_admin'), t('groups_mode_admin_desc')],
+                    ["peer", Users, t('groups_mode_peer'), t('groups_mode_peer_desc')],
+                    ["auto", Zap, t('groups_mode_auto'), t('groups_mode_auto_desc')],
+                  ] as const).map(([mode, Icon, label, desc]) => {
+                    const active = approvalMode === mode;
+                    return (
+                      <button key={mode} type="button" role="radio" aria-checked={active} onClick={() => setApprovalMode(mode)}
+                        className={`w-full flex items-start gap-2.5 p-2.5 rounded-xl text-left border ${
+                          active ? "bg-emerald-400/10 border-emerald-400/30" : "bg-white/[0.04] border-white/[0.06]"}`}>
+                        <Icon size={16} className={`shrink-0 mt-0.5 ${active ? "text-emerald-400" : ""}`} style={active ? undefined : { color: "var(--muted-foreground)" }} />
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-xs font-semibold" style={{ color: "var(--foreground)" }}>{label}</span>
+                          <span className="block text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{desc}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Rasm talabi */}
+              <button type="button" role="switch" aria-checked={requirePhoto} onClick={() => setRequirePhoto(!requirePhoto)}
+                className="w-full flex items-center gap-2.5 p-3 rounded-xl text-left bg-white/[0.04] border border-white/[0.06]">
+                <Camera size={16} className={requirePhoto ? "text-emerald-400 shrink-0" : "shrink-0"} style={requirePhoto ? undefined : { color: "var(--muted-foreground)" }} />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-xs font-semibold" style={{ color: "var(--foreground)" }}>{t('groups_require_photo')}</span>
+                  <span className="block text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{t('groups_require_photo_desc')}</span>
+                </span>
+                <span className={`w-10 h-6 rounded-full p-0.5 shrink-0 transition-colors ${requirePhoto ? "bg-emerald-400" : "bg-white/15"}`}>
+                  <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${requirePhoto ? "translate-x-4" : ""}`} />
+                </span>
+              </button>
 
               {error && <p className="text-xs text-rose-500"><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
     </Sheet>

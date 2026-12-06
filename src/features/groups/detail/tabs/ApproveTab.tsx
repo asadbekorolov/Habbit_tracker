@@ -1,13 +1,16 @@
 // Guruh tafsilotlari — ApproveTab.
-import { Check, X, ShieldCheck, MessageSquare, AlertTriangle, Loader2 } from "lucide-react";
+import { Check, X, ShieldCheck, MessageSquare, AlertTriangle, Loader2, Users } from "lucide-react";
 import type { GroupDetailState } from "../useGroupDetail";
 import { getHabitCategory, getCategoryTheme } from "../../../../utils/categoryTheme";
 import { publicName, nameInitials } from "../../../../utils/publicName";
 import { addDays, getTashkentToday } from "../../../../utils/date";
 import { shortDate } from "../../groupsShared";
+import { useProofUrls } from "../useProofUrls";
+import { ProofThumb } from "../social/ProofPhoto";
 
 export function ApproveTab({ s }: { s: GroupDetailState }) {
-  const { t, lang, pendingApprovals, approvingIds, error, rejectLogId, setRejectLogId, setRejectReason, handleApprove, unitLabel } = s;
+  const { t, lang, reviewItems: pendingApprovals, approvingIds, error, rejectLogId, setRejectLogId, setRejectReason, handleApprove, unitLabel, isAdmin } = s;
+  const proofUrls = useProofUrls(pendingApprovals.map((p: any) => p.proof_path));
   const today = getTashkentToday();
   const dayLabel = (d: string) =>
     d === today ? t('today') : d === addDays(today, -1) ? t('yesterday')
@@ -29,7 +32,12 @@ export function ApproveTab({ s }: { s: GroupDetailState }) {
           <p className="text-xs px-1" style={{ color: "var(--muted-foreground)" }}>
             {`${t('groups_pending_count').replace('{n}', String(pendingApprovals.length))}`}
           </p>
-          {pendingApprovals.map((item) => {
+          {!isAdmin && (
+            <p className="text-[11px] px-1 flex items-start gap-1.5" style={{ color: "var(--muted-foreground)" }}>
+              <Users size={12} className="shrink-0 mt-0.5" /> {t('groups_peer_review_hint')}
+            </p>
+          )}
+          {pendingApprovals.map((item: any) => {
             const p = item.profiles;
             const h = item.group_habits;
             if (!p || !h) return null;
@@ -68,6 +76,13 @@ export function ApproveTab({ s }: { s: GroupDetailState }) {
                   </div>
                 </div>
 
+                {item.proof_path && (
+                  <div className="mb-3 flex items-center gap-2.5">
+                    <ProofThumb path={item.proof_path} url={proofUrls[item.proof_path]} size={72} />
+                    <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>{t('groups_photo_tap_hint')}</p>
+                  </div>
+                )}
+
                 {item.proof_note && (
                   <div className="mb-3 p-2.5 rounded-xl flex items-start gap-2"
                     style={{ background: "rgba(255,255,255,0.04)" }}>
@@ -77,11 +92,13 @@ export function ApproveTab({ s }: { s: GroupDetailState }) {
                 )}
 
                 <div className="flex gap-2">
-                  <button type="button" disabled={approving} onClick={() => { setRejectLogId(item.id); setRejectReason(""); }}
-                    className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-semibold transition-all"
-                    style={{ background: "rgba(248,113,113,0.1)", color: "#F87171", border: "1px solid rgba(248,113,113,0.2)" }}>
-                    <X size={13} /> {t('reject')}
-                  </button>
+                  {isAdmin && (
+                    <button type="button" disabled={approving} onClick={() => { setRejectLogId(item.id); setRejectReason(""); }}
+                      className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-semibold transition-all"
+                      style={{ background: "rgba(248,113,113,0.1)", color: "#F87171", border: "1px solid rgba(248,113,113,0.2)" }}>
+                      <X size={13} /> {t('reject')}
+                    </button>
+                  )}
                   <button type="button" disabled={approving} onClick={() => handleApprove(item.id)}
                     className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-semibold transition-all bg-emerald-400/15 text-emerald-400 border border-emerald-400/30 disabled:opacity-60">
                     {approving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} {t('groups_approve_btn')}

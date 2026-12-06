@@ -12,11 +12,12 @@ export type FeedLog = {
   approved_at?: string | null;
   approval_status?: string | null;
   completed?: boolean | null;
+  proof_path?: string | null;
   group_habits?: { name?: string | null; emoji?: string | null } | null;
 };
 
 export type FeedEvent =
-  | { kind: "done"; key: string; logId: string; userId: string; date: string; at: string; habitName: string; habitEmoji: string | null }
+  | { kind: "done"; key: string; logId: string; userId: string; date: string; at: string; habitName: string; habitEmoji: string | null; proofPath: string | null }
   | { kind: "streak"; key: string; userId: string; date: string; at: string; streak: number };
 
 export const REACTION_KINDS = ["fire", "clap", "strong"] as const;
@@ -32,12 +33,18 @@ export function countsAsDoneToday(log: FeedLog, today: string): boolean {
   return log.log_date === today && log.completed !== false && log.approval_status !== "rejected";
 }
 
-/** `day` bilan tugaydigan ketma-ket kunlar soni (day o'zi bo'lmasa — 0) */
-export function streakEndingOn(dates: Set<string>, day: string): number {
+/**
+ * `day` bilan tugaydigan ketma-ket kunlar soni (day o'zi bo'lmasa — 0).
+ * Dam kunlari (guruhda hech qaysi odat rejada yo'q) seriyani uzmaydi va
+ * hisobga ham qo'shilmaydi.
+ */
+export function streakEndingOn(dates: Set<string>, day: string, isOffDay?: (d: string) => boolean): number {
+  if (!dates.has(day)) return 0;
   let n = 0;
   let d = day;
-  while (dates.has(d)) {
-    n += 1;
+  for (let guard = 0; guard < 3660; guard++) {
+    if (dates.has(d)) n += 1;
+    else if (!isOffDay?.(d)) break;
     d = addDays(d, -1);
   }
   return n;
@@ -57,6 +64,7 @@ export function buildFeed(opts: {
   scoreLogs: ScoreLog[];
   memberIds: Iterable<string>;
   days: string[];
+  isOffDay?: (d: string) => boolean;
 }): FeedEvent[] {
   const members = new Set(opts.memberIds);
   const events: FeedEvent[] = [];
@@ -72,6 +80,7 @@ export function buildFeed(opts: {
       at: l.approved_at || l.created_at || `${l.log_date}T00:00:00Z`,
       habitName: l.group_habits?.name || "",
       habitEmoji: l.group_habits?.emoji ?? null,
+      proofPath: l.proof_path || null,
     });
   }
 
@@ -84,7 +93,7 @@ export function buildFeed(opts: {
   }
   for (const day of opts.days) {
     for (const [userId, dates] of byUser) {
-      const n = streakEndingOn(dates, day);
+      const n = streakEndingOn(dates, day, opts.isOffDay);
       if (n > 0 && isStreakMilestone(n)) {
         // Bosqich o'sha kungi oxirgi bajarilishdan keyin ko'rinadi
         const last = events

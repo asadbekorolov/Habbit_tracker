@@ -12,16 +12,18 @@ import {
   type FeedLog, type ReactionIndex, type ReactionKind, type RatingMode,
 } from "../../../utils/groupFeed";
 import type { ScoreLog } from "../../../utils/groupScore";
+import { makeIsOffDay } from "../../../utils/groupSchedule";
 
 type T = (k: any) => string;
 
 const HIDDEN_ANN_KEY = (groupId: string) => `group_ann_hidden:${groupId}`;
 const FEED_PAGE = 15;
 
-export function useGroupSocial({ group, profileId, members, scoreLogs, isAdmin, t, errText, onGroupUpdated }: {
+export function useGroupSocial({ group, profileId, members, habits, scoreLogs, isAdmin, t, errText, onGroupUpdated }: {
   group: any;
   profileId: string;
   members: any[];
+  habits: any[];
   scoreLogs: ScoreLog[];
   isAdmin: boolean;
   t: T;
@@ -95,9 +97,12 @@ export function useGroupSocial({ group, profileId, members, scoreLogs, isAdmin, 
     return m;
   }, [members]);
 
+  // Dam kunlari (hech qaysi odat rejada emas) seriyani uzmaydi
+  const daysKey = habits.map((h: any) => (h.days_of_week || []).join("")).join("|");
+  const isOffDay = useMemo(() => makeIsOffDay(habits), [daysKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const feed = useMemo(
-    () => buildFeed({ logs: feedLogs, scoreLogs, memberIds, days: [today, yesterday] }),
-    [feedLogs, scoreLogs, memberIds, today, yesterday],
+    () => buildFeed({ logs: feedLogs, scoreLogs, memberIds, days: [today, yesterday], isOffDay }),
+    [feedLogs, scoreLogs, memberIds, today, yesterday, isOffDay],
   );
   const waiting = useMemo(
     () => (feedLoaded ? waitingMembers(memberIds, feedLogs, today, profileId) : []),

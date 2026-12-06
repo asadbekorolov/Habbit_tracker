@@ -7,6 +7,8 @@ import { publicName, nameInitials } from "../../../../utils/publicName";
 import { cleanHabitName } from "../../../../components/HabitIcon";
 import { REACTION_KINDS, type FeedEvent, type ReactionKind } from "../../../../utils/groupFeed";
 import { shortDate } from "../../groupsShared";
+import { useProofUrls } from "../useProofUrls";
+import { ProofThumb } from "./ProofPhoto";
 
 const REACTION_ICON: Record<ReactionKind, typeof Flame> = { fire: Flame, clap: PartyPopper, strong: BicepsFlexed };
 const REACTION_LABEL = { fire: "groups_react_fire", clap: "groups_react_clap", strong: "groups_react_strong" } as const satisfies Record<ReactionKind, string>;
@@ -69,9 +71,9 @@ export function AnnouncementCard({ s }: { s: GroupDetailState }) {
 const WAITING_PREVIEW = 4;
 
 export function WaitingCard({ s }: { s: GroupDetailState }) {
-  const { t, waiting, nudged, nudgingId, handleNudge, profileById, habits, members, onUserClick } = s;
+  const { t, waiting, nudged, nudgingId, handleNudge, profileById, habitsToday, members, onUserClick } = s;
   const [expanded, setExpanded] = useState(false);
-  if (habits.length === 0 || members.length < 2 || waiting.length === 0) return null;
+  if (habitsToday.length === 0 || members.length < 2 || waiting.length === 0) return null;
   const shown = expanded ? waiting : waiting.slice(0, WAITING_PREVIEW);
 
   return (
@@ -150,8 +152,9 @@ function Reactions({ s, ev }: { s: GroupDetailState; ev: Extract<FeedEvent, { ki
 
 export function GroupFeed({ s }: { s: GroupDetailState }) {
   const { t, feed, feedLoaded, feedLimit, setFeedLimit, feedPage, profileById, profile, onUserClick } = s;
-  if (!feedLoaded) return null;
   const shown = feed.slice(0, feedLimit);
+  const proofUrls = useProofUrls(shown.map((e) => (e.kind === "done" ? e.proofPath : null)));
+  if (!feedLoaded) return null;
 
   const groups: { date: string; items: FeedEvent[] }[] = [];
   for (const ev of shown) {
@@ -209,6 +212,7 @@ export function GroupFeed({ s }: { s: GroupDetailState }) {
                       <p className="text-xs truncate" style={{ color: "var(--muted-foreground)" }}>{cleanHabitName(ev.habitName)}</p>
                     </div>
                     <span className="text-[11px] font-mono shrink-0" style={{ color: "var(--muted-foreground)" }}>{tashkentTime(ev.at)}</span>
+                    {ev.proofPath && <ProofThumb path={ev.proofPath} url={proofUrls[ev.proofPath]} size={40} />}
                   </div>
                   <Reactions s={s} ev={ev} />
                 </div>

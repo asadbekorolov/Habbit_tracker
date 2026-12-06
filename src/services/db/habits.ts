@@ -396,10 +396,12 @@ export async function addGroupHabit(
   emoji: string,
   type: 'positive' | 'negative' = 'positive',
   targetValue: number = 1,
-  unit: string = ''
+  unit: string = '',
+  extra: { approval_mode?: string; require_photo?: boolean; days_of_week?: number[] } = {}
 ) {
   const { data, error } = await supabase.rpc('create_group_habit', {
     p_group_id: groupId, p_name: name, p_emoji: emoji, p_type: type, p_target_value: targetValue, p_unit: unit,
+    p_approval_mode: extra.approval_mode ?? null, p_require_photo: extra.require_photo ?? null, p_days: extra.days_of_week ?? null,
   })
   if (error) throw error
   return data
@@ -407,12 +409,17 @@ export async function addGroupHabit(
 
 export async function updateGroupHabit(
   habitId: string,
-  updates: { name?: string; emoji?: string; type?: 'positive' | 'negative'; target_value?: number; unit?: string }
+  updates: {
+    name?: string; emoji?: string; type?: 'positive' | 'negative'; target_value?: number; unit?: string;
+    approval_mode?: string; require_photo?: boolean; days_of_week?: number[];
+  }
 ) {
   const { data, error } = await supabase.rpc('update_group_habit', {
     p_habit_id: habitId,
     p_name: updates.name, p_emoji: updates.emoji, p_type: updates.type,
     p_target_value: updates.target_value, p_unit: updates.unit,
+    p_approval_mode: updates.approval_mode ?? null, p_require_photo: updates.require_photo ?? null,
+    p_days: updates.days_of_week ?? null,
   })
   if (error) throw error
   return data

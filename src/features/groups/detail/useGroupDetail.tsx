@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useLang } from "../../../store/LangContext";
 import { Trophy, CheckCircle2, ShieldCheck, Users, Target, Zap, Sparkles, Flame, Rocket, Gem, Star, Crown, Shield, Heart, Mountain } from "lucide-react";
 import { tashkentTodayAnchor, toDateStr, getTashkentToday, diffDays } from "../../../utils/date";
-import { getGroupMembers, getGroupHabits, deleteGroupHabit, getGroupScoreLogs, settleGroupWeek, logGroupHabit, getTodayGroupLogs, getMyRecentGroupRejections, getPendingGroupApprovals, approveGroupLog, rejectGroupLog, getGroupMembersMonthlyStats, updateGroupTelegramLink, renameGroup, getGroupSubteams, createSubteam, addSubteamMember, removeSubteamMember, deleteSubteam, leaveGroup, kickMember, deleteGroup, setGroupMemberRole, transferGroupOwnership, isStarActive, type GroupWeekWinner } from "../../../services/db";
+import { getGroupMembers, getGroupHabits, deleteGroupHabit, getGroupScoreLogs, settleGroupWeek, logGroupHabit, getTodayGroupLogs, getMyRecentGroupRejections, getPendingGroupApprovals, approveGroupLog, rejectGroupLog, getGroupMembersMonthlyStats, updateGroupTelegramLink, renameGroup, uploadGroupProof, cleanupOldGroupProofs, getGroupSubteams, createSubteam, addSubteamMember, removeSubteamMember, deleteSubteam, leaveGroup, kickMember, deleteGroup, setGroupMemberRole, transferGroupOwnership, isStarActive, type GroupWeekWinner } from "../../../services/db";
 import { supabase } from "../../../services/supabase";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../hooks/queries";
@@ -18,6 +18,8 @@ import { unitLabel as formatUnit } from "../../../utils/habitUnit";
 import { groupInviteLink } from "../../../utils/groupInvite";
 import { useGroupSocial } from "./useGroupSocial";
 import { visibleRanking } from "../../../utils/groupFeed";
+import { isScheduledOn, makeIsOffDay, reviewableItems, normalizeApprovalMode } from "../../../utils/groupSchedule";
+import { prepareProofImage } from "../../../utils/proofImage";
 import { periodStart, rankMembers, type RatingPeriod, type ScoreLog } from "../../../utils/groupScore";
 
 export type MemberConfirm = "kick" | "transfer" | null;
@@ -91,6 +93,9 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   const [proofHabitId, setProofHabitId] = useState<string | null>(null);
   const [proofNote, setProofNote] = useState("");
   const [proofCount, setProofCount] = useState(1);
+  // Rasmli isbot: siqilgan JPEG + ko'rish uchun vaqtinchalik havola
+  const [proofPhoto, setProofPhoto] = useState<{ blob: Blob; url: string } | null>(null);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // Reject modal
@@ -118,7 +123,11 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   useEffect(() => { loadAll(); }, [group.id]);
 
   // Lenta, reaksiyalar, turtki, e'lon, reyting ko'rinishi (G5)
-  const social = useGroupSocial({ group, profileId: profile.id, members, scoreLogs, isAdmin, t, errText, onGroupUpdated });
+  const social = useGroupSocial({ group, profileId: profile.id, members, habits, scoreLogs, isAdmin, t, errText, onGroupUpdated });
+  const hasPeerHabits = habits.some((h: any) => normalizeApprovalMode(h.approval_mode) === "peer");
+  const canReview = isAdmin || hasPeerHabits;
+  const canReviewRef = useRef(canReview);
+  canReviewRef.current = canReview;
   const socialRef = useRef(social);
   socialRef.current = social;
 
@@ -142,7 +151,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       // A'zo o'z logi tasdiqlangani/rad etilganini darhol ko'radi
       getTodayGroupLogs(group.id, profile.id).then((logs) => setTodayLogs(toLogMap(logs || []))).catch(() => {});
       getMyRecentGroupRejections(group.id, profile.id).then((r) => setRecentRejections(r || [])).catch(() => {});
-      if (isAdmin) {
+      if (canReviewRef.current) {
         getPendingGroupApprovals(group.id).then((p) => setPendingApprovals(p || [])).catch(() => {});
       }
     };
@@ -240,7 +249,9 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     // Co-admin a'zolar ro'yxati kelgandan keyin aniqlanadi — tasdiqlar
     // ro'yxatini shundan keyin so'raymiz (avval co-admin "0" ko'rardi).
     const amAdmin = isOwner || mem.some((m: any) => m.user_id === profile.id && m.role === "admin");
-    if (amAdmin) {
+    // "peer" odat bo'lsa — oddiy a'zo ham boshqalarning belgisini tasdiqlaydi
+    const peerHabits = (habR.status === "fulfilled" ? habR.value || [] : []).some((h: any) => normalizeApprovalMode(h.approval_mode) === "peer");
+    if (amAdmin || peerHabits) {
       try {
         setPendingApprovals((await getPendingGroupApprovals(group.id)) || []);
       } catch (e) {
@@ -257,6 +268,16 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     // O'tgan hafta g'olibi — har bir a'zoga ko'rinadi (sovrin bir marta
     // beriladi, kim birinchi ochsa ham). Sahifani kutdirmaymiz.
     settleGroupWeek(group.id).then(setWeekWinner).catch(() => {});
+
+    // 14 kundan eski isbot rasmlarim — kuniga bir marta tozalanadi
+    const stampKey = `group_proof_cleanup:${group.id}`;
+    const day = getTashkentToday();
+    try {
+      if (localStorage.getItem(stampKey) !== day) {
+        localStorage.setItem(stampKey, day);
+        cleanupOldGroupProofs(group.id, profile.id).catch(() => {});
+      }
+    } catch { /* xotira yopiq */ }
   }
 
   // Server xato kodlari — tushunarli matnga
@@ -278,6 +299,12 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       cannot_react_own: 'groups_err_generic',
       log_not_approved: 'groups_err_log_not_approved',
       not_group_member: 'groups_err_not_group_member',
+      not_scheduled: 'groups_err_not_scheduled',
+      photo_required: 'groups_photo_required',
+      invalid_proof: 'groups_photo_upload_failed',
+      cannot_approve_own: 'groups_err_cannot_approve_own',
+      not_pending: 'groups_err_not_pending',
+      nothing_today: 'groups_err_nothing_today',
     };
     for (const [code, key] of Object.entries(codes)) if (msg.includes(code)) return t(key);
     return msg || t(fallbackKey);
@@ -288,7 +315,28 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     queryClient.invalidateQueries({ queryKey: queryKeys.habits(profile.id) });
   }
 
+  function clearProofPhoto() {
+    setProofPhoto((prev) => { if (prev) URL.revokeObjectURL(prev.url); return null; });
+  }
+
+  async function pickProofPhoto(file: File | null | undefined) {
+    if (!file) return;
+    setPreparingPhoto(true);
+    setError("");
+    try {
+      const now = new Date(Date.now() + 5 * 3600_000).toISOString();
+      const stamp = `${now.slice(8, 10)}.${now.slice(5, 7)}.${now.slice(0, 4)} ${now.slice(11, 16)} · ${groupName}`;
+      const blob = await prepareProofImage(file, stamp);
+      setProofPhoto((prev) => { if (prev) URL.revokeObjectURL(prev.url); return { blob, url: URL.createObjectURL(blob) }; });
+    } catch {
+      setError(t('groups_photo_failed'));
+    } finally {
+      setPreparingPhoto(false);
+    }
+  }
+
   function openProof(habit: any) {
+    clearProofPhoto();
     setProofHabitId(habit.id);
     setProofCount(habit.target_value || 1);
     setError("");
@@ -296,10 +344,18 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
 
   async function submitHabit() {
     if (!proofHabitId || submitting) return;
+    const habit = habits.find((h: any) => h.id === proofHabitId);
+    if (habit?.require_photo && !proofPhoto) { setError(t('groups_photo_required')); return; }
     setSubmitting(true);
+    setError("");
     try {
       const reps = Math.max(1, proofCount || 1);
-      const log = await logGroupHabit(proofHabitId, group.id, profile.id, true, reps, proofNote);
+      let proofPath: string | null = null;
+      if (proofPhoto) {
+        try { proofPath = await uploadGroupProof(group.id, profile.id, proofPhoto.blob); }
+        catch { throw new Error(t('groups_photo_upload_failed')); }
+      }
+      const log = await logGroupHabit(proofHabitId, group.id, profile.id, true, reps, proofNote, proofPath);
       const auto = log.approval_status === "auto";
       setTodayLogs((prev) => ({
         ...prev,
@@ -314,8 +370,9 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       setProofHabitId(null);
       setProofNote("");
       setProofCount(1);
+      clearProofPhoto();
     } catch (e: any) {
-      setError(e.message || t('groups_err_generic'));
+      setError(errText(e));
     } finally {
       setSubmitting(false);
     }
@@ -349,7 +406,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       setRejectLogId(null);
       setRejectReason("");
     } catch (e: any) {
-      setError(e.message || t('groups_err_generic'));
+      setError(errText(e));
     } finally {
       setRejecting(false);
     }
@@ -632,12 +689,12 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   // 4 yorliq: Bugun · (sardor) Tekshirish · Reyting · A'zolar
   const tabs = [
     { id: "today" as DetailTab, label: t('groups_tab_today'), icon: CheckCircle2, badge: 0 },
-    ...(isAdmin ? [{ id: "review" as DetailTab, label: t('groups_tab_review'), icon: ShieldCheck, badge: pendingApprovals.length }] : []),
+    ...(canReview ? [{ id: "review" as DetailTab, label: t('groups_tab_review'), icon: ShieldCheck, badge: reviewableItems(pendingApprovals, habits, profile.id, isAdmin).length }] : []),
     { id: "rating" as DetailTab, label: t('groups_tab_rating'), icon: Trophy, badge: 0 },
     { id: "members" as DetailTab, label: t('groups_tab_members'), icon: Users, badge: 0 },
   ];
   // Oddiy a'zo "review" bilan ochsa (havola) — Bugun'ga
-  const currentTab: DetailTab = activeTab === "review" && !isAdmin && !loading ? "today" : activeTab;
+  const currentTab: DetailTab = activeTab === "review" && !canReview && !loading ? "today" : activeTab;
 
   // Jamoa belgisi: ikonka nomi. Eski jamoalarda bazada emoji saqlangan —
   // ular ham shu xarita orqali ikonkaga aylanadi (kalitlar unicode escape).
@@ -782,8 +839,17 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     : 0;
 
   // Bugungi holat
-  const todayDoneCount = Object.values(todayLogs).filter((l) => l.completed && (l.status === "approved" || l.status === "auto")).length;
-  const todayPendingCount = Object.values(todayLogs).filter((l) => l.completed && l.status === "pending").length;
+  // Hafta kunlari: bugun rejadagi odatlar (qolganlari — "bugun dam")
+  const habitsToday = habits.filter((h: any) => isScheduledOn(h, todayStr));
+  const habitsOffToday = habits.filter((h: any) => !isScheduledOn(h, todayStr));
+  const todayIds = new Set(habitsToday.map((h: any) => h.id));
+  const todayLogList = Object.entries(todayLogs).filter(([hid]) => todayIds.has(hid)).map(([, l]) => l);
+  const todayDoneCount = todayLogList.filter((l) => l.completed && (l.status === "approved" || l.status === "auto")).length;
+  const todayPendingCount = todayLogList.filter((l) => l.completed && l.status === "pending").length;
+  const isOffDay = makeIsOffDay(habits);
+
+  // Tekshirish: sardor — hammasi; a'zo — "peer" odatlarda boshqalarniki
+  const reviewItems = reviewableItems(pendingApprovals, habits, profile.id, isAdmin);
 
   // Yangi guruh: sardor uchun boshlash qadamlari
   const setupSteps = {
@@ -820,6 +886,8 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     tgLink, showTgEdit, setShowTgEdit, tgInput, setTgInput, savingTg,
     groupName, showRename, setShowRename, nameInput, setNameInput, savingName, openRename, handleRename,
     proofHabitId, setProofHabitId, proofNote, setProofNote, proofCount, setProofCount, submitting, openProof,
+    proofPhoto, preparingPhoto, pickProofPhoto, clearProofPhoto,
+    habitsToday, habitsOffToday, isOffDay, reviewItems, canReview, hasPeerHabits,
     rejectLogId, setRejectLogId, rejectReason, setRejectReason, rejecting,
     showAddHabit, setShowAddHabit, editingHabitId, setEditingHabitId,
     ownerId, isOwner, myMembership, isAdmin,

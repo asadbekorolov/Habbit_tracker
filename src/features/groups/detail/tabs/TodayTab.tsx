@@ -1,13 +1,15 @@
 // Guruh — "Bugun": bugungi odatlar katta "Bajardim" tugmalari bilan, haftalik
 // o'rnim, sardor uchun tekshirish banneri va yangi guruh qadamlari.
 import { useState } from "react";
-import { Trash2, Clock, MessageSquare, Pencil, ClipboardList, AlertTriangle, XCircle, Check, CheckCircle2, Plus, ShieldCheck, ChevronRight, Info, X, UserPlus, Trophy, RotateCw } from "lucide-react";
+import { Trash2, Clock, MessageSquare, Pencil, ClipboardList, AlertTriangle, XCircle, Check, CheckCircle2, Plus, ShieldCheck, ChevronRight, Info, X, UserPlus, Trophy, RotateCw, Camera, Users, Zap, CalendarDays, Moon } from "lucide-react";
 import { cleanHabitName } from "../../../../components/HabitIcon";
 import { getHabitCategory, getCategoryTheme } from "../../../../utils/categoryTheme";
 import type { GroupDetailState } from "../useGroupDetail";
 import { ConfirmIconButton } from "../../../../components/ConfirmIconButton";
 import { shortDate } from "../../groupsShared";
 import { AnnouncementCard, WaitingCard, GroupFeed } from "../social/SocialParts";
+import { DAYS_SHORT } from "../../../../utils/i18n";
+import { daysLabel, normalizeApprovalMode } from "../../../../utils/groupSchedule";
 
 const EXPLAINER_KEY = "groups_explainer_dismissed";
 
@@ -17,7 +19,7 @@ function explainerDismissed(): boolean {
 
 export function TodayTab({ s }: { s: GroupDetailState }) {
   const { t, lang, habits, todayLogs, recentRejections, error, proofHabitId, showAddHabit, isAdmin, editMode, setEditMode,
-    openEditHabit, handleDeleteHabit, unitLabel, openProof, pendingApprovals, setActiveTab, myWeek, members,
+    openEditHabit, handleDeleteHabit, unitLabel, openProof, reviewItems, habitsToday, habitsOffToday, setActiveTab, myWeek, members,
     showSetup, setupSteps, setShowAddHabit, setEditingHabitId, setShowInvite, todayDoneCount, todayPendingCount, setError, ratingMode } = s;
   const [showExplainer, setShowExplainer] = useState(() => !explainerDismissed());
 
@@ -63,13 +65,13 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
       )}
 
       {/* Sardor: tekshirish kerak */}
-      {isAdmin && pendingApprovals.length > 0 && (
+      {reviewItems.length > 0 && (
         <button type="button" onClick={() => setActiveTab("review")}
           className="card-surface flex items-center gap-3 p-3.5 text-left"
           style={{ border: "1px solid rgba(251,191,36,0.3)", background: "rgba(251,191,36,0.06)" }}>
           <ShieldCheck size={18} className="text-amber-400 shrink-0" />
           <p className="flex-1 text-sm font-medium" style={{ color: "var(--foreground)" }}>
-            {t('groups_review_banner').replace('{n}', String(pendingApprovals.length))}
+            {t('groups_review_banner').replace('{n}', String(reviewItems.length))}
           </p>
           <ChevronRight size={16} style={{ color: "var(--muted-foreground)" }} />
         </button>
@@ -126,11 +128,11 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
       <div className="flex items-center justify-between gap-2 px-1 mt-1">
         <div className="min-w-0">
           <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{t('groups_today_habits')}</p>
-          {habits.length > 0 && (
+          {habitsToday.length > 0 && (
             <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
               {t('groups_today_progress')
                 .replace('{done}', String(todayDoneCount))
-                .replace('{total}', String(habits.length))
+                .replace('{total}', String(habitsToday.length))
                 .replace('{pending}', String(todayPendingCount))}
             </p>
           )}
@@ -160,9 +162,16 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
             {isAdmin ? t('groups_first_habit_hint') : t('groups_no_habits')}
           </p>
         </div>
+      ) : !editMode && habitsToday.length === 0 ? (
+        <div className="card-surface p-6 flex flex-col items-center gap-2">
+          <Moon size={24} style={{ color: "var(--muted-foreground)" }} />
+          <p className="text-sm text-center" style={{ color: "var(--muted-foreground)" }}>{t('groups_rest_day')}</p>
+        </div>
       ) : (
-        habits.map((habit) => {
+        (editMode ? habits : habitsToday).map((habit) => {
           const logState = todayLogs[habit.id];
+          const mode = normalizeApprovalMode(habit.approval_mode);
+          const dLabel = daysLabel(habit.days_of_week, DAYS_SHORT[lang as "uz" | "ru" | "en"] || DAYS_SHORT.uz);
           const status = logState?.completed ? logState.status : null;
           const done = status === "approved" || status === "auto";
           const canMark = !status || status === "rejected";
@@ -191,6 +200,21 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
                     )}
                     {habit.type === "negative" && (
                       <span className="text-[10px] px-1.5 py-0.5 rounded-md" style={{ background: "rgba(248,113,113,0.1)", color: "#F87171" }}>{t('groups_negative_badge_lower')}</span>
+                    )}
+                    {dLabel && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-md flex items-center gap-1 bg-white/[0.05]" style={{ color: "var(--muted-foreground)" }}>
+                        <CalendarDays size={10} /> {dLabel}
+                      </span>
+                    )}
+                    {habit.require_photo && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-md flex items-center gap-1 bg-sky-400/10 text-sky-400" title={t('groups_require_photo')}>
+                        <Camera size={10} /> {t('groups_badge_photo')}
+                      </span>
+                    )}
+                    {mode !== "admin" && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-md flex items-center gap-1 bg-violet-400/10 text-violet-400">
+                        {mode === "peer" ? <Users size={10} /> : <Zap size={10} />} {mode === "peer" ? t('groups_badge_peer') : t('groups_badge_auto')}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -240,6 +264,13 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
             </div>
           );
         })
+      )}
+
+      {!editMode && habitsOffToday.length > 0 && habitsToday.length > 0 && (
+        <p className="text-[11px] px-1 flex items-start gap-1.5" style={{ color: "var(--muted-foreground)" }}>
+          <Moon size={12} className="shrink-0 mt-0.5" />
+          <span>{t('groups_off_today').replace('{list}', habitsOffToday.map((h: any) => cleanHabitName(h.name)).join(", "))}</span>
+        </p>
       )}
 
       {/* Bugun hali belgilamaganlar — turtki */}

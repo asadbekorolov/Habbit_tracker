@@ -132,7 +132,7 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 |---|---|---|---|
 | **G4** ✅ | Sayqal | Audit doc'dagi mayda ishlar + F1, F2 | Toza poydevor |
 | **G5** ✅ | Telegramsiz aloqa | A1–A5, D5 (067) | Guruh "tirik" bo'ladi |
-| **G6** | Ishonch | B1–B3, D3 | Sardor yuki kamayadi, aldash qiyinlashadi |
+| **G6** ✅ | Ishonch | B1–B3, D3 | Sardor yuki kamayadi, aldash qiyinlashadi |
 | **G7** | Challenge | D1, D2, D4, D7 | Qisqa muddatli maqsadlar, hamkorlik |
 | **G8** | Ta'lim rejimi | E1–E4, E6, E9 | Maktablarga taklif qilsa bo'ladi |
 | **G9** | Avtomatik tekshiruv | B4–B6, C (Health Connect, taymer) | "Haqiqatan bajarildimi" savoliga qisman javob |
@@ -160,3 +160,10 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
   Bildirishnomalar ilova ichida (qo'ng'iroqcha + ilova ochiq bo'lsa telefon
   bildirishnomasi). Ilova yopiq bo'lganda kelishi uchun FCM (A6) kerak.
   Eslatma: "faqat o'zim" rejimi reytingni yashiradi, lenta esa hammaga ochiq.
+- **G6** (068): har odat uchun tasdiqlash usuli (sardor / a'zolar / avtomatik),
+  "rasm talab qilinsin" (ilova kamerasi, 1280px JPEG, sana-vaqt muhri, yopiq
+  `group-proofs` ombori, 14 kundan keyin egasining ilovasi o'chiradi), hafta
+  kunlari (rejada yo'q kuni belgilab bo'lmaydi, turtki yo'q, dam kunlari
+  seriyani uzmaydi; a'zolarning shaxsiy nusxalari ham shu kunlarni oladi).
+  A'zolar tasdiqlaydigan odatlarda "Tekshirish" yorlig'i oddiy a'zoga ham
+  chiqadi; rad etish — faqat sardorda.
