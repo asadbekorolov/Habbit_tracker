@@ -8,6 +8,7 @@ import type { GroupDetailState } from "../useGroupDetail";
 import { ConfirmIconButton } from "../../../../components/ConfirmIconButton";
 import { shortDate } from "../../groupsShared";
 import { AnnouncementCard, WaitingCard, GroupFeed } from "../social/SocialParts";
+import { ChallengesSection, GroupStreakCard, WeekSummaryCard } from "../challenges/ChallengeParts";
 import { DAYS_SHORT } from "../../../../utils/i18n";
 import { daysLabel, normalizeApprovalMode } from "../../../../utils/groupSchedule";
 
@@ -37,6 +38,9 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
 
       {/* Sardor e'loni */}
       <AnnouncementCard s={s} />
+
+      {/* O'tgan hafta xulosasi (yopilguncha) */}
+      <WeekSummaryCard s={s} />
 
       {/* Yangi guruh: 3 qadam (sardor uchun) */}
       {showSetup && (
@@ -272,6 +276,10 @@ export function TodayTab({ s }: { s: GroupDetailState }) {
           <span>{t('groups_off_today').replace('{list}', habitsOffToday.map((h: any) => cleanHabitName(h.name)).join(", "))}</span>
         </p>
       )}
+
+      {/* Guruh seriyasi va musobaqalar */}
+      <GroupStreakCard s={s} />
+      <ChallengesSection s={s} />
 
       {/* Bugun hali belgilamaganlar — turtki */}
       <WaitingCard s={s} />

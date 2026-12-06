@@ -133,7 +133,7 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 | **G4** ✅ | Sayqal | Audit doc'dagi mayda ishlar + F1, F2 | Toza poydevor |
 | **G5** ✅ | Telegramsiz aloqa | A1–A5, D5 (067) | Guruh "tirik" bo'ladi |
 | **G6** ✅ | Ishonch | B1–B3, D3 | Sardor yuki kamayadi, aldash qiyinlashadi |
-| **G7** | Challenge | D1, D2, D4, D7 | Qisqa muddatli maqsadlar, hamkorlik |
+| **G7** ✅ | Challenge | D1, D2, D4, D7 (069) | Qisqa muddatli maqsadlar, hamkorlik |
 | **G8** | Ta'lim rejimi | E1–E4, E6, E9 | Maktablarga taklif qilsa bo'ladi |
 | **G9** | Avtomatik tekshiruv | B4–B6, C (Health Connect, taymer) | "Haqiqatan bajarildimi" savoliga qisman javob |
 | keyin | Kengayish | A6 (FCM), E5, E7, E8, G1–G3 | Muassasa darajasi |
@@ -167,3 +167,13 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
   seriyani uzmaydi; a'zolarning shaxsiy nusxalari ham shu kunlarni oladi).
   A'zolar tasdiqlaydigan odatlarda "Tekshirish" yorlig'i oddiy a'zoga ham
   chiqadi; rad etish — faqat sardorda.
+- **G7** (069): musobaqalar — "har kun bajarish" (har a'zo nechta rejadagi kun
+  bajargani, yakunda g'olib va "to'liq bajarganlar") va "jamoa maqsadi"
+  (muddatdagi tasdiqlangan miqdor yig'iladi, progress bar, kim qancha
+  qo'shgani). Sardor yaratadi/o'chiradi, bir vaqtda 3 tagacha, 1–90 kun.
+  Yangi musobaqa, maqsadga yetish va yakun — bildirishnoma (cron'siz, guruh
+  ochilganda bir marta). Guruh seriyasi: hamma kamida bitta odat bajargan
+  kunlar ketma-ket (dam kunlari uzmaydi, yangi a'zo qo'shilgan kunidan
+  hisoblanadi). Haftalik xulosa kartasi: bajarilishlar (o'tgan haftaga
+  nisbatan), faol a'zolar, hamma bajargan kunlar, g'olib, eng ko'p o'sgan;
+  rasm qilib ulashish. Reyting cheklangan bo'lsa ismlar yashiriladi.

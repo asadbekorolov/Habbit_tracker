@@ -341,3 +341,58 @@ export async function deleteSubteam(subteamId: string) {
     .eq('id', subteamId)
   if (error) throw error
 }
+
+// ─── MUSOBAQALAR (069) ────────────────────────────────────────
+// Yaratish/o'chirish — faqat sardor (RPC). Natija ilovada hisoblanadi
+// (utils/groupChallenge.ts); yakun va maqsad xabarlari — settle orqali.
+export async function getGroupChallenges(groupId: string, fromEnd: string) {
+  const { data, error } = await supabase
+    .from('group_challenges')
+    .select('*, group_habits(name, emoji, unit, days_of_week)')
+    .eq('group_id', groupId)
+    .gte('end_date', fromEnd)
+    .order('start_date', { ascending: false })
+    .limit(20)
+  if (error) throw error
+  return (data || []) as any[]
+}
+
+/** Musobaqa muddatidagi tasdiqlangan loglar (miqdor bilan) */
+export async function getChallengeLogs(groupId: string, fromDate: string): Promise<{ user_id: string; log_date: string; group_habit_id: string; reps: number | null }[]> {
+  const { data, error } = await supabase
+    .from('group_habit_logs')
+    .select('user_id, log_date, group_habit_id, reps')
+    .eq('group_id', groupId)
+    .eq('completed', true)
+    .gte('log_date', fromDate)
+    .or('approval_status.is.null,approval_status.in.(approved,auto)')
+    .limit(5000)
+  if (error) throw error
+  return (data || []) as any[]
+}
+
+export async function createGroupChallenge(groupId: string, c: {
+  title: string; kind: 'daily' | 'team'; groupHabitId: string | null; target: number | null; startDate: string; endDate: string;
+}) {
+  const { data, error } = await supabase.rpc('create_group_challenge', {
+    p_group_id: groupId,
+    p_title: c.title,
+    p_kind: c.kind,
+    p_group_habit_id: c.groupHabitId,
+    p_target: c.target,
+    p_start_date: c.startDate,
+    p_end_date: c.endDate,
+  })
+  if (error) throw error
+  return data as any
+}
+
+export async function deleteGroupChallenge(challengeId: string) {
+  const { error } = await supabase.rpc('delete_group_challenge', { p_challenge_id: challengeId })
+  if (error) throw error
+}
+
+export async function settleGroupChallenges(groupId: string) {
+  const { error } = await supabase.rpc('settle_group_challenges', { p_group_id: groupId })
+  if (error) throw error
+}

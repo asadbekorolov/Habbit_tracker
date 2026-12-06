@@ -16,6 +16,7 @@ import { TodayTab } from "./tabs/TodayTab";
 import { MembersTab } from "./tabs/MembersTab";
 import { RatingTab } from "./tabs/RatingTab";
 import { ApproveTab } from "./tabs/ApproveTab";
+import { ChallengeSheet, CreateChallengeSheet } from "./challenges/ChallengeParts";
 
 function tgHref(link: string): string {
   if (link.startsWith("@")) return `https://t.me/${link.slice(1)}`;
@@ -350,6 +351,10 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
         />
         {error && <p className="text-xs mt-2" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{error}</p>}
       </Sheet>
+
+      {/* Musobaqalar (G7) */}
+      <ChallengeSheet s={s} />
+      <CreateChallengeSheet s={s} />
 
       {/* Sardor e'loni */}
       <Sheet

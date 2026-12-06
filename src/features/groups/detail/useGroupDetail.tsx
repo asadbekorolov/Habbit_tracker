@@ -1,5 +1,5 @@
 // Guruh tafsilotlari — holat va mantiq (UI'dan ajratilgan).
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useLang } from "../../../store/LangContext";
 import { Trophy, CheckCircle2, ShieldCheck, Users, Target, Zap, Sparkles, Flame, Rocket, Gem, Star, Crown, Shield, Heart, Mountain } from "lucide-react";
 import { tashkentTodayAnchor, toDateStr, getTashkentToday, diffDays } from "../../../utils/date";
@@ -17,6 +17,7 @@ import { publicName } from "../../../utils/publicName";
 import { unitLabel as formatUnit } from "../../../utils/habitUnit";
 import { groupInviteLink } from "../../../utils/groupInvite";
 import { useGroupSocial } from "./useGroupSocial";
+import { useGroupChallenges } from "./useGroupChallenges";
 import { visibleRanking } from "../../../utils/groupFeed";
 import { isScheduledOn, makeIsOffDay, reviewableItems, normalizeApprovalMode } from "../../../utils/groupSchedule";
 import { prepareProofImage } from "../../../utils/proofImage";
@@ -124,6 +125,8 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
 
   // Lenta, reaksiyalar, turtki, e'lon, reyting ko'rinishi (G5)
   const social = useGroupSocial({ group, profileId: profile.id, members, habits, scoreLogs, isAdmin, t, errText, onGroupUpdated });
+  const isOffDay = useMemo(() => makeIsOffDay(habits), [habits]);
+  const challenges = useGroupChallenges({ group, members, scoreLogs, isOffDay, t, errText });
   const hasPeerHabits = habits.some((h: any) => normalizeApprovalMode(h.approval_mode) === "peer");
   const canReview = isAdmin || hasPeerHabits;
   const canReviewRef = useRef(canReview);
@@ -305,6 +308,12 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       cannot_approve_own: 'groups_err_cannot_approve_own',
       not_pending: 'groups_err_not_pending',
       nothing_today: 'groups_err_nothing_today',
+      invalid_title: 'groups_err_invalid_name',
+      invalid_target: 'groups_ch_err_target',
+      invalid_dates: 'groups_ch_err_dates',
+      challenge_limit: 'groups_ch_err_limit',
+      challenge_not_found: 'groups_ch_err_not_found',
+      habit_not_found: 'groups_ch_err_not_found',
     };
     for (const [code, key] of Object.entries(codes)) if (msg.includes(code)) return t(key);
     return msg || t(fallbackKey);
@@ -846,7 +855,6 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   const todayLogList = Object.entries(todayLogs).filter(([hid]) => todayIds.has(hid)).map(([, l]) => l);
   const todayDoneCount = todayLogList.filter((l) => l.completed && (l.status === "approved" || l.status === "auto")).length;
   const todayPendingCount = todayLogList.filter((l) => l.completed && l.status === "pending").length;
-  const isOffDay = makeIsOffDay(habits);
 
   // Tekshirish: sardor — hammasi; a'zo — "peer" odatlarda boshqalarniki
   const reviewItems = reviewableItems(pendingApprovals, habits, profile.id, isAdmin);
@@ -871,6 +879,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     activeTab: currentTab, setActiveTab,
     members, setMembers, habits, setHabits,
     ...social,
+    ...challenges,
     scoreLogs, weekWinner, weekWinnerName, ranking, rankingTopPoints, ratingLimited, myWeek, ratingPeriod, setRatingPeriod,
     todayLogs, setTodayLogs, recentRejections, todayDoneCount, todayPendingCount,
     pendingApprovals, setPendingApprovals, approvingIds,

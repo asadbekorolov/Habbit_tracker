@@ -1,9 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLang } from "../store/LangContext";
-import {
-  Bell as BellIcon, Check, Trash2, X, CheckCheck, Zap, MessageSquare,
-  Users, UserPlus, Target, Flame, Lock, BellRing, Megaphone, XCircle
-} from "lucide-react";
+import { Bell as BellIcon, Check, Trash2, X, CheckCheck, Zap, MessageSquare, Users, UserPlus, Target, Flame, Lock, BellRing, Megaphone, XCircle, Trophy, Flag } from "lucide-react";
 import { supabase } from "../services/supabase";
 import { nativeNotificationService } from "../services/nativeNotificationService";
 import type { Profile } from "../services/supabase";
@@ -45,6 +42,9 @@ const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   group_nudge:           { icon: BellRing, color: '#FBBF24', bg: 'rgba(251,191,36,0.13)' },
   group_announcement:    { icon: Megaphone, color: '#FBBF24', bg: 'rgba(251,191,36,0.13)' },
   group_rejected:        { icon: XCircle, color: '#F87171', bg: 'rgba(248,113,113,0.13)' },
+  group_challenge:       { icon: Flag, color: '#A78BFA', bg: 'rgba(167,139,250,0.13)' },
+  group_challenge_goal:  { icon: Target, color: 'var(--color-emerald-400)', bg: 'rgb(var(--brand-light-rgb) / 0.12)' },
+  group_challenge_done:  { icon: Trophy, color: '#FBBF24', bg: 'rgba(251,191,36,0.13)' },
 };
 
 function timeAgo(dateStr: string, t: (k: any) => string): string {
@@ -68,13 +68,19 @@ function formatNotif(n: Pick<AppNotification, 'title' | 'body' | 'type'>, t: (k:
       return { title: n.title, body: t('notif_group_announcement').replace('{text}', n.body) };
     case 'group_rejected':
       return { title: n.title, body: t('notif_group_rejected').replace('{habit}', cleanHabitName(n.body)) };
+    case 'group_challenge':
+      return { title: n.title, body: t('notif_group_challenge').replace('{title}', n.body) };
+    case 'group_challenge_goal':
+      return { title: n.title, body: t('notif_group_challenge_goal').replace('{title}', n.body) };
+    case 'group_challenge_done':
+      return { title: n.title, body: t('notif_group_challenge_done').replace('{title}', n.body) };
     default:
       return { title: n.title, body: n.body };
   }
 }
 
 function triggerNativeNotif(title: string, body: string, type: string) {
-  const important = ['telegram_request', 'follow', 'group_approval', 'group_nudge', 'group_announcement', 'group_rejected'];
+  const important = ['telegram_request', 'follow', 'group_approval', 'group_nudge', 'group_announcement', 'group_rejected', 'group_challenge', 'group_challenge_goal', 'group_challenge_done'];
   const channelId = important.includes(type) ? 'social' : 'habits';
 
   nativeNotificationService.scheduleLocal(
