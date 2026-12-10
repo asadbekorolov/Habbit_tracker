@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMyGroupsQuery, queryKeys } from "../../hooks/queries";
 import { motion } from "framer-motion";
 import { useLang } from "../../store/LangContext";
-import { Users, Plus, LogIn, Crown, Loader2, ChevronRight, AlertTriangle, RotateCw, ArrowLeft, GraduationCap } from "lucide-react";
+import { Users, Plus, LogIn, Crown, Loader2, ChevronRight, AlertTriangle, RotateCw, ArrowLeft, GraduationCap, HeartHandshake } from "lucide-react";
 import { createGroup, joinGroup, setGroupKind } from "../../services/db";
 import { toast } from "sonner";
 import { trackEvent } from "../../utils/analytics";
@@ -211,6 +211,16 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
         subtitle={t('groups_sub')}
         actions={
           <>
+            {/* Ota-ona ko'rinishi (G15) */}
+            <button
+              type="button"
+              onClick={() => navigate("/family")}
+              aria-label={t('family_title')}
+              title={t('family_title')}
+              className="w-10 h-10 rounded-2xl bg-slate-900/60 border border-slate-800 text-slate-300 flex items-center justify-center active:scale-95 cursor-pointer"
+            >
+              <HeartHandshake size={17} />
+            </button>
             <button
               type="button"
               onClick={() => { setShowJoin(true); setError(""); }}

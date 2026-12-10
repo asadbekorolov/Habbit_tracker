@@ -141,7 +141,8 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 | **G12** ✅ | Izohlar + ovozli isbot | A7, B7 (074) | Lentada muloqot, qiroat/til mashqi isboti |
 | **G13** ✅ | Android push | A6 (075) | Ilova yopiq bo'lsa ham guruh xabarlari keladi |
 | **G14** ✅ | A'zolar limiti | F5 (076) | Bepul 30, Star bilan 200 — monetizatsiya |
-| keyin | Kengayish | E7, E8 | Muassasa darajasi |
+| **G15** ✅ | Ota-ona ko'rinishi | E8 (077) | Ota-ona farzandining sinf natijasini ko'radi |
+| keyin | Kengayish | E7 | Muassasa darajasi |
 
 **A6 (FCM push)** alohida ish: Firebase loyiha + `google-services.json` + server kaliti. U G5 bilan
 parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
@@ -248,3 +249,10 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
   (push ham). Star tugasa hech kim chiqarilmaydi — faqat yangi a'zo kirmaydi.
   Sardorlarga A'zolar yorlig'ida sig'im kartasi (80% dan ogohlantirish,
   egasiga "Star olish").
+- **G15** (077): ota-ona ko'rinishi — rozilik: o'quvchi o'zi bir martalik kod
+  yaratadi (10 belgi, 48 soat, yangisi eskisini bekor qiladi). Ota-ona
+  Guruhlar → Oila'da kodni kiritadi; o'quvchiga xabar boradi (kod begonaga
+  tushsa — uzadi). Ota-ona faqat farzandining sinf guruhlaridagi odatlar va
+  uning belgilarini ko'radi (14 kun, bugungi holat); do'stlar guruhlari,
+  lenta, izohlar, boshqa o'quvchilar — yo'q. Ikki tomon istalgan payt uzadi.
+  Kod taxminidan himoya: kuniga 10 ta noto'g'ri urinish.
