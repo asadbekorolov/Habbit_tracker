@@ -2330,4 +2330,6 @@ export const ru: Dict = {
   groups_comment_rule: "Пишите коротко и уважительно",
   notif_group_comment: "{name} прокомментировал(а) ваше выполнение",
   notif_group_comment_report: "Пожаловались на комментарий: {name}",
+  push_channel_groups: "Группы",
+  push_channel_groups_desc: "Напоминания, объявления, комментарии, соревнования и награды",
 }

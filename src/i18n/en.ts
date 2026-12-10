@@ -2330,4 +2330,6 @@ export const en: Dict = {
   groups_comment_rule: "Keep it short and kind",
   notif_group_comment: "{name} commented on your completion",
   notif_group_comment_report: "A comment by {name} was reported",
+  push_channel_groups: "Groups",
+  push_channel_groups_desc: "Nudges, announcements, comments, challenges and badges",
 }

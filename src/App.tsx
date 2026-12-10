@@ -45,6 +45,7 @@ import { GroupInviteGate, GroupInviteRoute } from "./features/groups/GroupInvite
 import { IncomingPackLinks } from "./features/habits/IncomingPackLinks";
 import { OpenInAppBanner } from "./features/habits/OpenInAppBanner";
 import { nativeNotificationService } from "./services/nativeNotificationService";
+import { initPush, stopPush } from "./services/pushService";
 import { notificationService } from "./services/notificationService";
 import { useHaptics } from "./hooks/useHaptics";
 import { useStreakCelebration } from "./hooks/useStreakCelebration";
@@ -367,6 +368,14 @@ export default function App() {
     }
   }, [activeTab, profile?.id]);
 
+  // Android push (G13): kirgandan keyin token, til o'zgarsa — yangilanadi
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  useEffect(() => {
+    if (!profile?.id) return;
+    initPush({ lang, onOpen: (link) => navigateRef.current(`/${link}`) });
+  }, [profile?.id, lang]);
+
   useEffect(() => {
     if (!profile) return;
     const handler = () => {
@@ -394,6 +403,7 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    await stopPush();
     try {
       await signOutUser();
     } catch (e) {

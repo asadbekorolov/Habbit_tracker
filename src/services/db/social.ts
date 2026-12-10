@@ -315,3 +315,14 @@ export async function getTelegramContact(userId: string): Promise<{ has_telegram
   if (error) return { has_telegram: false, username: null }
   return data as { has_telegram: boolean; username: string | null }
 }
+
+// ─── ANDROID PUSH (FCM, 075) ─────────────────────────────────
+export async function registerPushDevice(token: string, lang: string, platform: 'android' | 'ios' = 'android') {
+  const { error } = await supabase.rpc('register_push_device', { p_token: token, p_platform: platform, p_lang: lang })
+  if (error) throw error
+}
+
+export async function unregisterPushDevice(token: string) {
+  const { error } = await supabase.rpc('unregister_push_device', { p_token: token })
+  if (error) throw error
+}

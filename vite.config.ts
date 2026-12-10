@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import path from 'path'
+import fs from 'fs'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 
@@ -30,6 +31,10 @@ export default defineConfig(({ mode }) => ({
     drop: mode === 'production' ? ['console', 'debugger'] : [],
   },
   assetsInclude: ['**/*.svg', '**/*.csv'],
+  // Android push (G13): Firebase fayli bo'lsagina push yoqiladi
+  define: {
+    __FCM_ENABLED__: JSON.stringify(fs.existsSync(path.resolve(__dirname, 'android/app/google-services.json'))),
+  },
   build: {
     sourcemap: mode !== 'production',
     rollupOptions: {

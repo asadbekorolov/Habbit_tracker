@@ -139,7 +139,8 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 | **G10** ✅ | Boshqaruv + hisobot | F3, F4, F6, E5, G1, G2 (072) | Sardor guruhni nazorat qiladi, hisobot beradi |
 | **G11** ✅ | Musobaqa + nishonlar | D6, D8, G3 (073) | Jamoaviy raqobat va uzoq muddatli motivatsiya |
 | **G12** ✅ | Izohlar + ovozli isbot | A7, B7 (074) | Lentada muloqot, qiroat/til mashqi isboti |
-| keyin | Kengayish | A6 (FCM), E7, E8, F5 | Muassasa darajasi |
+| **G13** ✅ | Android push | A6 (075) | Ilova yopiq bo'lsa ham guruh xabarlari keladi |
+| keyin | Kengayish | E7, E8, F5 | Muassasa darajasi |
 
 **A6 (FCM push)** alohida ish: Firebase loyiha + `google-services.json` + server kaliti. U G5 bilan
 parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
@@ -234,3 +235,8 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
   sardorlarga xabar. Ovozli isbot: ilovada 90 soniyagacha yoziladi (Opus,
   32 kbit/s), rasm bilan bir xil ombor va tozalash; odatga "ovoz talab
   qilinsin" qo'yiladi. Lentada va tasdiqlash yorlig'ida tinglanadi.
+- **G13** (075): Android push (FCM). Guruh bildirishnomasi yozilganda trigger
+  pg_net orqali Vercel `/api/push` ni chaqiradi, u FCM HTTP v1 ga yuboradi
+  (kutubxonasiz JWT). Matn qurilma tilida, faqat server funksiyalari yozgan
+  bildirishnomalar (spam himoyasi), ovozsiz guruhdan yo'q. Firebase fayli
+  bo'lmasa push o'chiq — ilova yiqilmaydi. Sozlash: `docs/push-setup.md`.

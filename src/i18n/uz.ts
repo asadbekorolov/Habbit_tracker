@@ -2328,6 +2328,8 @@ export const uz = {
   groups_comment_rule: "Qisqa va hurmatli yozing",
   notif_group_comment: "{name} bajarilishingizga izoh qoldirdi",
   notif_group_comment_report: "{name} izohiga shikoyat qilindi",
+  push_channel_groups: "Guruhlar",
+  push_channel_groups_desc: "Turtki, e'lon, izoh, musobaqa va nishonlar",
 }
 
 export type Dict = typeof uz
