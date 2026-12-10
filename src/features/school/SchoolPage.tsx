@@ -26,8 +26,19 @@ const barColor = (p: number | null) => (p === null ? "bg-white/10" : p >= 80 ? "
 function Ranking({ s }: { s: SchoolState }) {
   const { t } = useLang();
   const confirm = useConfirmTap();
-  const { overview, overviewLoading, days, setDays, detach, busy } = s;
+  const { overview, overviewLoading, overviewError, loadOverview, days, setDays, detach, busy } = s;
   if (!overview) {
+    if (overviewError && !overviewLoading) {
+      return (
+        <div className="card-surface p-6 flex flex-col items-center gap-3">
+          <AlertTriangle size={22} style={{ color: "var(--coral-red)" }} />
+          <p className="text-sm text-center" style={{ color: "var(--foreground)" }}>{t('school_err_load')}</p>
+          <button type="button" onClick={loadOverview} className="flex items-center gap-1.5 px-4 min-h-10 rounded-xl text-sm font-medium bg-white/5" style={{ color: "var(--foreground)" }}>
+            <RotateCw size={14} /> {t('retry')}
+          </button>
+        </div>
+      );
+    }
     return overviewLoading
       ? <div className="card-surface p-8 flex justify-center"><Loader2 size={20} className="animate-spin text-emerald-400" /></div>
       : null;
@@ -40,10 +51,10 @@ function Ranking({ s }: { s: SchoolState }) {
       <div className="flex items-center gap-2">
         <Trophy size={15} className="text-amber-400 shrink-0" />
         <span className="flex-1 min-w-0 text-sm font-semibold truncate" style={{ color: "var(--foreground)" }}>{t('school_ranking')}</span>
-        <div className="flex rounded-xl bg-white/[0.05] p-0.5 shrink-0">
+        <div className="flex rounded-xl bg-white/[0.05] shrink-0">
           {SCHOOL_PERIODS.map((d) => (
             <button key={d} type="button" onClick={() => setDays(d)} aria-pressed={days === d}
-              className={`h-8 px-2.5 rounded-lg text-xs font-medium ${days === d ? "bg-white/[0.12]" : ""}`}
+              className={`h-9 px-2.5 rounded-xl text-xs font-medium ${days === d ? "bg-white/[0.12]" : ""}`}
               style={{ color: days === d ? "var(--foreground)" : "var(--muted-foreground)" }}>
               {t('school_days').replace('{n}', String(d))}
             </button>
@@ -119,7 +130,7 @@ function OwnerPanel({ s }: { s: SchoolState }) {
   return (
     <section className="card-surface p-3.5 flex flex-col gap-2.5">
       {editing ? (
-        <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); rename(name).then(() => setEditing(false)); }}>
+        <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); rename(name).then((ok) => { if (ok) setEditing(false); }); }}>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus aria-label={t('school_name')}
             className="flex-1 min-w-0 h-10 rounded-xl px-3 text-sm bg-white/[0.05] border border-white/[0.08] outline-none focus:border-emerald-400/40"
             style={{ color: "var(--foreground)" }} />

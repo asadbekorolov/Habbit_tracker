@@ -66,3 +66,58 @@ o'zgartiradi (066); maqsad maydonini tozalab yozish mumkin; `getRecentRejections
 `setMemberGoal`/`getMemberGoals` o'chirildi; realtime hodisalar 0,7 soniyada
 bitta yangilanishga yig'iladi, "kutilmoqda" logi ballarni qayta yuklamaydi.
 Qattiq yozilgan `"A'zo"` G3 da rollar kalitlariga o'tgan edi.
+
+## 2-qism. G4–G16 dan keyingi audit — 2026-12-10 (079 va ilova)
+
+Uch yo'nalish: SQL (xavfsizlik, to'g'rilik, tezlik), ilova mantig'i, UI/tarjima.
+Har bir topilma kodda qo'lda tasdiqlandi.
+
+**Tuzatildi — baza (079):**
+- Soxta push: `notifications` ga mijoz istalgan turdagi (`group_*` ham) yozuv
+  qo'shib, `/api/push` orqali boshqa odamga push yubora olardi. Endi mijoz faqat
+  `follow` va `contact_request` yozadi, o'ziga emas.
+- `member_goals` mijoz uchun yozuvdan yopildi (`current_target = 0` haftalik
+  sovrinni bo'lardi, takror qatorlar ballni ko'paytirardi); sovrin so'rovida
+  `NULLIF` va bitta maqsad.
+- Haftalik sovrin: sinfda o'qituvchi (kuzatuvchi) qatnashmaydi va a'zolar sonida
+  hisoblanmaydi.
+- Bitta belgidagi miqdor: maqsadning 10 barobari, kamida 100 (trigger).
+- Chiqarilgan a'zo 30 kun ochiq guruhga kod bilan qayta kira olmaydi
+  (`group_kicks`); so'rov rejimida sardor tasdiqlasa — mumkin.
+- `group_members` to'g'ridan-to'g'ri DELETE yopildi (egasi "egalikni topshirish"ni
+  chetlab o'tardi).
+- Indekslar: `group_habit_logs (group_id, log_date)`, `(group_id, user_id, log_date)`,
+  `group_members (user_id)`, `group_habits (group_id)`.
+- `guardian_child_report`: arxiv sanasi Toshkent vaqtida.
+
+**Tuzatildi — ilova:**
+- Reyting, seriya, haftalik xulosa, musobaqa va oylik statistika 1000 qatordan
+  keyin jimgina kesilardi — endi sahifalab yuklanadi.
+- Realtime kanal nomi har ulanishda yangi (co-admin uchun jonli yangilanish
+  o'chib qolardi).
+- Ovoz yozuvchi: ruxsat kutilayotganda yopilsa yoki ikki marta bosilsa mikrofon
+  yoniq qolmaydi; `MediaRecorder` xatosi ushlanadi; havola bo'shatiladi.
+- Isbot havolalari 50 daqiqadan keyin o'zi yangilanadi (oldin "muddati o'tgan"
+  bo'lib qolardi).
+- Yarim tundan keyin ilova qayta ochilsa — guruh ma'lumoti yangi kun bilan
+  qayta yuklanadi.
+- Maktab reytingi va ota-ona hisobotida eski javob yangisini bosmaydi; maktab
+  reytingida xato/qayta urinish holati; nomni saqlash xato bersa oyna yopilmaydi.
+- Reaksiya xatosi faqat o'sha bosishni qaytaradi; chiqarilgandan keyin jamoa
+  ro'yxati, odat o'chirilgandan keyin tasdiq kutayotganlar darhol yangilanadi.
+- Foydalanuvchiga xom server xatosi ko'rsatilmaydi (`utils/friendlyError.ts`).
+- UI: so'zlar `font-mono` dan chiqarildi, aksent ranglari, QR yorlig'i, maktab
+  davr tugmalari 36px.
+
+**Qoldi (keyinroq):**
+- Majburiy rasm/ovozli isbot fayli serverda mavjudligi tekshirilmaydi (yo'lni
+  qo'lda yozib "isbot" berish mumkin) — `storage.objects` bilan tekshirish.
+- RLS siyosatlari har qatorda `is_group_member()` chaqiradi — katta hajmda
+  sekin; `group_id IN (SELECT my_group_ids())` ko'rinishiga o'tkazish.
+- Filtrli realtime DELETE hodisalari kelmaydi (chiqarilgan a'zo ekrani,
+  o'chirilgan izoh boshqalarda darhol yo'qolmaydi).
+- E'lon bildirishnomasi 10 daqiqalik chegarasini "o'chirib-qayta yozish" bilan
+  chetlab o'tish mumkin; musobaqa oxirgi kuni ertasi 09:00 gacha belgilansa ham
+  "tugadi" xabari yarim tunda ketadi.
+- Ba'zi yuklashlar xatoda jim (izohlar, tahlil xaritasi, musobaqalar) — bo'sh
+  holat ko'rinadi.

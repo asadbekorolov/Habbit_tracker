@@ -29,6 +29,8 @@ import { isScheduledOn, makeIsOffDay, reviewableItems, normalizeApprovalMode } f
 import { prepareProofImage } from "../../../utils/proofImage";
 import { normalizeGroupKind, observerIds as computeObservers, inactiveMembers, type GroupKind } from "../../../utils/groupKind";
 import { periodStart, rankMembers, type RatingPeriod, type ScoreLog } from "../../../utils/groupScore";
+import { realtimeTopic } from "../../../utils/realtimeTopic";
+import { friendlyError } from "../../../utils/friendlyError";
 
 export type MemberConfirm = "kick" | "transfer" | null;
 
@@ -194,7 +196,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       }
     };
     const channel = supabase
-      .channel('group:' + group.id)
+      .channel(realtimeTopic('group:' + group.id))
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'group_habit_logs', filter: `group_id=eq.${group.id}` },
@@ -229,7 +231,26 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       st.logs = st.scores = st.reactions = false;
       supabase.removeChannel(channel);
     };
-  }, [group.id, isAdmin]);
+  }, [group.id]);
+
+  // Ilova kechasi ochiq qolib, ertalab qaytilsa — kechagi belgilar "bugun"
+  // bo'lib ko'rinmasin: sana almashganda hammasi qayta yuklanadi.
+  const loadedDay = useRef(getTashkentToday());
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      const now = getTashkentToday();
+      if (now === loadedDay.current) return;
+      loadedDay.current = now;
+      loadAll();
+      socialRef.current.reloadFeed();
+      socialRef.current.refreshNudged();
+    };
+    document.addEventListener("visibilitychange", check);
+    const id = window.setInterval(check, 60_000);
+    return () => { document.removeEventListener("visibilitychange", check); window.clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [group.id]);
 
   function toLogMap(logs: any[]): Record<string, LogState> {
     const logMap: Record<string, LogState> = {};
@@ -371,7 +392,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       voice_required: 'groups_voice_required',
     };
     for (const [code, key] of Object.entries(codes)) if (msg.includes(code)) return t(key);
-    return msg || t(fallbackKey);
+    return friendlyError(e, t(fallbackKey));
   }
 
   // Guruh odati qo'shilganda/o'chirilganda shaxsiy odatlar ro'yxati ham yangilansin
@@ -509,6 +530,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     try {
       await deleteGroupHabit(habitId);
       setHabits((prev) => prev.filter((h) => h.id !== habitId));
+      setPendingApprovals((prev: any[]) => prev.filter((p: any) => p.group_habit_id !== habitId));
       refreshPersonalHabits();
     } catch (e: any) {
       toast.error(errText(e));
@@ -522,7 +544,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       await leaveGroup(group.id);
       onGroupRemoved(group.id);
     } catch (e: any) {
-      setLeaveError(e.message?.includes("owner_must_transfer") ? t('groups_err_owner_must_transfer') : (e.message || t('groups_err_generic')));
+      setLeaveError(e.message?.includes("owner_must_transfer") ? t('groups_err_owner_must_transfer') : friendlyError(e, t('groups_err_generic')));
       setLeaving(false);
     }
   }
@@ -535,7 +557,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       await deleteGroup(group.id);
       onGroupRemoved(group.id);
     } catch (e: any) {
-      setLeaveError(e.message || t('groups_err_generic'));
+      setLeaveError(friendlyError(e, t('groups_err_generic')));
       setDeletingGroup(false);
     }
   }
@@ -556,6 +578,10 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     try {
       await kickMember(group.id, userId);
       setMembers((prev) => prev.filter((m: any) => m.user_id !== userId));
+      // Server jamoadan ham chiqardi — ro'yxat filtri va sonlari darhol to'g'ri bo'lsin
+      setSubteams((prev: any[]) => prev.map((tm: any) => ({
+        ...tm, group_subteam_members: (tm.group_subteam_members || []).filter((x: any) => x.user_id !== userId),
+      })));
       closeMemberSheet();
     } catch (e: any) {
       toast.error(errText(e));
@@ -606,7 +632,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       setNewTeamEmoji("Zap");
       setShowCreateTeam(false);
     } catch (e: any) {
-      setError(e.message || t('groups_err_create_team'));
+      setError(friendlyError(e, t('groups_err_create_team')));
     } finally {
       setCreatingTeam(false);
     }
@@ -649,7 +675,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       }
       setManagingTeam(null);
     } catch (e: any) {
-      setError(e.message || t('groups_err_save'));
+      setError(friendlyError(e, t('groups_err_save')));
     } finally {
       setSavingTeamMembers(false);
     }

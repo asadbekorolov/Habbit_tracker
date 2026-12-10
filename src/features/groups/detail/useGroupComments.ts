@@ -7,6 +7,7 @@ import {
   getGroupComments, addGroupComment, deleteGroupComment, reportGroupComment, restoreGroupComment, type GroupComment,
 } from "../../../services/db";
 import type { FeedEvent } from "../../../utils/groupFeed";
+import { realtimeTopic } from "../../../utils/realtimeTopic";
 
 export const COMMENT_MAX = 140;
 
@@ -35,7 +36,7 @@ export function useGroupComments(opts: {
   // Realtime: guruh izohlari o'zgarsa — qayta yuklash (RLS yashiringanlarni o'zi filtrlaydi)
   useEffect(() => {
     const ch = supabase
-      .channel('group-comments:' + group.id)
+      .channel(realtimeTopic('group-comments:' + group.id))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'group_log_comments', filter: `group_id=eq.${group.id}` }, () => reload())
       .subscribe();
     return () => { supabase.removeChannel(ch); };

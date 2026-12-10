@@ -2425,6 +2425,7 @@ export const uz = {
   school_err_generic: "Xatolik yuz berdi. Qayta urinib ko'ring",
   school_err_load: "Maktab ma'lumotini yuklab bo'lmadi",
   notif_school_class_joined: "\"{name}\" sinfi maktabingizga ulandi",
+  svc_group_kicked: "Siz bu guruhdan chiqarilgansiz. Sardordan so'rang",
 }
 
 export type Dict = typeof uz

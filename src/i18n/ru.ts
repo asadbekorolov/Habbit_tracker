@@ -2427,4 +2427,5 @@ export const ru: Dict = {
   school_err_generic: "Произошла ошибка. Попробуйте ещё раз",
   school_err_load: "Не удалось загрузить данные школы",
   notif_school_class_joined: "Класс «{name}» подключён к вашей школе",
+  svc_group_kicked: "Вас исключили из этой группы. Обратитесь к руководителю",
 }

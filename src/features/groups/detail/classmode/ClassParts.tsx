@@ -113,7 +113,7 @@ export function GroupKindSheet({ s }: { s: GroupDetailState }) {
 }
 
 /** Oq fonda QR (chetida bo'sh hoshiya — skanerlar uchun shart) */
-export function QrSvg({ text, size = 240 }: { text: string; size?: number }) {
+export function QrSvg({ text, size = 240, label = "QR" }: { text: string; size?: number; label?: string }) {
   const path = useMemo(() => {
     try {
       const m = qrMatrix(text);
@@ -126,7 +126,7 @@ export function QrSvg({ text, size = 240 }: { text: string; size?: number }) {
   }, [text]);
   if (!path) return null;
   return (
-    <svg viewBox={`0 0 ${path.n} ${path.n}`} width={size} height={size} role="img" aria-label="QR"
+    <svg viewBox={`0 0 ${path.n} ${path.n}`} width={size} height={size} role="img" aria-label={label}
       shapeRendering="crispEdges" style={{ background: "#fff", borderRadius: 12, maxWidth: "100%", height: "auto" }}>
       <path d={path.d} fill="#000" />
     </svg>
@@ -140,7 +140,7 @@ export function InviteQrSheet({ open, onClose, s }: { open: boolean; onClose: ()
     <Sheet open={open} onClose={onClose} size="lg" title={groupName} description={t("groups_qr_hint")}
       icon={<QrCode className="w-5 h-5" />} tone="neutral">
       <div className="flex flex-col items-center gap-4 py-2">
-        {inviteLink && <QrSvg text={inviteLink} size={300} />}
+        {inviteLink && <QrSvg text={inviteLink} size={300} label={t('groups_qr_show')} />}
         <div className="text-center">
           <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>{t("groups_invite_code")}</p>
           <p className="text-3xl font-black font-mono tracking-[0.25em]" style={{ color: "var(--foreground)" }}>{inviteCode || "—"}</p>

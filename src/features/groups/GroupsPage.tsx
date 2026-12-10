@@ -16,6 +16,7 @@ import { GroupDetail } from "./detail/GroupDetail";
 import { navHistory } from "../../services/navHistory";
 import { popBack } from "../../utils/navStack";
 import { normalizeGroupCode, PENDING_GROUP_INVITE_EVENT, takePendingGroupInvite } from "../../utils/groupInvite";
+import { friendlyError } from "../../utils/friendlyError";
 
 export function GroupsPage({ onUserClick }: GroupsPageProps) {
   const profile = useProfile();
@@ -104,7 +105,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
       // Darhol guruhga — "Bugun" yorlig'ida boshlash qadamlari kutadi
       openGroup(group.id);
     } catch (e: any) {
-      setError(e.message || t('groups_err_create'));
+      setError(friendlyError(e, t('groups_err_create')));
     } finally {
       setCreating(false);
     }
@@ -133,7 +134,7 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
       setShowJoin(false);
       openGroup(group.id);
     } catch (e: any) {
-      setError(e.message || t('groups_err_join'));
+      setError(friendlyError(e, t('groups_err_join')));
     } finally {
       setJoining(false);
     }

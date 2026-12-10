@@ -1,5 +1,5 @@
 // G15 — ota-ona ko'rinishi: ulanishlar, kod, farzand hisoboti.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   getMyFamilyLinks, createGuardianInvite, acceptGuardianInvite, removeGuardianLink, getChildReport, type FamilyLinks, type FamilyPerson,
@@ -28,6 +28,7 @@ export function useFamily(t: (k: any) => string, initialCode = "") {
   const [child, setChild] = useState<FamilyPerson | null>(null);
   const [report, setReport] = useState<{ name: string; groups: GroupSummary[]; today: string } | null>(null);
   const [reportLoading, setReportLoading] = useState(false);
+  const childReq = useRef<string | null>(null);
 
   const errText = (e: any) => {
     const msg = String(e?.message || "");
@@ -89,18 +90,23 @@ export function useFamily(t: (k: any) => string, initialCode = "") {
   }
 
   async function openChild(p: FamilyPerson | null) {
+    // Har ochilish — o'z so'rovi; boshqa farzand tanlansa eski javob tashlanadi
+    const key = p ? `${p.link_id}:${Date.now()}` : null;
+    childReq.current = key;
     setChild(p);
     setReport(null);
-    if (!p) return;
+    if (!p) { setReportLoading(false); return; }
     setReportLoading(true);
     try {
       const r = await getChildReport(p.user_id, 14);
+      if (childReq.current !== key) return;
       setReport({ name: r.name, groups: summarizeReport(r), today: r.today });
     } catch (e) {
+      if (childReq.current !== key) return;
       toast.error(errText(e));
       setChild(null);
     } finally {
-      setReportLoading(false);
+      if (childReq.current === key) setReportLoading(false);
     }
   }
 

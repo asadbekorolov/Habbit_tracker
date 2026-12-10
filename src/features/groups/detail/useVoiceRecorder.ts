@@ -15,6 +15,9 @@ export function useVoiceRecorder() {
   const stream = useRef<MediaStream | null>(null);
   const startedAt = useRef(0);
   const tick = useRef<number | null>(null);
+  // Har start() — yangi raqam; clear()/yopilish eskisini bekor qiladi
+  const attempt = useRef(0);
+  const clipUrl = useRef<string | null>(null);
 
   const stopTracks = () => {
     stream.current?.getTracks().forEach((tr) => tr.stop());
@@ -23,10 +26,12 @@ export function useVoiceRecorder() {
   };
 
   const clear = useCallback(() => {
+    attempt.current++;
     if (rec.current && rec.current.state !== "inactive") { rec.current.onstop = null; rec.current.stop(); }
     rec.current = null;
     stopTracks();
-    setClip((prev) => { if (prev) URL.revokeObjectURL(prev.url); return null; });
+    if (clipUrl.current) { URL.revokeObjectURL(clipUrl.current); clipUrl.current = null; }
+    setClip(null);
     setStatus("idle");
     setElapsed(0);
     setError(null);
@@ -42,14 +47,26 @@ export function useVoiceRecorder() {
     if (!MR || !navigator.mediaDevices?.getUserMedia) { setError("unsupported"); return; }
     const format = pickVoiceFormat((m) => MR.isTypeSupported(m));
     if (!format) { setError("unsupported"); return; }
+    const my = attempt.current;
+    let s: MediaStream;
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (e: any) {
-      setError(e?.name === "NotAllowedError" || e?.name === "SecurityError" ? "denied" : "failed");
+      if (my === attempt.current) setError(e?.name === "NotAllowedError" || e?.name === "SecurityError" ? "denied" : "failed");
       return;
     }
+    // Ruxsat kutilayotganda oyna yopildi yoki qayta bosildi — bu oqim kerak emas
+    if (my !== attempt.current) { s.getTracks().forEach((tr) => tr.stop()); return; }
+    stream.current = s;
     const chunks: Blob[] = [];
-    const r = new MR(stream.current, { mimeType: format.mime, audioBitsPerSecond: 32000 });
+    let r: MediaRecorder;
+    try {
+      r = new MR(s, { mimeType: format.mime, audioBitsPerSecond: 32000 });
+    } catch {
+      stopTracks();
+      setError("failed");
+      return;
+    }
     rec.current = r;
     r.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
     r.onstop = () => {
@@ -58,7 +75,9 @@ export function useVoiceRecorder() {
       rec.current = null;
       const blob = new Blob(chunks, { type: format.base });
       if (blob.size === 0 || ms < 800) { setStatus("idle"); setElapsed(0); return; }
-      setClip({ blob, url: URL.createObjectURL(blob), seconds: clampVoiceSeconds(ms), format });
+      const url = URL.createObjectURL(blob);
+      clipUrl.current = url;
+      setClip({ blob, url, seconds: clampVoiceSeconds(ms), format });
       setStatus("ready");
     };
     startedAt.current = Date.now();
@@ -74,6 +93,8 @@ export function useVoiceRecorder() {
 
   // Komponent yopilsa — mikrofon o'chsin
   useEffect(() => () => {
+    attempt.current++;
+    if (clipUrl.current) URL.revokeObjectURL(clipUrl.current);
     if (rec.current && rec.current.state !== "inactive") { rec.current.onstop = null; rec.current.stop(); }
     stopTracks();
   }, []);

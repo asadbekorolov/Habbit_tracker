@@ -11,6 +11,7 @@ import { ConfirmIconButton } from "./ConfirmIconButton";
 import { Sheet } from "./Sheet";
 import { cleanHabitName } from "./HabitIcon";
 import { isBadgeKey } from "../utils/groupCompete";
+import { realtimeTopic } from "../utils/realtimeTopic";
 
 interface NotificationBellProps {
   profile: Profile;
@@ -50,7 +51,7 @@ const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   group_join_approved:   { icon: Check, color: 'var(--color-emerald-400)', bg: 'rgb(var(--brand-light-rgb) / 0.12)' },
   group_join_rejected:   { icon: XCircle, color: '#F87171', bg: 'rgba(248,113,113,0.13)' },
   group_badge:           { icon: Award, color: '#FBBF24', bg: 'rgba(251,191,36,0.13)' },
-  group_comment:         { icon: MessageCircle, color: '#34D399', bg: 'rgba(52,211,153,0.13)' },
+  group_comment:         { icon: MessageCircle, color: 'var(--color-emerald-400)', bg: 'rgb(var(--brand-light-rgb) / 0.12)' },
   group_comment_report:  { icon: ShieldAlert, color: '#F87171', bg: 'rgba(248,113,113,0.13)' },
   group_full:            { icon: Users, color: '#FB7185', bg: 'rgba(251,113,133,0.13)' },
   guardian_linked:       { icon: HeartHandshake, color: '#38BDF8', bg: 'rgba(56,189,248,0.13)' },
@@ -131,7 +132,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
   useEffect(() => {
     fetchNotifications();
     const channel = supabase
-      .channel('notif:' + profile.id)
+      .channel(realtimeTopic('notif:' + profile.id))
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` },

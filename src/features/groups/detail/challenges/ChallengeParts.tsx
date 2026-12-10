@@ -1,5 +1,5 @@
 // G7: musobaqalar, guruh seriyasi va haftalik xulosa kartalari + oynalar.
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   Flag, Target, Plus, ChevronRight, Flame, Moon, CalendarCheck, Crown, TrendingUp, Share2, X, Loader2,
   Trash2, Check, AlertTriangle, CheckCircle2, Circle, Trophy,
@@ -166,7 +166,7 @@ export function WeekSummaryCard({ s }: { s: GroupDetailState }) {
               <p className="flex-1 min-w-0 text-xs truncate" style={{ color: "var(--foreground)" }}>
                 <span style={{ color: "var(--muted-foreground)" }}>{t("groups_week_winner")}: </span>{person(top.userId)}
               </p>
-              <span className="text-xs font-mono shrink-0" style={{ color: "var(--foreground)" }}>{top.points} {t("groups_points")}</span>
+              <span className="text-xs font-mono shrink-0" style={{ color: "var(--foreground)" }}>{top.points} <span className="font-sans">{t("groups_points")}</span></span>
             </div>
           )}
           {improved && (
@@ -211,7 +211,7 @@ function ChallengeCard({ s, c }: { s: GroupDetailState; c: Challenge }) {
             {reached ? t("groups_ch_goal_reached") : `${Math.min(100, Math.round((total / target) * 100))}%`}
           </span>
           <span className="text-xs font-mono" style={{ color: "var(--foreground)" }}>
-            {fmt(total)} / {fmt(target)} {unitOf(s, c)}
+            {fmt(total)} / {fmt(target)} <span className="font-sans">{unitOf(s, c)}</span>
           </span>
         </div>
         <Bar pct={(total / target) * 100} />
@@ -288,7 +288,7 @@ export function ChallengesSection({ s }: { s: GroupDetailState }) {
 
 // ── Musobaqa tafsiloti ───────────────────────────────────────────
 function Row({ s, uid, right, pct, rank, highlight }: {
-  s: GroupDetailState; uid: string; right: string; pct: number; rank?: number; highlight?: boolean;
+  s: GroupDetailState; uid: string; right: ReactNode; pct: number; rank?: number; highlight?: boolean;
 }) {
   const p = s.profileById[uid];
   return (
@@ -327,7 +327,7 @@ export function ChallengeSheet({ s }: { s: GroupDetailState }) {
         <>
           <div className="rounded-2xl bg-white/[0.04] p-4 mb-4">
             <p className="text-2xl font-semibold font-mono" style={{ color: "var(--foreground)" }}>
-              {fmt(total)} <span className="text-sm opacity-60">/ {fmt(target)} {unitOf(s, c)}</span>
+              {fmt(total)} <span className="text-sm opacity-60">/ {fmt(target)} <span className="font-sans">{unitOf(s, c)}</span></span>
             </p>
             <div className="mt-2"><Bar pct={(total / target) * 100} /></div>
             {(c.goal_reached_at || total >= target) && (
@@ -340,7 +340,7 @@ export function ChallengeSheet({ s }: { s: GroupDetailState }) {
           ) : (
             <div className="flex flex-col gap-1">
               {shown.map((r) => (
-                <Row key={r.userId} s={s} uid={r.userId} rank={r.rank} right={`${fmt(r.amount)} ${unitOf(s, c)}`.trim()}
+                <Row key={r.userId} s={s} uid={r.userId} rank={r.rank} right={<>{fmt(r.amount)} <span className="font-sans">{unitOf(s, c)}</span></>}
                   pct={(r.amount / maxA) * 100} highlight={r.userId === profile.id} />
               ))}
             </div>

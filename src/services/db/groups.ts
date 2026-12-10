@@ -4,7 +4,7 @@
 import { supabase } from '../supabase'
 import { tashkentTodayAnchor, toDateStr } from '../../utils/date'
 import { st } from '../../utils/serviceT'
-import { PUBLIC_PROFILE_COLUMNS } from './core'
+import { PUBLIC_PROFILE_COLUMNS, fetchAllPages } from './core'
 
 // ─── GROUPS ────────────────────────────────────────────────
 // Yaratish va qo'shilish faqat server RPC orqali (064-migratsiya): guruh,
@@ -29,6 +29,7 @@ export async function joinGroup(inviteCode: string, _userId?: string): Promise<{
     if (msg.includes('already_member')) throw new Error(st('svc_group_already_member'))
     if (msg.includes('invite_expired')) throw new Error(st('svc_group_invite_expired'))
     if (msg.includes('request_limit')) throw new Error(st('svc_group_request_limit'))
+    if (msg.includes('kicked_from_group')) throw new Error(st('svc_group_kicked'))
     throw new Error(st('svc_group_join_error'))
   }
   return data as { status: 'joined' | 'requested'; group: any }
@@ -93,14 +94,14 @@ export async function getGroupMembers(groupId: string) {
 // Ball mijozda hisoblanadi (utils/groupScore.ts): 1 bajarilish = 1 ball.
 // Eski loglarda approval_status bo'sh — ular tasdiqlangan hisoblanadi.
 export async function getGroupScoreLogs(groupId: string): Promise<{ user_id: string; log_date: string }[]> {
-  const { data, error } = await supabase
+  return fetchAllPages((from, to) => supabase
     .from('group_habit_logs')
-    .select('user_id, log_date')
+    .select('id, user_id, log_date')
     .eq('group_id', groupId)
     .eq('completed', true)
     .or('approval_status.is.null,approval_status.in.(approved,auto)')
-  if (error) throw error
-  return data || []
+    .order('id')
+    .range(from, to))
 }
 
 export type GroupWeekWinner = { user_id: string; display_name: string; score: number; reward: number; already_settled: boolean }
@@ -372,16 +373,15 @@ export async function getGroupChallenges(groupId: string, fromEnd: string) {
 
 /** Musobaqa muddatidagi tasdiqlangan loglar (miqdor bilan) */
 export async function getChallengeLogs(groupId: string, fromDate: string): Promise<{ user_id: string; log_date: string; group_habit_id: string; reps: number | null }[]> {
-  const { data, error } = await supabase
+  return fetchAllPages((from, to) => supabase
     .from('group_habit_logs')
-    .select('user_id, log_date, group_habit_id, reps')
+    .select('id, user_id, log_date, group_habit_id, reps')
     .eq('group_id', groupId)
     .eq('completed', true)
     .gte('log_date', fromDate)
     .or('approval_status.is.null,approval_status.in.(approved,auto)')
-    .limit(5000)
-  if (error) throw error
-  return (data || []) as any[]
+    .order('id')
+    .range(from, to))
 }
 
 export async function createGroupChallenge(groupId: string, c: {

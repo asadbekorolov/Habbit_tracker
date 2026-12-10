@@ -33,8 +33,8 @@ const STATE_ICON: Record<Exclude<HabitDayState, "off" | "missed">, { icon: typeo
 function cellColor(planned: number, done: number): string {
   if (planned === 0) return "rgba(255,255,255,0.04)";
   const r = done / planned;
-  if (r >= 1) return "rgba(52,211,153,0.85)";
-  if (r >= 0.5) return "rgba(52,211,153,0.45)";
+  if (r >= 1) return "rgb(var(--brand-light-rgb) / 0.85)";
+  if (r >= 0.5) return "rgb(var(--brand-light-rgb) / 0.45)";
   if (r > 0) return "rgba(251,191,36,0.45)";
   return "rgba(248,113,113,0.35)";
 }
@@ -56,7 +56,7 @@ function GroupReportCard({ g, t }: { g: GroupSummary; t: (k: any) => string }) {
       <div className="grid gap-1 mt-2.5" style={{ gridTemplateColumns: `repeat(${g.days.length}, minmax(0, 1fr))` }}>
         {g.days.map((d) => (
           <div key={d.date} className="h-6 rounded-md" style={{ background: cellColor(d.planned, d.done) }}
-            title={`${d.date}: ${d.done}/${d.planned}`} aria-label={`${d.date}: ${d.done}/${d.planned}`} />
+            role="img" title={`${d.date}: ${d.done}/${d.planned}`} aria-label={`${d.date}: ${d.done}/${d.planned}`} />
         ))}
       </div>
 

@@ -1,5 +1,5 @@
 // G16 — maktab: ro'yxat, tanlangan maktab reytingi, egasi amallari.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   getMySchools, createSchool, renameSchool, resetSchoolCode, deleteSchool, getSchoolOverview, detachClassFromSchool,
@@ -18,6 +18,8 @@ export function useSchool(t: (k: any) => string, initialId: string | null) {
   const [days, setDays] = useState<number>(7);
   const [overview, setOverview] = useState<SchoolOverview | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewError, setOverviewError] = useState(false);
+  const reqId = useRef(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
 
@@ -31,19 +33,22 @@ export function useSchool(t: (k: any) => string, initialId: string | null) {
   const currentId = current?.id || null;
 
   const loadOverview = useCallback(() => {
-    if (!currentId) { setOverview(null); return; }
+    const my = ++reqId.current;
+    if (!currentId) { setOverview(null); setOverviewLoading(false); return; }
     setOverviewLoading(true);
+    setOverviewError(false);
     getSchoolOverview(currentId, days)
-      .then(setOverview)
-      .catch((e) => { setOverview(null); toast.error(t(schoolErrKey(e))); })
-      .finally(() => setOverviewLoading(false));
+      // Davr yoki maktab almashsa — eski javob yangisini bosib ketmasin
+      .then((o) => { if (my === reqId.current) setOverview(o); })
+      .catch(() => { if (my === reqId.current) { setOverview(null); setOverviewError(true); } })
+      .finally(() => { if (my === reqId.current) setOverviewLoading(false); });
   }, [currentId, days]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadOverview(); }, [loadOverview]);
 
-  async function run(key: string, fn: () => Promise<void>) {
-    if (busy) return;
+  async function run(key: string, fn: () => Promise<void>): Promise<boolean> {
+    if (busy) return false;
     setBusy(key);
-    try { await fn(); } catch (e) { toast.error(t(schoolErrKey(e))); } finally { setBusy(null); }
+    try { await fn(); return true; } catch (e) { toast.error(t(schoolErrKey(e))); return false; } finally { setBusy(null); }
   }
 
   const create = () => run("create", async () => {
@@ -95,7 +100,7 @@ export function useSchool(t: (k: any) => string, initialId: string | null) {
   }
 
   return {
-    schools, loadError, reload, current, selectSchool: setSelectedId, days, setDays, overview, overviewLoading,
+    schools, loadError, reload, current, selectSchool: setSelectedId, days, setDays, overview, overviewLoading, overviewError, loadOverview,
     busy, newName, setNewName, create, rename, resetCode, remove, detach, shareCode, copyCode,
   };
 }

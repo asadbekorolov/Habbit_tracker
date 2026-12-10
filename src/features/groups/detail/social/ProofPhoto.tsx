@@ -1,6 +1,6 @@
 // Rasmli isbot: kichik rasm (bosilsa — to'liq ko'rinish). Rasm 14 kundan
 // keyin o'chiriladi — havola bo'lmasa "muddati o'tgan" belgisi.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ImageOff, Camera } from "lucide-react";
 import { Sheet } from "../../../../components/Sheet";
 import { useLang } from "../../../../store/LangContext";
@@ -9,6 +9,8 @@ export function ProofThumb({ path, url, size = 56 }: { path: string; url?: strin
   const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [broken, setBroken] = useState(false);
+  // Yangi (yangilangan) havola kelsa — qayta urinib ko'ramiz
+  useEffect(() => { setBroken(false); }, [url]);
 
   if (!url || broken) {
     return (

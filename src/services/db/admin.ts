@@ -3,6 +3,7 @@
 
 import { supabase } from '../supabase'
 import { tashkentTodayAnchor, toDateStr } from '../../utils/date'
+import { fetchAllPages } from './core'
 
 // ─── USER FEEDBACK ──────────────────────────────────────────
 export type FeedbackKind = 'bug' | 'suggestion' | 'question' | 'feedback'
@@ -152,12 +153,12 @@ export async function rejectGroupLog(logId: string, reason: string) {
 export async function getGroupMembersMonthlyStats(groupId: string) {
   const now = tashkentTodayAnchor()
   const firstDay = toDateStr(new Date(now.getFullYear(), now.getMonth(), 1))
-  const { data, error } = await supabase
+  return fetchAllPages<any>((from, to) => supabase
     .from('group_habit_logs')
-    .select('user_id, log_date, approval_status, completed, reps, group_habit_id, profiles!user_id(display_name, full_name, avatar_color, avatar_url), group_habits(name, emoji)')
+    .select('id, user_id, log_date, approval_status, completed, reps, group_habit_id, profiles!user_id(display_name, full_name, avatar_color, avatar_url), group_habits(name, emoji)')
     .eq('group_id', groupId)
     .gte('log_date', firstDay)
     .order('log_date')
-  if (error) throw error
-  return data || []
+    .order('id')
+    .range(from, to))
 }

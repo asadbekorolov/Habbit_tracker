@@ -328,6 +328,20 @@ To'liq tavsif: `docs/AVATAR_3D.md`.
   2. Telefonda sinalmagan: 3D tezligi, batareya, kuchsiz qurilmalar.
   3. Kiyimlar 3D modelda yo'q, shuning uchun Kiyimlar bo'limi hali yashirin. Janglar keyingi bosqichda.
 
+### 3.23. Guruhlar 2.0 (G4–G16) va audit — `docs/groups-vision-2026-12.md`
+
+- 13 bosqichda guruhlar to'liq qayta qurildi: lenta, reaksiya, turtki, e'lon (067);
+  rasmli isbot va tasdiqlash rejimlari (068); musobaqalar (069); sinf rejimi va
+  voyaga yetmaganlar himoyasi (070); taymer va Health Connect (071); qo'shilish
+  so'rovi, ovozsiz rejim, hisobot (072); jamoalar musobaqasi va nishonlar (073);
+  izohlar va ovozli isbot (074); Android push / FCM (075, `docs/push-setup.md`);
+  a'zolar limiti 30/200 Star (076); ota-ona ko'rinishi `/family` (077); maktab
+  qatlami `/school` (078); audit tuzatishlari (079, `docs/groups-audit-2026-12.md`
+  2-qism).
+- Migratsiyalar 063–079 foydalanuvchi tomonidan Supabase SQL editorida qo'lda
+  ishga tushiriladi (push'dan keyin). `android/app/google-services.json` — git'da
+  yo'q (ataylab), push uchun kerak.
+
 ## 4. Joriy holat
 
 - Kod: `main` = `idrok/refactor`, oxirgi kod commiti `09b96e8`. Testlar **185/185**, typecheck 0 xato.

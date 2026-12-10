@@ -13,6 +13,7 @@ import {
 } from "../../../utils/groupChallenge";
 import { groupStreak, weekSummary, type MemberSince } from "../../../utils/groupStreak";
 import { periodStart, type ScoreLog } from "../../../utils/groupScore";
+import { realtimeTopic } from "../../../utils/realtimeTopic";
 
 type T = (k: any) => string;
 export type ChallengeStart = "today" | "tomorrow" | "monday";
@@ -91,7 +92,7 @@ export function useGroupChallenges({ group, members, scoreLogs, isOffDay, t, err
     setChallengesLoaded(false);
     reloadChallenges();
     const channel = supabase
-      .channel("group-ch:" + group.id)
+      .channel(realtimeTopic("group-ch:" + group.id))
       .on("postgres_changes", { event: "*", schema: "public", table: "group_challenges", filter: `group_id=eq.${group.id}` },
         () => { reloadChallenges(); })
       .subscribe();

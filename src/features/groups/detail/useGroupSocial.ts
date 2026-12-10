@@ -79,9 +79,14 @@ export function useGroupSocial({ group, profileId, members, participantIds, habi
     }
   }
 
+  const reactReq = useRef(0);
   async function reloadReactions() {
+    const my = ++reactReq.current;
     const ids = feedLogsRef.current.map((l) => l.id);
-    try { setReactions(indexReactions(await getGroupReactions(group.id, ids))); } catch { /* keyingi yangilanishda */ }
+    try {
+      const rows = await getGroupReactions(group.id, ids);
+      if (my === reactReq.current) setReactions(indexReactions(rows)); // eskisi yangisini bosmasin
+    } catch { /* keyingi yangilanishda */ }
   }
   const feedLogsRef = useRef<FeedLog[]>([]);
   feedLogsRef.current = feedLogs;
@@ -116,12 +121,12 @@ export function useGroupSocial({ group, profileId, members, participantIds, habi
   }
 
   async function handleReact(logId: string, kind: ReactionKind) {
-    const before = reactions;
     setReactions((prev) => toggleReactionLocal(prev, logId, kind, profileId));
     try {
       await toggleGroupReaction(logId, kind);
     } catch (e: any) {
-      setReactions(before);
+      // Faqat shu bosishni qaytaramiz (boshqa reaksiyalar va realtime saqlansin)
+      setReactions((prev) => toggleReactionLocal(prev, logId, kind, profileId));
       toast.error(errText(e));
     }
   }
