@@ -138,6 +138,9 @@
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- G12: ovozli isbot (qiroat, til mashqi) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 <!-- Health Connect: ilova faqat qadam va uyquni o'qiydi. @capgo/capacitor-health
          plagini qo'shadigan qolgan 45 ta ruxsat birlashtirishda olib tashlanadi. -->

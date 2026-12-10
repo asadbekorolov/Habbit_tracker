@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLang } from "../store/LangContext";
-import { Bell as BellIcon, Check, Trash2, X, CheckCheck, Zap, MessageSquare, Users, UserPlus, Target, Flame, Lock, BellRing, Megaphone, XCircle, Trophy, Flag, Award } from "lucide-react";
+import { Bell as BellIcon, Check, Trash2, X, CheckCheck, Zap, MessageSquare, Users, UserPlus, Target, Flame, Lock, BellRing, Megaphone, XCircle, Trophy, Flag, Award, MessageCircle, ShieldAlert } from "lucide-react";
 import { supabase } from "../services/supabase";
 import { nativeNotificationService } from "../services/nativeNotificationService";
 import type { Profile } from "../services/supabase";
@@ -50,6 +50,8 @@ const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   group_join_approved:   { icon: Check, color: 'var(--color-emerald-400)', bg: 'rgb(var(--brand-light-rgb) / 0.12)' },
   group_join_rejected:   { icon: XCircle, color: '#F87171', bg: 'rgba(248,113,113,0.13)' },
   group_badge:           { icon: Award, color: '#FBBF24', bg: 'rgba(251,191,36,0.13)' },
+  group_comment:         { icon: MessageCircle, color: '#34D399', bg: 'rgba(52,211,153,0.13)' },
+  group_comment_report:  { icon: ShieldAlert, color: '#F87171', bg: 'rgba(248,113,113,0.13)' },
 };
 
 function timeAgo(dateStr: string, t: (k: any) => string): string {
@@ -87,13 +89,17 @@ function formatNotif(n: Pick<AppNotification, 'title' | 'body' | 'type'>, t: (k:
       return { title: n.title, body: t('notif_group_join_rejected') };
     case 'group_badge':
       return { title: n.title, body: t('notif_group_badge').replace('{name}', isBadgeKey(n.body) ? t(`groups_badge_${n.body}`) : n.body) };
+    case 'group_comment':
+      return { title: n.title, body: t('notif_group_comment').replace('{name}', n.body) };
+    case 'group_comment_report':
+      return { title: n.title, body: t('notif_group_comment_report').replace('{name}', n.body) };
     default:
       return { title: n.title, body: n.body };
   }
 }
 
 function triggerNativeNotif(title: string, body: string, type: string) {
-  const important = ['telegram_request', 'follow', 'group_approval', 'group_nudge', 'group_announcement', 'group_rejected', 'group_challenge', 'group_challenge_goal', 'group_challenge_done', 'group_join_request', 'group_join_approved', 'group_join_rejected', 'group_badge'];
+  const important = ['telegram_request', 'follow', 'group_approval', 'group_nudge', 'group_announcement', 'group_rejected', 'group_challenge', 'group_challenge_goal', 'group_challenge_done', 'group_join_request', 'group_join_approved', 'group_join_rejected', 'group_badge', 'group_comment', 'group_comment_report'];
   const channelId = important.includes(type) ? 'social' : 'habits';
 
   nativeNotificationService.scheduleLocal(

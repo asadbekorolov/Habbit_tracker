@@ -9,6 +9,7 @@ import { REACTION_KINDS, type FeedEvent, type ReactionKind } from "../../../../u
 import { shortDate } from "../../groupsShared";
 import { useProofUrls } from "../useProofUrls";
 import { ProofThumb } from "./ProofPhoto";
+import { CommentToggle, CommentThread, StoredVoice } from "./CommentParts";
 
 const REACTION_ICON: Record<ReactionKind, typeof Flame> = { fire: Flame, clap: PartyPopper, strong: BicepsFlexed };
 const REACTION_LABEL = { fire: "groups_react_fire", clap: "groups_react_clap", strong: "groups_react_strong" } as const satisfies Record<ReactionKind, string>;
@@ -134,8 +135,6 @@ function Reactions({ s, ev }: { s: GroupDetailState; ev: Extract<FeedEvent, { ki
   const own = ev.userId === profile.id;
   const byKind = reactions[ev.logId] || {};
   const kinds = own ? REACTION_KINDS.filter((k) => (byKind[k]?.length || 0) > 0) : REACTION_KINDS;
-  if (kinds.length === 0) return null;
-
   return (
     <div className="flex items-center gap-1.5 mt-2 ml-[42px]">
       {kinds.map((k) => {
@@ -154,6 +153,7 @@ function Reactions({ s, ev }: { s: GroupDetailState; ev: Extract<FeedEvent, { ki
           </button>
         );
       })}
+      <CommentToggle s={s} ev={ev} />
     </div>
   );
 }
@@ -222,7 +222,11 @@ export function GroupFeed({ s }: { s: GroupDetailState }) {
                     <span className="text-[11px] font-mono shrink-0" style={{ color: "var(--muted-foreground)" }}>{tashkentTime(ev.at)}</span>
                     {ev.proofPath && <ProofThumb path={ev.proofPath} url={proofUrls[ev.proofPath]} size={40} />}
                   </div>
+                  {ev.voicePath && (
+                    <div className="mt-2 ml-[42px]"><StoredVoice path={ev.voicePath} seconds={ev.voiceSeconds} t={t} compact /></div>
+                  )}
                   <Reactions s={s} ev={ev} />
+                  <CommentThread s={s} ev={ev} />
                 </div>
               );
             })}

@@ -13,11 +13,13 @@ export type FeedLog = {
   approval_status?: string | null;
   completed?: boolean | null;
   proof_path?: string | null;
+  voice_path?: string | null;
+  voice_seconds?: number | null;
   group_habits?: { name?: string | null; emoji?: string | null } | null;
 };
 
 export type FeedEvent =
-  | { kind: "done"; key: string; logId: string; userId: string; date: string; at: string; habitName: string; habitEmoji: string | null; proofPath: string | null }
+  | { kind: "done"; key: string; logId: string; userId: string; date: string; at: string; habitName: string; habitEmoji: string | null; proofPath: string | null; voicePath: string | null; voiceSeconds: number | null }
   | { kind: "streak"; key: string; userId: string; date: string; at: string; streak: number };
 
 export const REACTION_KINDS = ["fire", "clap", "strong"] as const;
@@ -81,6 +83,8 @@ export function buildFeed(opts: {
       habitName: l.group_habits?.name || "",
       habitEmoji: l.group_habits?.emoji ?? null,
       proofPath: l.proof_path || null,
+      voicePath: l.voice_path || null,
+      voiceSeconds: l.voice_seconds ?? null,
     });
   }
 

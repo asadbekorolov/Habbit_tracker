@@ -20,6 +20,7 @@ import { ChallengeSheet, CreateChallengeSheet } from "./challenges/ChallengePart
 import { GroupKindSheet, InviteQrSheet } from "./classmode/ClassParts";
 import { AutoVerifyPanel, TrustSheet } from "./verify/VerifyParts";
 import { InviteExpiry, JoinModeSheet, ReportSheet } from "./admin/AdminParts";
+import { VoiceProofField } from "./social/CommentParts";
 
 function tgHref(link: string): string {
   if (link.startsWith("@")) return `https://t.me/${link.slice(1)}`;
@@ -40,13 +41,14 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
   const proofHabit = proofHabitId ? habits.find(h => h.id === proofHabitId) : undefined;
   const needsCount = !!proofHabit && (proofHabit.target_value > 1 || !!proofHabit.unit);
   const ProofIcon = proofHabit ? getCategoryTheme(getHabitCategory(proofHabit.name, proofHabit.emoji)).icon : Target;
-  const closeProof = () => { setProofHabitId(null); setProofNote(""); setProofCount(1); s.clearProofPhoto(); };
+  const closeProof = () => { setProofHabitId(null); setProofNote(""); setProofCount(1); s.clearProofPhoto(); s.voice.clear(); };
   const photoInput = useRef<HTMLInputElement>(null);
   const [showQr, setShowQr] = useState(false);
   const proofMode = normalizeApprovalMode(proofHabit?.approval_mode);
   const proofDescription = isAdmin || proofMode === "auto" ? t('groups_proof_auto_note')
     : proofMode === "peer" ? t('groups_proof_peer_note') : t('groups_proof_pending_note');
   const photoMissing = !!proofHabit?.require_photo && !s.proofPhoto;
+  const voiceMissing = !!proofHabit?.require_voice && !s.voice.clip;
   const closeReject = () => { setRejectLogId(null); setRejectReason(""); setError(""); };
   const closeTgEdit = () => { setShowTgEdit(false); setError(""); };
   const roleLabel = isOwner ? t('groups_role_owner') : isAdmin ? t('groups_role_coadmin') : null;
@@ -173,7 +175,7 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
             <button type="button" onClick={closeProof} className={sheetBtn.secondary}>
               {t('cancel_short')}
             </button>
-            <button type="button" onClick={() => submitHabit()} disabled={submitting || s.preparingPhoto || photoMissing} className={sheetBtn.primary}>
+            <button type="button" onClick={() => submitHabit()} disabled={submitting || s.preparingPhoto || photoMissing || voiceMissing || s.voice.status === "recording"} className={sheetBtn.primary}>
               {submitting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
               {t('done_mark')}
             </button>
@@ -233,6 +235,9 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
             </button>
           )}
         </div>
+
+        {/* Ovozli isbot (074) — qiroat, til mashqi; talab qilinsa yoki ixtiyoriy */}
+        <VoiceProofField voice={s.voice} required={!!proofHabit?.require_voice} t={t} />
 
         <label className="text-xs font-medium mb-1.5 block" style={{ color: "var(--muted-foreground)" }}>{t('groups_proof_ph')}</label>
         <textarea
@@ -594,12 +599,14 @@ export function GroupDetail(props: { profile: Profile; group: any; initialTab?: 
               require_photo: habitData.require_photo,
               days_of_week: habitData.days_of_week,
               auto_check: habitData.auto_check,
+              // Faqat o'zgarganda yuboriladi (074 hali ishga tushmagan bazada ham ishlasin)
+              ...(!!habitData.require_voice !== !!habits.find((x) => x.id === editingHabitId)?.require_voice ? { require_voice: !!habitData.require_voice } : {}),
             });
             setHabits((prev) => prev.map((x) => x.id === editingHabitId ? h : x));
           } else {
             const h = await addGroupHabit(group.id, habitData.name, habitData.emoji, habitData.type, habitData.target_value, habitData.unit, {
               approval_mode: habitData.approval_mode, require_photo: habitData.require_photo, days_of_week: habitData.days_of_week,
-              auto_check: habitData.auto_check,
+              auto_check: habitData.auto_check, require_voice: !!habitData.require_voice,
             });
             setHabits((prev) => [...prev, h]);
           }

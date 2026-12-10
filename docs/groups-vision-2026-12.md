@@ -138,6 +138,7 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 | **G9** ✅ | Avtomatik tekshiruv | B4–B6, C (Health Connect, taymer) (071) | "Haqiqatan bajarildimi" savoliga qisman javob |
 | **G10** ✅ | Boshqaruv + hisobot | F3, F4, F6, E5, G1, G2 (072) | Sardor guruhni nazorat qiladi, hisobot beradi |
 | **G11** ✅ | Musobaqa + nishonlar | D6, D8, G3 (073) | Jamoaviy raqobat va uzoq muddatli motivatsiya |
+| **G12** ✅ | Izohlar + ovozli isbot | A7, B7 (074) | Lentada muloqot, qiroat/til mashqi isboti |
 | keyin | Kengayish | A6 (FCM), E7, E8, F5 | Muassasa darajasi |
 
 **A6 (FCM push)** alohida ish: Firebase loyiha + `google-services.json` + server kaliti. U G5 bilan
@@ -225,3 +226,11 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
   bildirishnoma (har turdan eng yuqorisi; ovozsizlarga yo'q). Qulflangan
   nishonlarda progress. Statistikada guruh tendensiyasi: oxirgi 8 haftaning
   bajarilish foizi va o'tgan haftaga nisbatan o'zgarish.
+- **G12** (074): lentadagi tasdiqlangan bajarilishga 140 belgigacha izoh
+  (erkin chat emas: bir bajarilishga bir kishidan 5 ta, kuniga 50 ta).
+  Bajarilish egasiga bildirishnoma — bir izohlovchidan bir marta. Muallif yoki
+  sardor o'chiradi. Shikoyat: sardor shikoyati yoki 2 ta a'zo shikoyati izohni
+  yashiradi (muallif va sardor ko'radi, sardor qaytaradi); birinchi shikoyatda
+  sardorlarga xabar. Ovozli isbot: ilovada 90 soniyagacha yoziladi (Opus,
+  32 kbit/s), rasm bilan bir xil ombor va tozalash; odatga "ovoz talab
+  qilinsin" qo'yiladi. Lentada va tasdiqlash yorlig'ida tinglanadi.

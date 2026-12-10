@@ -11,8 +11,11 @@ test('071: avtomatik tekshiruv', async () => {
   const S = id(1), A = id(2), B = id(3), X = id(4);
 
   await db.exec(`INSERT INTO profiles (id, username) VALUES ('${S}','s'), ('${A}','a'), ('${B}','b'), ('${X}','x');`);
-  for (const f of migrationFiles().filter((f) => Number(f.slice(0, 3)) >= 47)) await db.exec(readMigration(f));
+  // 074 funksiya imzolarini o'zgartiradi — 071 ni qayta ishga tushirish undan oldin
+  const num = (f) => Number(f.slice(0, 3));
+  for (const f of migrationFiles().filter((f) => num(f) >= 47 && num(f) <= 71)) await db.exec(readMigration(f));
   await db.exec(readMigration('071')); // idempotent
+  for (const f of migrationFiles().filter((f) => num(f) > 71)) await db.exec(readMigration(f));
 
   const { as, err, q } = roles(db);
   const g = (await as(S, `SELECT * FROM create_group('Kitobxonlar')`))[0];

@@ -3,7 +3,7 @@ import {
   WandSparkles, Loader2,
   ChevronDown, ChevronUp,
   AlertTriangle, Check, Plus, ShieldCheck, Users, Zap, Camera, LayoutTemplate,
-  CircleOff, Timer, Footprints, BedDouble
+  CircleOff, Timer, Footprints, BedDouble, Mic
 } from 'lucide-react';
 import { useLang } from '../store/LangContext';
 import { Sheet, sheetBtn } from './Sheet';
@@ -46,6 +46,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
   // Ishonch (068): tasdiqlash usuli, rasm talabi, hafta kunlari
   const [approvalMode, setApprovalMode] = useState<ApprovalMode>(normalizeApprovalMode(initialData?.approval_mode));
   const [requirePhoto, setRequirePhoto] = useState<boolean>(!!initialData?.require_photo);
+  const [requireVoice, setRequireVoice] = useState<boolean>(!!initialData?.require_voice);
   const [days, setDays] = useState<number[]>(normalizeDays(initialData?.days_of_week));
   // Avtomatik tekshiruv (071): taymer — "vaqt" o'lchovi, qadam/uyqu — "son"
   const [autoCheck, setAutoCheck] = useState<AutoCheck>(normalizeAutoCheck(initialData?.auto_check));
@@ -82,6 +83,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
     setNewUnit(initialData?.unit || "");
     setApprovalMode(normalizeApprovalMode(initialData?.approval_mode));
     setRequirePhoto(!!initialData?.require_photo);
+    setRequireVoice(!!initialData?.require_voice);
     setDays(normalizeDays(initialData?.days_of_week));
     setAutoCheck(normalizeAutoCheck(initialData?.auto_check));
     setError("");
@@ -125,6 +127,7 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
         unit,
         approval_mode: approvalMode,
         require_photo: requirePhoto,
+        require_voice: requireVoice,
         days_of_week: days,
         auto_check: autoCheck,
       });
@@ -331,6 +334,19 @@ export const AddGroupHabitModal: React.FC<AddGroupHabitModalProps> = ({
                 </span>
                 <span className={`w-10 h-6 rounded-full p-0.5 shrink-0 transition-colors ${requirePhoto ? "bg-emerald-400" : "bg-white/15"}`}>
                   <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${requirePhoto ? "translate-x-4" : ""}`} />
+                </span>
+              </button>
+
+              {/* Ovozli isbot talabi (074) — qiroat, til mashqi */}
+              <button type="button" role="switch" aria-checked={requireVoice} onClick={() => setRequireVoice(!requireVoice)}
+                className="w-full flex items-center gap-2.5 p-3 rounded-xl text-left bg-white/[0.04] border border-white/[0.06]">
+                <Mic size={16} className={requireVoice ? "text-emerald-400 shrink-0" : "shrink-0"} style={requireVoice ? undefined : { color: "var(--muted-foreground)" }} />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-xs font-semibold" style={{ color: "var(--foreground)" }}>{t('groups_require_voice')}</span>
+                  <span className="block text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{t('groups_require_voice_desc')}</span>
+                </span>
+                <span className={`w-10 h-6 rounded-full p-0.5 shrink-0 transition-colors ${requireVoice ? "bg-emerald-400" : "bg-white/15"}`}>
+                  <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${requireVoice ? "translate-x-4" : ""}`} />
                 </span>
               </button>
 

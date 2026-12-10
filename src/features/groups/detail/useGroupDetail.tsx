@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useLang } from "../../../store/LangContext";
 import { Trophy, CheckCircle2, ShieldCheck, Users, Target, Zap, Sparkles, Flame, Rocket, Gem, Star, Crown, Shield, Heart, Mountain } from "lucide-react";
 import { tashkentTodayAnchor, toDateStr, getTashkentToday, diffDays } from "../../../utils/date";
-import { getGroupMembers, getGroupHabits, deleteGroupHabit, getGroupScoreLogs, settleGroupWeek, logGroupHabit, getTodayGroupLogs, getMyRecentGroupRejections, getPendingGroupApprovals, approveGroupLog, rejectGroupLog, getGroupMembersMonthlyStats, updateGroupTelegramLink, renameGroup, setGroupKind as setGroupKindRpc, nudgeWaiting, uploadGroupProof, cleanupOldGroupProofs, getGroupSubteams, createSubteam, addSubteamMember, removeSubteamMember, deleteSubteam, leaveGroup, kickMember, deleteGroup, setGroupMemberRole, transferGroupOwnership, isStarActive, type GroupWeekWinner } from "../../../services/db";
+import { getGroupMembers, getGroupHabits, deleteGroupHabit, getGroupScoreLogs, settleGroupWeek, logGroupHabit, getTodayGroupLogs, getMyRecentGroupRejections, getPendingGroupApprovals, approveGroupLog, rejectGroupLog, getGroupMembersMonthlyStats, updateGroupTelegramLink, renameGroup, setGroupKind as setGroupKindRpc, nudgeWaiting, uploadGroupProof, uploadGroupVoice, cleanupOldGroupProofs, getGroupSubteams, createSubteam, addSubteamMember, removeSubteamMember, deleteSubteam, leaveGroup, kickMember, deleteGroup, setGroupMemberRole, transferGroupOwnership, isStarActive, type GroupWeekWinner } from "../../../services/db";
 import { supabase } from "../../../services/supabase";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../hooks/queries";
@@ -21,6 +21,8 @@ import { useGroupChallenges } from "./useGroupChallenges";
 import { useGroupVerify } from "./useGroupVerify";
 import { useGroupAdmin } from "./useGroupAdmin";
 import { useGroupCompete } from "./useGroupCompete";
+import { useGroupComments } from "./useGroupComments";
+import { useVoiceRecorder } from "./useVoiceRecorder";
 import { normalizeVerifySource } from "../../../utils/autoVerify";
 import { visibleRanking } from "../../../utils/groupFeed";
 import { isScheduledOn, makeIsOffDay, reviewableItems, normalizeApprovalMode } from "../../../utils/groupSchedule";
@@ -157,6 +159,9 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   });
   // Jamoalar musobaqasi, nishonlar, tendensiya (G11)
   const compete = useGroupCompete({ group, t, participants, members, habits, scoreLogs, subteams, ratingPeriod });
+  // Izohlar va ovozli isbot (G12)
+  const comments = useGroupComments({ group, feed: social.feed, t, errText });
+  const voice = useVoiceRecorder();
   const hasPeerHabits = habits.some((h: any) => normalizeApprovalMode(h.approval_mode) === "peer");
   const canReview = isAdmin || hasPeerHabits;
   const canReviewRef = useRef(canReview);
@@ -356,6 +361,13 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       request_not_found: 'groups_err_req_not_found',
       invalid_days: 'groups_err_generic',
       invalid_mode: 'groups_err_generic',
+      invalid_comment: 'groups_err_generic',
+      comment_limit: 'groups_err_comment_limit',
+      comment_not_found: 'groups_err_comment_not_found',
+      cannot_report_own: 'groups_err_generic',
+      log_not_found: 'groups_err_comment_not_found',
+      invalid_voice: 'groups_voice_upload_failed',
+      voice_required: 'groups_voice_required',
     };
     for (const [code, key] of Object.entries(codes)) if (msg.includes(code)) return t(key);
     return msg || t(fallbackKey);
@@ -400,6 +412,8 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     const habit = habits.find((h: any) => h.id === proofHabitId);
     const autoProof = !!opts.timerId || typeof opts.metric === "number";
     if (habit?.require_photo && !proofPhoto && !autoProof) { setError(t('groups_photo_required')); return; }
+    if (habit?.require_voice && !voice.clip && !autoProof) { setError(t('groups_voice_required')); return; }
+    if (voice.status === "recording") { setError(t('groups_voice_stop_first')); return; }
     setSubmitting(true);
     setError("");
     try {
@@ -409,7 +423,13 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
         try { proofPath = await uploadGroupProof(group.id, profile.id, proofPhoto.blob); }
         catch { throw new Error(t('groups_photo_upload_failed')); }
       }
-      const log = await logGroupHabit(proofHabitId, group.id, profile.id, true, reps, proofNote, proofPath, opts);
+      let voicePath: string | null = null;
+      if (voice.clip) {
+        try { voicePath = await uploadGroupVoice(group.id, profile.id, voice.clip.blob, voice.clip.format.ext, voice.clip.format.base); }
+        catch { throw new Error(t('groups_voice_upload_failed')); }
+      }
+      const log = await logGroupHabit(proofHabitId, group.id, profile.id, true, reps, proofNote, proofPath,
+        { ...opts, voicePath, voiceSeconds: voice.clip?.seconds ?? null });
       const auto = log.approval_status === "auto";
       const source = normalizeVerifySource(log.verify_source);
       setTodayLogs((prev) => ({
@@ -430,6 +450,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       setProofNote("");
       setProofCount(1);
       clearProofPhoto();
+      voice.clear();
     } catch (e: any) {
       setError(errText(e));
     } finally {
@@ -979,6 +1000,8 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     ...verify,
     ...admin,
     ...compete,
+    ...comments,
+    voice,
     scoreLogs, weekWinner, weekWinnerName, ranking, rankingTopPoints, ratingLimited, myWeek, ratingPeriod, setRatingPeriod,
     todayLogs, setTodayLogs, recentRejections, todayDoneCount, todayPendingCount,
     pendingApprovals, setPendingApprovals, approvingIds,

@@ -7,6 +7,7 @@ import { addDays, getTashkentToday } from "../../../../utils/date";
 import { shortDate } from "../../groupsShared";
 import { useProofUrls } from "../useProofUrls";
 import { ProofThumb } from "../social/ProofPhoto";
+import { StoredVoice } from "../social/CommentParts";
 import { SourceChip } from "../verify/VerifyParts";
 import { normalizeVerifySource } from "../../../../utils/autoVerify";
 
@@ -86,6 +87,10 @@ export function ApproveTab({ s }: { s: GroupDetailState }) {
                     <ProofThumb path={item.proof_path} url={proofUrls[item.proof_path]} size={72} />
                     <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>{t('groups_photo_tap_hint')}</p>
                   </div>
+                )}
+
+                {item.voice_path && (
+                  <div className="mb-3"><StoredVoice path={item.voice_path} seconds={item.voice_seconds} t={t} /></div>
                 )}
 
                 {item.proof_note && (

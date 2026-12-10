@@ -127,7 +127,7 @@ export async function logGroupHabit(
   proofNote?: string,
   proofPath?: string | null,
   // G9 (071): taymer seansi yoki Health Connect qiymati — maqsadga yetsa darhol hisoblanadi
-  verify: { timerId?: string | null; metric?: number | null } = {}
+  verify: { timerId?: string | null; metric?: number | null; voicePath?: string | null; voiceSeconds?: number | null } = {}
 ) {
   const today = toDateStr()
   const { data, error } = await supabase.rpc('log_group_habit', {
@@ -140,6 +140,8 @@ export async function logGroupHabit(
     p_proof_path: proofPath || null,
     ...(verify.timerId ? { p_timer_id: verify.timerId } : {}),
     ...(typeof verify.metric === 'number' ? { p_metric: Math.round(verify.metric) } : {}),
+    // G12 (074): ovozli isbot
+    ...(verify.voicePath ? { p_voice_path: verify.voicePath, p_voice_seconds: Math.round(verify.voiceSeconds || 0) } : {}),
   })
   if (error) {
     if ((error.message || '').includes('date_locked')) throw new Error(st('sync_err_date_locked'))
@@ -213,7 +215,7 @@ export async function updateGroupTelegramLink(groupId: string, link: string | nu
 export async function getGroupFeedLogs(groupId: string, fromDate: string) {
   const { data, error } = await supabase
     .from('group_habit_logs')
-    .select('id, user_id, log_date, created_at, approved_at, approval_status, completed, proof_path, group_habits(name, emoji)')
+    .select('*, group_habits(name, emoji)')
     .eq('group_id', groupId)
     .gte('log_date', fromDate)
     .order('created_at', { ascending: false })
@@ -535,4 +537,51 @@ export async function getGroupBadges(groupId: string): Promise<GroupBadgeRow[]> 
     .order('earned_at', { ascending: false })
   if (error) throw error
   return (data || []) as GroupBadgeRow[]
+}
+
+// ─── IZOHLAR VA OVOZLI ISBOT (074) ────────────────────────────
+/** Ovozli isbot: <guruh>/<men>/<sana>-<tasodifiy>.<kengaytma> */
+export async function uploadGroupVoice(groupId: string, userId: string, blob: Blob, ext: string, mime: string): Promise<string> {
+  const rand = (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 16)
+  const path = `${groupId}/${userId}/${toDateStr()}-${rand}.${ext}`
+  const { error } = await supabase.storage.from(PROOF_BUCKET).upload(path, blob, { contentType: mime, upsert: false })
+  if (error) throw error
+  return path
+}
+
+export type GroupComment = { id: string; log_id: string; user_id: string; body: string; hidden: boolean; created_at: string }
+
+export async function getGroupComments(groupId: string, logIds: string[]): Promise<GroupComment[]> {
+  if (logIds.length === 0) return []
+  const { data, error } = await supabase
+    .from('group_log_comments')
+    .select('id, log_id, user_id, body, hidden, created_at')
+    .eq('group_id', groupId)
+    .in('log_id', logIds)
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return (data || []) as GroupComment[]
+}
+
+export async function addGroupComment(logId: string, body: string): Promise<GroupComment> {
+  const { data, error } = await supabase.rpc('add_group_comment', { p_log_id: logId, p_body: body })
+  if (error) throw error
+  return data as GroupComment
+}
+
+export async function deleteGroupComment(commentId: string) {
+  const { error } = await supabase.rpc('delete_group_comment', { p_comment_id: commentId })
+  if (error) throw error
+}
+
+/** Shikoyat; qaytaradi — izoh yashirildimi */
+export async function reportGroupComment(commentId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('report_group_comment', { p_comment_id: commentId })
+  if (error) throw error
+  return !!data
+}
+
+export async function restoreGroupComment(commentId: string) {
+  const { error } = await supabase.rpc('restore_group_comment', { p_comment_id: commentId })
+  if (error) throw error
 }

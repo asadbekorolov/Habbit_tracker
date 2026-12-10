@@ -397,12 +397,14 @@ export async function addGroupHabit(
   type: 'positive' | 'negative' = 'positive',
   targetValue: number = 1,
   unit: string = '',
-  extra: { approval_mode?: string; require_photo?: boolean; days_of_week?: number[]; auto_check?: string } = {}
+  extra: { approval_mode?: string; require_photo?: boolean; days_of_week?: number[]; auto_check?: string; require_voice?: boolean } = {}
 ) {
   const { data, error } = await supabase.rpc('create_group_habit', {
     p_group_id: groupId, p_name: name, p_emoji: emoji, p_type: type, p_target_value: targetValue, p_unit: unit,
     p_approval_mode: extra.approval_mode ?? null, p_require_photo: extra.require_photo ?? null, p_days: extra.days_of_week ?? null,
     p_auto_check: extra.auto_check ?? null,
+    // 074: ovozli isbot (faqat yoqilganda — eski bazada ham ishlasin)
+    ...(extra.require_voice ? { p_require_voice: true } : {}),
   })
   if (error) throw error
   return data
@@ -412,7 +414,7 @@ export async function updateGroupHabit(
   habitId: string,
   updates: {
     name?: string; emoji?: string; type?: 'positive' | 'negative'; target_value?: number; unit?: string;
-    approval_mode?: string; require_photo?: boolean; days_of_week?: number[]; auto_check?: string;
+    approval_mode?: string; require_photo?: boolean; days_of_week?: number[]; auto_check?: string; require_voice?: boolean;
   }
 ) {
   const { data, error } = await supabase.rpc('update_group_habit', {
@@ -422,6 +424,7 @@ export async function updateGroupHabit(
     p_approval_mode: updates.approval_mode ?? null, p_require_photo: updates.require_photo ?? null,
     p_days: updates.days_of_week ?? null,
     p_auto_check: updates.auto_check ?? null,
+    ...(typeof updates.require_voice === 'boolean' ? { p_require_voice: updates.require_voice } : {}),
   })
   if (error) throw error
   return data
