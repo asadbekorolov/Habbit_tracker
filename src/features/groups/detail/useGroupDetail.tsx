@@ -154,7 +154,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   const verify = useGroupVerify({ group, t, errText, onGroupUpdated });
   // Boshqaruv va hisobot (G10): taklif kodi, so'rovlar, ovozsiz, analitika
   const admin = useGroupAdmin({
-    group, t, errText, onGroupUpdated, isAdmin, myMembership, participants, habits, groupName,
+    group, t, errText, onGroupUpdated, isAdmin, myMembership, participants, habits, groupName, memberCount: members.length,
     reloadMembers: () => { getGroupMembers(group.id).then((mem) => setMembers(mem || [])).catch(() => {}); },
   });
   // Jamoalar musobaqasi, nishonlar, tendensiya (G11)
@@ -363,6 +363,7 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       invalid_mode: 'groups_err_generic',
       invalid_comment: 'groups_err_generic',
       comment_limit: 'groups_err_comment_limit',
+      group_full: 'groups_err_full',
       comment_not_found: 'groups_err_comment_not_found',
       cannot_report_own: 'groups_err_generic',
       log_not_found: 'groups_err_comment_not_found',

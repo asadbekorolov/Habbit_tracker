@@ -140,7 +140,8 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 | **G11** ✅ | Musobaqa + nishonlar | D6, D8, G3 (073) | Jamoaviy raqobat va uzoq muddatli motivatsiya |
 | **G12** ✅ | Izohlar + ovozli isbot | A7, B7 (074) | Lentada muloqot, qiroat/til mashqi isboti |
 | **G13** ✅ | Android push | A6 (075) | Ilova yopiq bo'lsa ham guruh xabarlari keladi |
-| keyin | Kengayish | E7, E8, F5 | Muassasa darajasi |
+| **G14** ✅ | A'zolar limiti | F5 (076) | Bepul 30, Star bilan 200 — monetizatsiya |
+| keyin | Kengayish | E7, E8 | Muassasa darajasi |
 
 **A6 (FCM push)** alohida ish: Firebase loyiha + `google-services.json` + server kaliti. U G5 bilan
 parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
@@ -240,3 +241,10 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
   (kutubxonasiz JWT). Matn qurilma tilida, faqat server funksiyalari yozgan
   bildirishnomalar (spam himoyasi), ovozsiz guruhdan yo'q. Firebase fayli
   bo'lmasa push o'chiq — ilova yiqilmaydi. Sozlash: `docs/push-setup.md`.
+- **G14** (076): a'zolar limiti — bepul guruhda 30 a'zo (sardor bilan),
+  asosiy sardorda Star faol bo'lsa 200. Cheklov group_members trigger'ida
+  (barcha qo'shilish yo'llari, guruh qatori qulflanadi). To'la guruhga kod
+  bilan kirmoqchi bo'lganga "guruh to'la", sardorga kuniga bir marta xabar
+  (push ham). Star tugasa hech kim chiqarilmaydi — faqat yangi a'zo kirmaydi.
+  Sardorlarga A'zolar yorlig'ida sig'im kartasi (80% dan ogohlantirish,
+  egasiga "Star olish").

@@ -18,6 +18,7 @@ export const PUSH_TEXT = {
     "notif_group_badge": "Guruh yangi nishon oldi: {name}",
     "notif_group_comment": "{name} bajarilishingizga izoh qoldirdi",
     "notif_group_comment_report": "{name} izohiga shikoyat qilindi",
+    "notif_group_full": "Guruh to'ldi ({n} a'zo) — kimdir qo'shila olmadi. Star bilan 200 tagacha",
     "groups_badge_together_30": "Birga 30 kun",
     "groups_badge_together_100": "Birga 100 kun",
     "groups_badge_together_365": "Birga bir yil",
@@ -39,6 +40,7 @@ export const PUSH_TEXT = {
     "notif_group_badge": "Группа получила награду: {name}",
     "notif_group_comment": "{name} прокомментировал(а) ваше выполнение",
     "notif_group_comment_report": "Пожаловались на комментарий: {name}",
+    "notif_group_full": "Группа заполнена ({n} участников) — кто-то не смог вступить. Со Star — до 200",
     "groups_badge_together_30": "30 дней вместе",
     "groups_badge_together_100": "100 дней вместе",
     "groups_badge_together_365": "Год вместе",
@@ -60,6 +62,7 @@ export const PUSH_TEXT = {
     "notif_group_badge": "The group earned a badge: {name}",
     "notif_group_comment": "{name} commented on your completion",
     "notif_group_comment_report": "A comment by {name} was reported",
+    "notif_group_full": "The group is full ({n} members) — someone couldn't join. Up to 200 with Star",
     "groups_badge_together_30": "30 days together",
     "groups_badge_together_100": "100 days together",
     "groups_badge_together_365": "A year together",
@@ -85,6 +88,7 @@ const BODY: Record<string, { key: Key; param?: string }> = {
   group_badge: { key: 'notif_group_badge', param: 'name' },
   group_comment: { key: 'notif_group_comment', param: 'name' },
   group_comment_report: { key: 'notif_group_comment_report', param: 'name' },
+  group_full: { key: 'notif_group_full', param: 'n' },
 }
 
 /** Odat nomi boshidagi emojini olib tashlash (ilovadagidek) */

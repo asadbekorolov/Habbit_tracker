@@ -2330,6 +2330,15 @@ export const uz = {
   notif_group_comment_report: "{name} izohiga shikoyat qilindi",
   push_channel_groups: "Guruhlar",
   push_channel_groups_desc: "Turtki, e'lon, izoh, musobaqa va nishonlar",
+  groups_cap_title: "Guruh sig'imi",
+  groups_cap_near: "Guruh to'lib qolyapti",
+  groups_cap_full: "Guruh to'la — yangi a'zo qo'shila olmaydi",
+  groups_cap_free_hint: "Bepul guruhda {free} tagacha a'zo. Sardorda Star bo'lsa — {star} tagacha.",
+  groups_cap_owner_hint: "Buning uchun sardor Star olishi kerak.",
+  groups_cap_get_star: "Star olish",
+  groups_err_full: "Guruh to'la. Sardor Star olsa, ko'proq a'zo qo'shiladi",
+  svc_group_full: "Bu guruh to'la — sardorga xabar berdik",
+  notif_group_full: "Guruh to'ldi ({n} a'zo) — kimdir qo'shila olmadi. Star bilan 200 tagacha",
 }
 
 export type Dict = typeof uz

@@ -52,6 +52,7 @@ const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   group_badge:           { icon: Award, color: '#FBBF24', bg: 'rgba(251,191,36,0.13)' },
   group_comment:         { icon: MessageCircle, color: '#34D399', bg: 'rgba(52,211,153,0.13)' },
   group_comment_report:  { icon: ShieldAlert, color: '#F87171', bg: 'rgba(248,113,113,0.13)' },
+  group_full:            { icon: Users, color: '#FB7185', bg: 'rgba(251,113,133,0.13)' },
 };
 
 function timeAgo(dateStr: string, t: (k: any) => string): string {
@@ -93,13 +94,15 @@ function formatNotif(n: Pick<AppNotification, 'title' | 'body' | 'type'>, t: (k:
       return { title: n.title, body: t('notif_group_comment').replace('{name}', n.body) };
     case 'group_comment_report':
       return { title: n.title, body: t('notif_group_comment_report').replace('{name}', n.body) };
+    case 'group_full':
+      return { title: n.title, body: t('notif_group_full').replace('{n}', n.body) };
     default:
       return { title: n.title, body: n.body };
   }
 }
 
 function triggerNativeNotif(title: string, body: string, type: string) {
-  const important = ['telegram_request', 'follow', 'group_approval', 'group_nudge', 'group_announcement', 'group_rejected', 'group_challenge', 'group_challenge_goal', 'group_challenge_done', 'group_join_request', 'group_join_approved', 'group_join_rejected', 'group_badge', 'group_comment', 'group_comment_report'];
+  const important = ['telegram_request', 'follow', 'group_approval', 'group_nudge', 'group_announcement', 'group_rejected', 'group_challenge', 'group_challenge_goal', 'group_challenge_done', 'group_join_request', 'group_join_approved', 'group_join_rejected', 'group_badge', 'group_comment', 'group_comment_report', 'group_full'];
   const channelId = important.includes(type) ? 'social' : 'habits';
 
   nativeNotificationService.scheduleLocal(

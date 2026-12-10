@@ -20,8 +20,11 @@ export async function createGroup(name: string, _adminId?: string) {
 // so'rov ketadi ({ status: 'requested', group: { id, name } }).
 export async function joinGroup(inviteCode: string, _userId?: string): Promise<{ status: 'joined' | 'requested'; group: any }> {
   const { data, error } = await supabase.rpc('join_or_request_group', { p_code: inviteCode })
+  // 076: to'la guruh — xato emas, holat (sardorga xabar ketgan)
+  if (!error && (data as any)?.status === 'full') throw new Error(st('svc_group_full'))
   if (error) {
     const msg = error.message || ''
+    if (msg.includes('group_full')) throw new Error(st('svc_group_full'))
     if (msg.includes('group_not_found')) throw new Error(st('svc_group_not_found'))
     if (msg.includes('already_member')) throw new Error(st('svc_group_already_member'))
     if (msg.includes('invite_expired')) throw new Error(st('svc_group_invite_expired'))
@@ -584,4 +587,12 @@ export async function reportGroupComment(commentId: string): Promise<boolean> {
 export async function restoreGroupComment(commentId: string) {
   const { error } = await supabase.rpc('restore_group_comment', { p_comment_id: commentId })
   if (error) throw error
+}
+
+// ─── A'ZOLAR LIMITI (076) ─────────────────────────────────────
+/** {count, limit, star} — faqat a'zolar; 076 bo'lmasa null */
+export async function getGroupCapacity(groupId: string): Promise<{ count: number; limit: number; star: boolean } | null> {
+  const { data, error } = await supabase.rpc('group_capacity', { p_group_id: groupId })
+  if (error) return null
+  return data as any
 }

@@ -2332,4 +2332,13 @@ export const ru: Dict = {
   notif_group_comment_report: "Пожаловались на комментарий: {name}",
   push_channel_groups: "Группы",
   push_channel_groups_desc: "Напоминания, объявления, комментарии, соревнования и награды",
+  groups_cap_title: "Вместимость группы",
+  groups_cap_near: "Группа почти заполнена",
+  groups_cap_full: "Группа заполнена — новые участники не смогут вступить",
+  groups_cap_free_hint: "В бесплатной группе до {free} участников. Если у владельца есть Star — до {star}.",
+  groups_cap_owner_hint: "Для этого владелец должен оформить Star.",
+  groups_cap_get_star: "Оформить Star",
+  groups_err_full: "Группа заполнена. Со Star у владельца можно больше участников",
+  svc_group_full: "Эта группа заполнена — мы сообщили владельцу",
+  notif_group_full: "Группа заполнена ({n} участников) — кто-то не смог вступить. Со Star — до 200",
 }

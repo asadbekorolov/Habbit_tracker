@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
-  resetGroupInvite, setGroupJoinMode, getJoinRequests, decideJoinRequest, setGroupMuted, getGroupInsightLogs,
+  resetGroupInvite, setGroupJoinMode, getJoinRequests, decideJoinRequest, setGroupMuted, getGroupInsightLogs, getGroupCapacity,
   type GroupInsightLog,
 } from "../../../services/db";
 import { cleanHabitName } from "../../../components/HabitIcon";
@@ -16,6 +16,7 @@ import {
 } from "../../../utils/groupInsights";
 import { buildXlsx, safeFileName, XLSX_MIME } from "../../../utils/xlsx";
 import { shareBinaryFile } from "../../../utils/share";
+import { normalizeCapacity, type GroupCapacity } from "../../../utils/groupLimit";
 
 export type JoinMode = "open" | "request";
 export type JoinRequest = { id: string; user_id: string; created_at: string; profiles: any };
@@ -33,8 +34,18 @@ export function useGroupAdmin(opts: {
   habits: any[];
   groupName: string;
   reloadMembers: () => void;
+  memberCount: number;
 }) {
-  const { group, t, errText, onGroupUpdated, isAdmin, myMembership, participants, habits, groupName, reloadMembers } = opts;
+  const { group, t, errText, onGroupUpdated, isAdmin, myMembership, participants, habits, groupName, reloadMembers, memberCount } = opts;
+
+  // --- A'zolar limiti (G14, 076): sardorlarga sig'im ---
+  const [capacity, setCapacity] = useState<GroupCapacity | null>(null);
+  useEffect(() => {
+    if (!isAdmin || memberCount === 0) return;
+    let alive = true;
+    getGroupCapacity(group.id).then((c) => { if (alive) setCapacity(normalizeCapacity(c)); });
+    return () => { alive = false; };
+  }, [group.id, isAdmin, memberCount]);
   const today = getTashkentToday();
 
   // --- Taklif kodi (F3) ---
@@ -198,6 +209,7 @@ export function useGroupAdmin(opts: {
   }
 
   return {
+    capacity,
     inviteExpiresAt, inviteExpired, resettingInvite, resetInvite,
     joinMode, showJoinMode, setShowJoinMode, savingJoinMode, saveJoinMode,
     joinRequests, decidingId, decideRequest, refreshJoinRequests,

@@ -2332,4 +2332,13 @@ export const en: Dict = {
   notif_group_comment_report: "A comment by {name} was reported",
   push_channel_groups: "Groups",
   push_channel_groups_desc: "Nudges, announcements, comments, challenges and badges",
+  groups_cap_title: "Group capacity",
+  groups_cap_near: "The group is almost full",
+  groups_cap_full: "The group is full — new members can't join",
+  groups_cap_free_hint: "Free groups hold up to {free} members. With Star on the owner's account — up to {star}.",
+  groups_cap_owner_hint: "The owner needs to get Star for this.",
+  groups_cap_get_star: "Get Star",
+  groups_err_full: "The group is full. With Star on the owner's account it can hold more",
+  svc_group_full: "This group is full — we've let the owner know",
+  notif_group_full: "The group is full ({n} members) — someone couldn't join. Up to 200 with Star",
 }
