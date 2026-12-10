@@ -1,7 +1,7 @@
 # Google Play'ga chiqarish — Play Console uchun tayyor javoblar
 
 Ilova: **IDROK**, paket nomi `com.idrok.app` (`android/app/build.gradle`,
-hozir `versionCode 1`). Ushbu hujjatdagi inglizcha matnlarni
+hozir `versionCode 3`, `versionName 1.1.0` — guruhlar 2.0 relizi). Ushbu hujjatdagi inglizcha matnlarni
 Play Console'ga to'g'ridan-to'g'ri nusxalash mumkin.
 
 Muhim havolalar (Vercel'da ochiq):
@@ -23,6 +23,22 @@ Muhim havolalar (Vercel'da ochiq):
 - [ ] Ilovada tanga **sotib olish yo'q** (faqat ishlanadi) —
       `src/utils/platformPolicy.ts`. Click/Payme faqat veb-versiyada.
 - [ ] Reviewer uchun test hisob (pastda, "App access").
+- [ ] Har yangi yuklashda `versionCode` bittaga oshadi (Play bir xil raqamni
+      qabul qilmaydi).
+
+### 1.1.0 (versionCode 3) — nima o'zgardi va Console'da nimani yangilash kerak
+
+Yangi: guruh isbotlari (kamera rasmi, **ovoz** — `RECORD_AUDIO`), izohlar,
+**push-bildirishnomalar** (Firebase Cloud Messaging), sinf rejimi, ota-ona
+ko'rinishi, maktab qatlami.
+
+- [ ] **Data safety** — 5-bo'limdagi jadval yangilandi: *Audio → Voice or sound
+      recordings*, *Photos*, *Messages → Other in-app messages*, *Device or other
+      IDs* qo'shildi.
+- [ ] **Privacy policy** sahifasi yangilangan (2026-12-10) — URL o'sha.
+- [ ] **Target audience** — o'zgarmaydi (13+). Sinf/ota-ona funksiyasi
+      maktab o'quvchilari (13+) uchun; 13 yoshdan kichiklarni tanlamang.
+- [ ] Release notes (pastda, 10-bo'lim).
 
 ---
 
@@ -75,11 +91,22 @@ quyidagilarning barchasi: **Collected = Yes, Shared = No**.
 | App activity → App interactions (screens opened) | Required | Analytics |
 | App activity → Other user-generated content (journal notes, "not done" reasons, feedback) | Optional | App functionality, Personalization |
 | App activity → Other actions (daily total screen time) | Optional | App functionality, Personalization |
+| Photos and videos → Photos (group proof photos taken with the in-app camera) | Optional | App functionality |
+| Audio → Voice or sound recordings (voice proofs, up to 90 s) | Optional | App functionality |
+| Messages → Other in-app messages (comments on group check-ins) | Optional | App functionality |
+| Device or other IDs (push notification token) | Optional | App functionality |
 
 \* Faqat do'konda tanga sarflanganda yoziladi.
 
-Yig'ilmaydi: Location, Contacts, Messages, Calendar, Audio, Files, Web
-browsing, App info and performance (crash logs), Device or other IDs.
+Yig'ilmaydi: Location, Contacts, Emails / SMS, Calendar, Music files, Files,
+Web browsing, App info and performance (crash logs).
+
+> Push token va bildirishnoma matni Google'ga (FCM) yetkazish uchun beriladi —
+> bu ham xizmat ko'rsatuvchi, **Shared = No**. Isbot rasmlari va ovozlar faqat
+> shu guruh a'zolariga ko'rinadi va ~14 kundan keyin o'chiriladi; Play'ning
+> "ephemeral" ta'rifiga to'g'ri kelmaydi — **Processed ephemerally = No**.
+> Ota-ona o'quvchining sinf guruhlaridagi xulosasini ko'radi (o'quvchi
+> kodi bilan) — bu ilova foydalanuvchilari orasida, uchinchi tomon emas.
 
 > Ekran vaqti uchun: faqat kunlik **jami daqiqa** saqlanadi, ilovalar
 > ro'yxati yuborilmaydi — shuning uchun "Apps on device" emas, "Other actions".
@@ -118,6 +145,17 @@ sozlamalarida yoqadi; ilova oldin tushuntirish kartasini ko'rsatadi
 `SCHEDULE_EXACT_ALARM` — odat eslatmalari belgilangan vaqtda kelishi uchun
 (foydalanuvchi o'zi tanlagan soat). Android 14+ da foydalanuvchi ruxsat beradi.
 
+`RECORD_AUDIO` — Console alohida deklaratsiya so'ramaydi, lekin Data safety'da
+Audio belgilangan bo'lishi shart. Tavsif (kerak bo'lsa):
+
+> The microphone is used only while the user holds the record button to add
+> a short voice proof (up to 90 seconds) to a group habit check-in. The
+> recording is visible only to members of that group and is deleted after
+> about 14 days.
+
+`POST_NOTIFICATIONS` — eslatmalar va guruh bildirishnomalari; Android 13+ da
+foydalanuvchi ruxsat beradi.
+
 ## 8. App content → Financial features
 
 **My app doesn't provide any financial features.** (Tanga — ilova ichidagi
@@ -129,6 +167,23 @@ o'yin valyutasi, faqat ishlanadi.)
   personal AI insights.*
 - Kategoriya: Health & Fitness yoki Productivity.
 - Skrinshotlar: Bosh sahifa, Kundalik, Tahlil (AI Tahlil), Guruhlar, Profil.
+
+## 10. Release notes — 1.1.0
+
+```
+<uz-UZ>
+Guruhlar yangilandi: rasm va ovozli isbot, izohlar, musobaqalar,
+push-bildirishnomalar, sinf rejimi, ota-ona ko'rinishi va maktab paneli.
+</uz-UZ>
+<ru-RU>
+Обновлены группы: фото- и голосовые подтверждения, комментарии, челленджи,
+push-уведомления, режим класса, кабинет родителя и панель школы.
+</ru-RU>
+<en-US>
+Groups update: photo and voice proofs, comments, challenges, push
+notifications, class mode, parent view and a school dashboard.
+</en-US>
+```
 
 ---
 

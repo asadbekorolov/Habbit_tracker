@@ -94,7 +94,31 @@ export async function verifyEmailOtpAndCreateAccount(
   return getMyProfileOrThrow();
 }
 
+/** Ombordagi o'z fayllarimni o'chirish (hisob o'chirilishidan oldin).
+ *  Bazadagi yozuvlar kaskad bilan o'chadi, fayllar esa yo'q — shuning uchun
+ *  avatar va guruh isbotlari (rasm, ovoz) shu yerda tozalanadi. Xato — jim. */
+async function removeFolder(bucket: string, folder: string) {
+  for (let round = 0; round < 20; round++) {
+    const { data, error } = await supabase.storage.from(bucket).list(folder, { limit: 1000 })
+    if (error || !data || data.length === 0) return
+    const paths = data.filter((f: any) => f.id).map((f: any) => `${folder}/${f.name}`)
+    if (paths.length === 0) return
+    const { error: rmError } = await supabase.storage.from(bucket).remove(paths)
+    if (rmError) return
+  }
+}
+
+async function removeMyStorageFiles() {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return
+  const tasks: Promise<void>[] = [removeFolder('avatars', user.id)]
+  const { data: groups } = await supabase.from('group_members').select('group_id').eq('user_id', user.id)
+  for (const g of groups || []) tasks.push(removeFolder('group-proofs', `${g.group_id}/${user.id}`))
+  await Promise.allSettled(tasks)
+}
+
 export async function deleteOwnAccount() {
+  try { await removeMyStorageFiles() } catch { /* fayllar — ixtiyoriy */ }
   const { error } = await supabase.rpc('delete_own_account');
   if (error) throw error;
   await supabase.auth.signOut();
