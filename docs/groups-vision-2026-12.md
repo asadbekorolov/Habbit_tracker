@@ -142,7 +142,7 @@ To'liq tekshiruv hamma odat uchun mumkin emas, lekin **ko'p odatlar uchun hozirn
 | **G13** ✅ | Android push | A6 (075) | Ilova yopiq bo'lsa ham guruh xabarlari keladi |
 | **G14** ✅ | A'zolar limiti | F5 (076) | Bepul 30, Star bilan 200 — monetizatsiya |
 | **G15** ✅ | Ota-ona ko'rinishi | E8 (077) | Ota-ona farzandining sinf natijasini ko'radi |
-| keyin | Kengayish | E7 | Muassasa darajasi |
+| **G16** ✅ | Muassasa qatlami | E7 (078) | Maktab → sinflar; sinflar reytingi |
 
 **A6 (FCM push)** alohida ish: Firebase loyiha + `google-services.json` + server kaliti. U G5 bilan
 parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
@@ -256,3 +256,11 @@ parallel qilinsa, bildirishnomalar haqiqatan foyda beradi.
   uning belgilarini ko'radi (14 kun, bugungi holat); do'stlar guruhlari,
   lenta, izohlar, boshqa o'quvchilar — yo'q. Ikki tomon istalgan payt uzadi.
   Kod taxminidan himoya: kuniga 10 ta noto'g'ri urinish.
+- **G16** (078): muassasa qatlami — direktor maktab yaratadi (3 tagacha),
+  8 belgili maktab kodini o'qituvchilarga beradi. O'qituvchi sinf guruhi →
+  A'zolar → "Maktab" kartasida kodni kiritib sinfini ulaydi (uning roziligi),
+  istalgan payt uzadi; direktor ham uza oladi. Reyting (7/30 kun) faqat
+  sinflar kesimida: o'rtacha bajarilish foizi (rejadagi odatlardan,
+  sardorlarsiz), bugungi foiz, o'quvchilar soni. O'quvchi ismlari maktab
+  darajasida ko'rinmaydi. Reytingni direktor va ulangan sinf sardorlari
+  ko'radi. Kod taxminidan himoya: kuniga 10 ta noto'g'ri urinish.

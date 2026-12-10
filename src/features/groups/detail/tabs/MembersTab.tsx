@@ -10,6 +10,7 @@ import { TeamsTab } from "./TeamsTab";
 import { TrustRow } from "../verify/VerifyParts";
 import { JoinRequestsCard, MemberHeatmap } from "../admin/AdminParts";
 import { CapacityCard } from "../admin/CapacityCard";
+import { SchoolCard } from "../admin/SchoolCard";
 
 function Avatar({ p, size = 40 }: { p: any; size?: number }) {
   return (
@@ -38,6 +39,7 @@ export function MembersTab({ s }: { s: GroupDetailState }) {
   return (
     <div className="flex flex-col gap-3">
       <CapacityCard s={s} />
+      <SchoolCard s={s} />
       <JoinRequestsCard s={s} />
       {/* Jamoalar — filtr */}
       {(subteams.length > 0 || isAdmin) && (

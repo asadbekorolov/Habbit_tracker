@@ -66,6 +66,7 @@ const Achievements = lazy(() => import("./features/profile/Achievements").then(m
 const AdminPanel = lazy(() => import("./features/admin/AdminPanel").then(m => ({ default: m.AdminPanel })));
 const GroupsPage = lazy(() => import("./features/groups/GroupsPage").then(m => ({ default: m.GroupsPage })));
 const FamilyPage = lazy(() => import("./features/family/FamilyPage").then(m => ({ default: m.FamilyPage })));
+const SchoolPage = lazy(() => import("./features/school/SchoolPage").then(m => ({ default: m.SchoolPage })));
 const EditProfilePage = lazy(() => import("./features/profile/EditProfilePage").then(m => ({ default: m.EditProfilePage })));
 const HealthPage = lazy(() => import("./features/habits/HealthPage").then(m => ({ default: m.HealthPage })));
 const JournalPage = lazy(() => import("./pages/JournalPage").then(m => ({ default: m.JournalPage })));
@@ -830,6 +831,7 @@ export default function App() {
           <Route path="/health" element={renderLayout(<HealthPage />)} />
           <Route path="/store" element={renderLayout(<Store onProfileUpdate={handleProfileUpdate} />)} />
           <Route path="/family" element={renderLayout(<FamilyPage />)} />
+          <Route path="/school" element={renderLayout(<SchoolPage />)} />
           <Route path="/shop" element={<Navigate to="/store" replace />} />
           <Route path="/settings" element={renderLayout(<SettingsPage onProfileUpdate={handleProfileUpdate} onLogout={handleLogout} onNavigate={setActiveTab} lang={lang} onLangChange={handleLangChange} />)} />
         </Route>

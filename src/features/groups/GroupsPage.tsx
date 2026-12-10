@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMyGroupsQuery, queryKeys } from "../../hooks/queries";
 import { motion } from "framer-motion";
 import { useLang } from "../../store/LangContext";
-import { Users, Plus, LogIn, Crown, Loader2, ChevronRight, AlertTriangle, RotateCw, ArrowLeft, GraduationCap, HeartHandshake } from "lucide-react";
+import { Users, Plus, LogIn, Crown, Loader2, ChevronRight, AlertTriangle, RotateCw, ArrowLeft, GraduationCap, HeartHandshake, School } from "lucide-react";
 import { createGroup, joinGroup, setGroupKind } from "../../services/db";
 import { toast } from "sonner";
 import { trackEvent } from "../../utils/analytics";
@@ -406,6 +406,19 @@ export function GroupsPage({ onUserClick }: GroupsPageProps) {
             );
           })}
         </div>
+      )}
+
+      {/* Maktab (G16): sinflar reytingi, maktab kodi */}
+      {!(loading && groups.length === 0) && (
+        <button type="button" onClick={() => navigate("/school")}
+          className="mt-4 w-full card-surface p-3.5 flex items-center gap-3 text-left active:scale-[0.99] transition-transform">
+          <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-sky-400/10 text-sky-400"><School size={18} /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold truncate" style={{ color: "var(--foreground)" }}>{t('school_title')}</span>
+            <span className="block text-[11px] truncate" style={{ color: "var(--muted-foreground)" }}>{t('school_entry_sub')}</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0" style={{ color: "var(--muted-foreground)" }} />
+        </button>
       )}
     </div>
   );
