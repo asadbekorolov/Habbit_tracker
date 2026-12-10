@@ -2428,4 +2428,7 @@ export const en: Dict = {
   school_err_load: "Couldn't load school data",
   notif_school_class_joined: "Class \"{name}\" joined your school",
   svc_group_kicked: "You were removed from this group. Ask the leader",
+  groups_you_were_removed: "You were removed from this group",
+  groups_comments_load_failed: "Comments didn't load — retry",
+  groups_load_failed_retry: "Didn't load — retry",
 }

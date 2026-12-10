@@ -109,15 +109,17 @@ Har bir topilma kodda qo'lda tasdiqlandi.
 - UI: so'zlar `font-mono` dan chiqarildi, aksent ranglari, QR yorlig'i, maktab
   davr tugmalari 36px.
 
+**080 bilan yopildi:**
+- Isbot fayli (rasm, ovoz) omborda (`group-proofs`) bo'lishi shart —
+  `proof_missing` / `voice_missing`; faqat yangi yoki o'zgargan yo'l tekshiriladi.
+- RLS: `my_group_ids()` / `my_admin_group_ids()` — guruhlar ro'yxati bir marta
+  olinadi, natija avvalgidek (080 testi).
+- Chiqarilgan a'zo ekrani darhol yopiladi, boshqalarda ro'yxatdan yo'qoladi;
+  o'chirilgan izoh ochiq lentalarda darhol yo'qoladi (filtrsiz DELETE hodisasi,
+  faqat id bo'yicha).
+- Izohlar, faollik xaritasi va musobaqalar yuklanmasa — "qayta urinish".
+
 **Qoldi (keyinroq):**
-- Majburiy rasm/ovozli isbot fayli serverda mavjudligi tekshirilmaydi (yo'lni
-  qo'lda yozib "isbot" berish mumkin) — `storage.objects` bilan tekshirish.
-- RLS siyosatlari har qatorda `is_group_member()` chaqiradi — katta hajmda
-  sekin; `group_id IN (SELECT my_group_ids())` ko'rinishiga o'tkazish.
-- Filtrli realtime DELETE hodisalari kelmaydi (chiqarilgan a'zo ekrani,
-  o'chirilgan izoh boshqalarda darhol yo'qolmaydi).
 - E'lon bildirishnomasi 10 daqiqalik chegarasini "o'chirib-qayta yozish" bilan
   chetlab o'tish mumkin; musobaqa oxirgi kuni ertasi 09:00 gacha belgilansa ham
   "tugadi" xabari yarim tunda ketadi.
-- Ba'zi yuklashlar xatoda jim (izohlar, tahlil xaritasi, musobaqalar) — bo'sh
-  holat ko'rinadi.

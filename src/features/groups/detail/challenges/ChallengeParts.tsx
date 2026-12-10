@@ -2,7 +2,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import {
   Flag, Target, Plus, ChevronRight, Flame, Moon, CalendarCheck, Crown, TrendingUp, Share2, X, Loader2,
-  Trash2, Check, AlertTriangle, CheckCircle2, Circle, Trophy,
+  Trash2, Check, AlertTriangle, CheckCircle2, Circle, Trophy, RotateCw,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { GroupDetailState } from "../useGroupDetail";
@@ -254,7 +254,16 @@ function ChallengeCard({ s, c }: { s: GroupDetailState; c: Challenge }) {
 }
 
 export function ChallengesSection({ s }: { s: GroupDetailState }) {
-  const { t, challenges, challengesLoaded, isAdmin, canAddChallenge, openCreateChallenge, habits } = s;
+  const { t, challenges, challengesLoaded, challengesError, reloadChallenges, isAdmin, canAddChallenge, openCreateChallenge, habits } = s;
+  // Yuklanmadi — "musobaqa yo'q" yoki "yaratish" emas, qayta urinish
+  if (challengesLoaded && challengesError && challenges.length === 0) {
+    return (
+      <button type="button" onClick={() => reloadChallenges()}
+        className="card-surface p-3.5 flex items-center justify-center gap-1.5 text-xs min-h-11" style={{ color: "var(--coral-red)" }}>
+        <RotateCw size={13} className="shrink-0" /> {t("groups_load_failed_retry")}
+      </button>
+    );
+  }
   if (!challengesLoaded || (challenges.length === 0 && !isAdmin)) return null;
   return (
     <div className="flex flex-col gap-2">

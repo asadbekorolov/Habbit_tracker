@@ -177,7 +177,15 @@ const HEAT_STYLE: Record<HeatLevel, string> = {
 };
 
 export function MemberHeatmap({ s, userId }: { s: GroupDetailState; userId: string }) {
-  const { t, insightLogs, heatmapFor } = s;
+  const { t, insightLogs, heatmapFor, insightsError, refreshInsights } = s;
+  if (!insightLogs && insightsError) {
+    return (
+      <button type="button" onClick={refreshInsights}
+        className="w-full p-3 rounded-xl bg-white/5 flex items-center justify-center gap-1.5 h-24 text-xs" style={{ color: "var(--coral-red)" }}>
+        <RotateCw size={13} className="shrink-0" /> {t('groups_load_failed_retry')}
+      </button>
+    );
+  }
   if (!insightLogs) {
     return (
       <div className="p-3 rounded-xl bg-white/5 flex items-center justify-center h-24">

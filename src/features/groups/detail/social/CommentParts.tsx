@@ -138,13 +138,17 @@ export function CommentToggle({ s, ev }: { s: GroupDetailState; ev: DoneEvent })
 
 export function CommentThread({ s, ev }: { s: GroupDetailState; ev: DoneEvent }) {
   const { t, commentsByLog, openThread, draft, setDraft, sending, sendComment, busyComment, removeComment, reportComment, restoreComment,
-    profileById, profile, isAdmin, onUserClick } = s;
+    profileById, profile, isAdmin, onUserClick, commentsError, reloadComments } = s;
   if (openThread !== ev.logId) return null;
   const list = commentsByLog[ev.logId] || [];
 
   return (
     <div className="mt-2 ml-[42px] flex flex-col gap-1.5">
-      {list.length === 0 && (
+      {commentsError && list.length === 0 ? (
+        <button type="button" onClick={reloadComments} className="self-start min-h-9 flex items-center gap-1.5 text-[11px]" style={{ color: "var(--coral-red)" }}>
+          <RotateCw size={12} className="shrink-0" /> {t('groups_comments_load_failed')}
+        </button>
+      ) : list.length === 0 && (
         <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>{t('groups_comments_empty')} · {t('groups_comment_rule')}</p>
       )}
       {list.map((c) => {

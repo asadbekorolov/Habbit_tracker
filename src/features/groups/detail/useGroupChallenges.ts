@@ -39,6 +39,7 @@ export function useGroupChallenges({ group, members, scoreLogs, isOffDay, t, err
   const [list, setList] = useState<Challenge[]>([]);
   const [logs, setLogs] = useState<ChallengeLog[]>([]);
   const [challengesLoaded, setChallengesLoaded] = useState(false);
+  const [challengesError, setChallengesError] = useState(false);
   const [openChallengeId, setOpenChallengeId] = useState<string | null>(null);
   const [deletingChallenge, setDeletingChallenge] = useState(false);
 
@@ -61,6 +62,7 @@ export function useGroupChallenges({ group, members, scoreLogs, isOffDay, t, err
     try {
       const rows = (await getGroupChallenges(group.id, addDays(today, -KEEP_ENDED_DAYS))) as Challenge[];
       if (my !== reqId.current) return;
+      setChallengesError(false);
       setList(rows);
       const from = challengeLogsFrom(rows);
       const l = from ? await getChallengeLogs(group.id, from) : [];
@@ -69,6 +71,7 @@ export function useGroupChallenges({ group, members, scoreLogs, isOffDay, t, err
       maybeSettle(rows, l);
     } catch (e) {
       console.error("reloadChallenges", e);
+      if (my === reqId.current) setChallengesError(true);
     } finally {
       if (my === reqId.current) setChallengesLoaded(true);
     }
@@ -195,7 +198,7 @@ export function useGroupChallenges({ group, members, scoreLogs, isOffDay, t, err
   }
 
   return {
-    challenges, challengeLogs: logs, challengesLoaded, canAddChallenge: canAdd, reloadChallenges,
+    challenges, challengeLogs: logs, challengesLoaded, challengesError, canAddChallenge: canAdd, reloadChallenges,
     openChallenge, setOpenChallengeId, deletingChallenge, handleDeleteChallenge,
     showCreateChallenge, setShowCreateChallenge, openCreateChallenge,
     chTitle, setChTitle, chKind, setChKind, chHabitId, setChHabitId, chTarget, setChTarget,

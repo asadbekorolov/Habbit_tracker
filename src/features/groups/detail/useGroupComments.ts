@@ -28,8 +28,13 @@ export function useGroupComments(opts: {
   const idsRef = useRef<string[]>(logIds);
   idsRef.current = logIds;
 
+  const [commentsError, setCommentsError] = useState(false);
+  const req = useRef(0);
   const reload = useCallback(() => {
-    getGroupComments(group.id, idsRef.current).then(setComments).catch(() => { /* 074 hali yo'q */ });
+    const my = ++req.current;
+    getGroupComments(group.id, idsRef.current)
+      .then((rows) => { if (my === req.current) { setComments(rows); setCommentsError(false); } })
+      .catch(() => { if (my === req.current) setCommentsError(true); });
   }, [group.id]);
   useEffect(() => { reload(); }, [reload, key]);
 
@@ -38,6 +43,11 @@ export function useGroupComments(opts: {
     const ch = supabase
       .channel(realtimeTopic('group-comments:' + group.id))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'group_log_comments', filter: `group_id=eq.${group.id}` }, () => reload())
+      // O'chirish hodisalari filtrlanmaydi (faqat id keladi) — o'zimizdagini olib tashlaymiz
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'group_log_comments' }, (payload: any) => {
+        const gone = payload?.old?.id;
+        if (gone) setComments((prev) => (prev.some((c) => c.id === gone) ? prev.filter((c) => c.id !== gone) : prev));
+      })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [group.id, reload]);
@@ -109,7 +119,7 @@ export function useGroupComments(opts: {
   }
 
   return {
-    commentsByLog, openThread, toggleThread, draft, setDraft, sending, busyComment,
+    commentsByLog, commentsError, reloadComments: reload, openThread, toggleThread, draft, setDraft, sending, busyComment,
     sendComment, removeComment, reportComment, restoreComment,
   };
 }

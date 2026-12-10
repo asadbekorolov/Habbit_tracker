@@ -151,11 +151,14 @@ export function useGroupAdmin(opts: {
   })), [participants]);
 
   const [insightLogs, setInsightLogs] = useState<GroupInsightLog[] | null>(null);
+  // Xato bo'lsa bo'sh xarita (0%) emas — "qayta urinish" ko'rinadi
+  const [insightsError, setInsightsError] = useState(false);
   const refreshInsights = useCallback(() => {
     if (!isAdmin) return;
+    setInsightsError(false);
     getGroupInsightLogs(group.id, addDays(getTashkentToday(), -27))
       .then(setInsightLogs)
-      .catch(() => setInsightLogs([]));
+      .catch(() => setInsightsError(true));
   }, [group.id, isAdmin]);
   useEffect(() => { refreshInsights(); }, [refreshInsights]);
 
@@ -214,7 +217,7 @@ export function useGroupAdmin(opts: {
     joinMode, showJoinMode, setShowJoinMode, savingJoinMode, saveJoinMode,
     joinRequests, decidingId, decideRequest, refreshJoinRequests,
     muted, savingMute, toggleMute,
-    insightLogs, refreshInsights, heatmapFor, habitHealthList,
+    insightLogs, insightsError, refreshInsights, heatmapFor, habitHealthList,
     showReport, setShowReport, reportPeriod, setReportPeriod, exporting, exportReport,
   };
 }

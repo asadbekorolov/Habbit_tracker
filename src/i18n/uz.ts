@@ -2426,6 +2426,9 @@ export const uz = {
   school_err_load: "Maktab ma'lumotini yuklab bo'lmadi",
   notif_school_class_joined: "\"{name}\" sinfi maktabingizga ulandi",
   svc_group_kicked: "Siz bu guruhdan chiqarilgansiz. Sardordan so'rang",
+  groups_you_were_removed: "Sizni bu guruhdan chiqarishdi",
+  groups_comments_load_failed: "Izohlar yuklanmadi — qayta urinish",
+  groups_load_failed_retry: "Yuklanmadi — qayta urinish",
 }
 
 export type Dict = typeof uz

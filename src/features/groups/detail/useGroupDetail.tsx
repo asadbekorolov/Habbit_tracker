@@ -177,6 +177,11 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   // Hodisalar ketma-ket kelsa (masalan sardor 10 ta logni tasdiqlasa) —
   // bitta yangilanishga yig'iladi. Yangi "kutilmoqda" logi ballga ta'sir
   // qilmaydi — butun tarix qayta yuklanmaydi.
+  const membersRef = useRef<any[]>([]);
+  membersRef.current = members;
+  const selfLeavingRef = useRef(false);
+  const onGroupRemovedRef = useRef(onGroupRemoved);
+  onGroupRemovedRef.current = onGroupRemoved;
   const rtPending = useRef({ logs: false, scores: false, reactions: false, timer: 0 as any });
   useEffect(() => {
     const flush = () => {
@@ -221,6 +226,25 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
         { event: '*', schema: 'public', table: 'group_members', filter: `group_id=eq.${group.id}` },
         () => {
           getGroupMembers(group.id).then((mem) => setMembers(mem || [])).catch(() => {});
+        }
+      )
+      // Chiqarish/chiqish (DELETE) filtr bilan kelmaydi — faqat qator id'si keladi
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'group_members' },
+        (payload: any) => {
+          const gone = payload?.old?.id;
+          if (!gone) return;
+          const row = membersRef.current.find((m: any) => m.id === gone);
+          if (!row) return;
+          if (row.user_id === profile.id) {
+            if (selfLeavingRef.current) return; // o'zim chiqyapman
+            // Meni chiqarishdi — guruh yopiladi
+            toast.info(t('groups_you_were_removed'));
+            onGroupRemovedRef.current(group.id);
+            return;
+          }
+          setMembers((prev) => prev.filter((m: any) => m.id !== gone));
         }
       )
       .subscribe();
@@ -389,6 +413,9 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
       cannot_report_own: 'groups_err_generic',
       log_not_found: 'groups_err_comment_not_found',
       invalid_voice: 'groups_voice_upload_failed',
+      voice_missing: 'groups_voice_upload_failed',
+      proof_missing: 'groups_photo_upload_failed',
+      kicked_from_group: 'svc_group_kicked',
       voice_required: 'groups_voice_required',
     };
     for (const [code, key] of Object.entries(codes)) if (msg.includes(code)) return t(key);
@@ -540,10 +567,12 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
   async function handleLeaveGroup() {
     setLeaving(true);
     setLeaveError("");
+    selfLeavingRef.current = true;
     try {
       await leaveGroup(group.id);
       onGroupRemoved(group.id);
     } catch (e: any) {
+      selfLeavingRef.current = false;
       setLeaveError(e.message?.includes("owner_must_transfer") ? t('groups_err_owner_must_transfer') : friendlyError(e, t('groups_err_generic')));
       setLeaving(false);
     }
@@ -553,10 +582,12 @@ export function useGroupDetail({ profile, group, initialTab, onBack, onGroupRemo
     if (!confirmDelete) { setConfirmDelete(true); return; }
     setDeletingGroup(true);
     setLeaveError("");
+    selfLeavingRef.current = true;
     try {
       await deleteGroup(group.id);
       onGroupRemoved(group.id);
     } catch (e: any) {
+      selfLeavingRef.current = false;
       setLeaveError(friendlyError(e, t('groups_err_generic')));
       setDeletingGroup(false);
     }
