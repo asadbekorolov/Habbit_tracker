@@ -61,6 +61,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="habit-tracker-asadbek.vercel.app" />
+                <data android:host="idrok.tech" />
                 <data android:pathPrefix="/p/" />
                 <!-- Guruh taklifi: https://<sayt>/g/KOD -->
                 <data android:pathPrefix="/g/" />

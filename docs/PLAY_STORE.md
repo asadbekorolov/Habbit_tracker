@@ -1,15 +1,18 @@
 # Google Play'ga chiqarish — Play Console uchun tayyor javoblar
 
 Ilova: **IDROK**, paket nomi `com.idrok.app` (`android/app/build.gradle`,
-hozir `versionCode 3`, `versionName 1.1.0` — guruhlar 2.0 relizi). Ushbu hujjatdagi inglizcha matnlarni
+hozir `versionCode 4`, `versionName 1.1.1` — guruhlar 2.0 relizi va `idrok.tech`
+domeni). Ushbu hujjatdagi inglizcha matnlarni
 Play Console'ga to'g'ridan-to'g'ri nusxalash mumkin.
 
 Muhim havolalar (Vercel'da ochiq):
 
 | Nima | URL |
 | --- | --- |
-| Privacy policy | `https://habit-tracker-asadbek.vercel.app/privacy.html` |
-| Account deletion | `https://habit-tracker-asadbek.vercel.app/delete-account.html` |
+| Privacy policy | `https://idrok.tech/privacy.html` |
+| Account deletion | `https://idrok.tech/delete-account.html` |
+
+Eski `habit-tracker-asadbek.vercel.app` manzillari ham ishlashda davom etadi.
 
 ---
 
@@ -26,7 +29,7 @@ Muhim havolalar (Vercel'da ochiq):
 - [ ] Har yangi yuklashda `versionCode` bittaga oshadi (Play bir xil raqamni
       qabul qilmaydi).
 
-### 1.1.0 (versionCode 3) — nima o'zgardi va Console'da nimani yangilash kerak
+### 1.1.1 (versionCode 4) — nima o'zgardi va Console'da nimani yangilash kerak
 
 Yangi: guruh isbotlari (kamera rasmi, **ovoz** — `RECORD_AUDIO`), izohlar,
 **push-bildirishnomalar** (Firebase Cloud Messaging), sinf rejimi, ota-ona
@@ -44,7 +47,7 @@ ko'rinishi, maktab qatlami.
 
 ## 1. App content → Privacy policy
 
-`https://habit-tracker-asadbek.vercel.app/privacy.html`
+`https://idrok.tech/privacy.html`
 
 ## 2. App content → App access
 

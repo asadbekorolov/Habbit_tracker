@@ -9,7 +9,7 @@
 export const LEGACY_SITE_URL = "https://habit-tracker-asadbek.vercel.app";
 
 /** Foydalanuvchilarga ko'rsatiladigan va ulashiladigan asosiy sayt. */
-export const SITE_URL = LEGACY_SITE_URL;
+export const SITE_URL = "https://idrok.tech";
 
 /**
  * Ilova ichidan /api chaqiruvlari boradigan manzil (apiClient.ts).
