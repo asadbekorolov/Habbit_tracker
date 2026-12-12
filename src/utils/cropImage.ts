@@ -23,8 +23,15 @@ export async function getCroppedImg(
     throw new Error("Canvas context is not available");
   }
 
-  canvas.width = pixelCrop.width;
-  canvas.height = pixelCrop.height;
+  // Avatar ~512 px dan katta bo'lishi shart emas: 12 MP rasmning to'liq
+  // o'lchamli kesimi 2 MB chegarasidan oshib, saqlab bo'lmasdi
+  const MAX_SIDE = 512;
+  const scale = Math.min(1, MAX_SIDE / Math.max(pixelCrop.width, pixelCrop.height));
+  const outW = Math.max(1, Math.round(pixelCrop.width * scale));
+  const outH = Math.max(1, Math.round(pixelCrop.height * scale));
+  canvas.width = outW;
+  canvas.height = outH;
+  ctx.imageSmoothingQuality = "high";
 
   ctx.drawImage(
     image,
@@ -34,8 +41,8 @@ export async function getCroppedImg(
     pixelCrop.height,
     0,
     0,
-    pixelCrop.width,
-    pixelCrop.height
+    outW,
+    outH
   );
 
   return new Promise((resolve, reject) => {

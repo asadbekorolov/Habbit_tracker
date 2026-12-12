@@ -5,6 +5,7 @@ import type { Profile } from "../../../services/supabase";
 import { useLang } from "../../../store/LangContext";
 import { useHaptics } from "../../../hooks/useHaptics";
 import { Sheet, sheetBtn } from "../../../components/Sheet";
+import { friendlyError } from "../../../utils/friendlyError";
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -41,7 +42,7 @@ export function FeedbackModal({ isOpen, onClose, profile }: FeedbackModalProps) 
         onClose();
       }, 1500);
     } catch (e: any) {
-      setError(e?.message || t("feedback_error"));
+      setError(String(e?.message || "").includes("feedback_rate_limited") ? t("feedback_rate_limited") : friendlyError(e, t("feedback_error")));
     } finally {
       setSending(false);
     }

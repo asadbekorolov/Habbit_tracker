@@ -7,6 +7,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
+import { queryClient } from "../services/queryClient";
 import {
   X, Flame, Loader2, Check, Lock, Send, UserPlus, UserCheck, Crown, Instagram,
   AlertTriangle, Trophy, CheckCircle2, CalendarCheck, Sparkles, TrendingUp, TrendingDown, Equal,
@@ -109,6 +110,9 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
     try {
       if (wasFollowing) await unfollowUser(myProfile.id, viewingId);
       else await followUser(myProfile.id, viewingId);
+      // Profil sahifasidagi sonlar va obuna ro'yxatlari darhol yangilansin
+      queryClient.invalidateQueries({ queryKey: ["followCounts"] });
+      queryClient.invalidateQueries({ queryKey: ["followList"] });
     } catch {
       setIsFollowing(wasFollowing);
       setFollowCounts((prev) => ({ ...prev, followers: prev.followers + (wasFollowing ? 1 : -1) }));
@@ -188,9 +192,12 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
   }
 
   const { profile, isPrivate, totalCompleted, activeDays, bestStreak, currentStreak } = data;
+  // Yopiq profil (o'zi emas): faqat avatar va @username — ism, bio, Instagram,
+  // daraja, obunalar va solishtirish ko'rsatilmaydi
+  const hidden = isPrivate && !isSelf;
   const lv = getLevel(profile.score || 0);
   const score = profile.score || 0;
-  const name = publicName(profile, t('pp_user'));
+  const name = hidden ? (profile.username ? `@${profile.username}` : t('pp_user')) : publicName(profile, t('pp_user'));
   const initials = nameInitials(name);
   const earnedBadges = isPrivate ? [] : computeNativeBadges({ score, totalCompleted, activeDays, bestStreak }, undefined, t).filter((b) => b.isUnlocked);
   const xpLeft = lv.next != null ? Math.max(0, lv.next - score) : 0;
@@ -237,7 +244,7 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
               </button>
             ))}
 
-            {profile.instagram_username && (
+            {!hidden && profile.instagram_username && (
               <a href={`https://instagram.com/${profile.instagram_username}`} target="_blank" rel="noreferrer"
                 aria-label={t('profile_open_ig')}
                 className="shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center bg-pink-500/15 text-pink-400 border border-pink-400/25">
@@ -256,7 +263,7 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
             <div aria-hidden="true" className="absolute inset-x-0 top-0 h-56 pointer-events-none"
               style={{ background: `radial-gradient(120% 90% at 50% 0%, ${lv.color}2e 0%, transparent 65%)` }} />
             <div className="relative mt-4 flex justify-center">
-              <LevelRing progress={lv.progress} color={lv.color}>
+              <LevelRing progress={hidden ? 0 : lv.progress} color={lv.color}>
                 <AvatarFrame frameId={profile.active_frame}>
                   {profile.avatar_url ? (
                     <img src={profile.avatar_url} alt="" className="w-[92px] h-[92px] rounded-full object-cover" />
@@ -268,10 +275,12 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
                   )}
                 </AvatarFrame>
               </LevelRing>
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 min-w-8 h-8 px-2 rounded-full flex items-center justify-center font-mono text-sm font-bold text-slate-950 border-[3px] border-surface"
-                style={{ background: lv.color }}>
-                {lv.level}
-              </span>
+              {!hidden && (
+                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 min-w-8 h-8 px-2 rounded-full flex items-center justify-center font-mono text-sm font-bold text-slate-950 border-[3px] border-surface"
+                  style={{ background: lv.color }}>
+                  {lv.level}
+                </span>
+              )}
             </div>
 
             <div className="relative mt-4 flex items-center justify-center gap-1.5 min-w-0">
@@ -281,10 +290,10 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
               <UserBadge active={isStarActive(profile)} size={15} />
               {profile.is_admin && <Crown size={15} className="text-amber-400 shrink-0" />}
             </div>
-            {profile.username && <p className="relative text-sm text-slate-400 mt-0.5">@{profile.username}</p>}
+            {profile.username && !hidden && <p className="relative text-sm text-slate-400 mt-0.5">@{profile.username}</p>}
 
             {/* Daraja va XP — yulduz emas: bu tajriba ballari */}
-            <div className="relative mt-4 mx-auto max-w-xs">
+            {!hidden && <div className="relative mt-4 mx-auto max-w-xs">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: lv.color }}>
                   <HabitIcon emoji={lv.icon} size={13} noWrapper />
@@ -302,21 +311,21 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
               <p className="mt-1.5 text-[11px] text-slate-500 text-right">
                 {t('pp_xp_to_next').replace('{n}', String(xpLeft))}
               </p>
-            </div>
+            </div>}
 
-            {profile.bio && (
+            {!hidden && profile.bio && (
               <p className="relative mt-3 text-sm leading-relaxed text-slate-300 line-clamp-3 break-words">{profile.bio}</p>
             )}
 
-            <div className="relative mt-3 flex items-center justify-center gap-4 text-sm">
+            {!hidden && <div className="relative mt-3 flex items-center justify-center gap-4 text-sm">
               <span className="text-slate-400"><span className="font-mono font-semibold text-white">{followCounts.followers}</span> {t('profile_followers')}</span>
               <span className="w-1 h-1 rounded-full bg-slate-600" aria-hidden="true" />
               <span className="text-slate-400"><span className="font-mono font-semibold text-white">{followCounts.following}</span> {t('profile_following')}</span>
-            </div>
+            </div>}
           </div>
 
           {/* Siz bilan solishtirish — kichik raqobat ruhi */}
-          {!isSelf && (
+          {!isSelf && !hidden && (
             <div className="mx-5 mb-4 flex items-center gap-3 card-surface px-3.5 py-3">
               <span className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${
                 diff > 0 ? "bg-emerald-500/15 text-emerald-400" : diff < 0 ? "bg-amber-500/15 text-amber-400" : "bg-white/5 text-slate-300"

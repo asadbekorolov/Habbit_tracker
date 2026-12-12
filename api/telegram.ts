@@ -93,6 +93,12 @@ export default async function handler(req: any, res: any) {
       // /start <kod> — ilova yaratgan 15 daqiqalik bir martalik kod
       // (create_telegram_link_token). Foydalanuvchi ID'si endi qabul qilinmaydi.
       const linkToken = (text.split(' ')[1] || '').trim()
+      // Faqat shaxsiy chatda: guruh chatiga ulansa, guruhdagi hamma shu
+      // akkaunt odatlarini belgilay olardi
+      if (linkToken && msg.chat?.type !== 'private') {
+        await sendMsg(chatId, 'Akkauntni faqat bot bilan shaxsiy chatda ulash mumkin.')
+        return res.status(200).json({ ok: true })
+      }
       if (linkToken) {
         const { data } = await supabase.rpc('link_telegram_account', {
           p_token: linkToken,

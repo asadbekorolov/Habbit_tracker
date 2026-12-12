@@ -162,8 +162,8 @@ export function Achievements({}: AchievementsProps) {
               onClick={() => setShowSchool21Modal(true)}
               className={`card-surface p-5 flex flex-col items-center text-center transition-all cursor-pointer ${badge.isUnlocked ? "opacity-100" : "opacity-70"}`}
             >
-              <div className="w-14 h-14 rounded-full flex items-center justify-center mb-3 transition-colors" style={{ background: badge.isUnlocked ? `${badge.color}25` : "#30363D", border: `2px solid ${badge.isUnlocked ? badge.color : "transparent"}` }}>
-                <Icon size={24} style={{ color: badge.isUnlocked ? badge.color : "#8B949E" }} />
+              <div className="w-14 h-14 rounded-full flex items-center justify-center mb-3 transition-colors" style={{ background: badge.isUnlocked ? `${badge.color}25` : "var(--muted)", border: `2px solid ${badge.isUnlocked ? badge.color : "transparent"}` }}>
+                <Icon size={24} style={{ color: badge.isUnlocked ? badge.color : "var(--muted-foreground)" }} />
               </div>
               <h3 className="text-sm font-bold mb-1 leading-tight" style={{ color: "var(--foreground)" }}>{badge.title}</h3>
               <p className="text-[10px] leading-tight mt-1" style={{ color: "var(--muted-foreground)" }}>

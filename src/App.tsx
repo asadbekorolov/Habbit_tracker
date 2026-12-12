@@ -849,7 +849,7 @@ export default function App() {
               </div>
             )
           )} />
-          <Route path="/edit-profile" element={renderLayout(<EditProfilePage onProfileUpdate={handleProfileUpdate} onBack={() => setActiveTab("profile")} />)} />
+          <Route path="/edit-profile" element={renderLayout(<EditProfilePage onProfileUpdate={handleProfileUpdate} onBack={() => navigate("/profile", { replace: true })} />)} />
           <Route path="/leaderboard" element={renderLayout(<GlobalLeaderboardPage onUserClick={handleUserClick} />)} />
           <Route path="/health" element={renderLayout(<HealthPage />)} />
           <Route path="/store" element={renderLayout(<Store onProfileUpdate={handleProfileUpdate} />)} />
@@ -865,6 +865,7 @@ export default function App() {
       <Suspense fallback={null}>
       {viewingUserId && profile && (
         <PublicProfileModal
+          key={viewingUserId}
           viewingId={viewingUserId}
           myProfile={profile}
           onClose={() => setViewingUserId(null)}

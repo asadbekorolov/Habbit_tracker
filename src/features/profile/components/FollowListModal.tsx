@@ -60,6 +60,14 @@ export function FollowListModal({ userId, kind, onKindChange, counts, onClose, o
     <Sheet open onClose={onClose} title={tabs} bodyClassName="px-5 pb-5 min-h-[30vh] space-y-1.5">
       {q.isPending ? (
         <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 animate-spin text-emerald-400" /></div>
+      ) : q.isError && !q.data ? (
+        <div className="flex flex-col items-center gap-3 py-10 text-slate-400">
+          <p className="text-sm">{t("load_failed_title")}</p>
+          <button type="button" onClick={() => q.refetch()} disabled={q.isRefetching}
+            className="min-h-10 px-4 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-slate-200 disabled:opacity-60">
+            {t("retry")}
+          </button>
+        </div>
       ) : list.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-10 text-slate-500">
           <Users className="w-8 h-8" />

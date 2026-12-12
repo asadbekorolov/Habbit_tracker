@@ -5,6 +5,7 @@ import { X, Check, RotateCcw, Loader2 } from "lucide-react";
 import { getCroppedImg } from "../utils/cropImage";
 import { useScrollLock } from "../hooks/useScrollLock";
 import { useLang } from "../store/LangContext";
+import { toast } from "sonner";
 
 interface AvatarCropperModalProps {
   imageSrc: string | null;
@@ -43,6 +44,7 @@ export function AvatarCropperModal({ imageSrc, isOpen, onClose, onCropComplete }
       onClose();
     } catch (e) {
       console.error("Cropping error:", e);
+      toast.error(t("avatar_crop_error"));
     } finally {
       setProcessing(false);
     }

@@ -2,6 +2,7 @@
 // Eski importlar uchun hammasi src/services/db.ts orqali qayta eksport qilinadi.
 
 import { supabase } from '../supabase'
+import type { Profile } from '../supabase'
 import { PUBLIC_PROFILE_COLUMNS } from './core'
 import { getProfileById } from './auth'
 import { getAllTimeLogs, getHabits } from './habits'
@@ -158,7 +159,12 @@ export async function getEffectiveCosmetics(userIds: string[]): Promise<Map<stri
  */
 export async function getPublicProfileStats(userId: string): Promise<PublicProfileStats> {
   const [baseProfile, tg, rpc, cosmetics] = await Promise.all([
-    getProfileById(userId),
+    // 085: yopiq profil qatori begonaga ko'rinmaydi — minimal karta (username, rang)
+    getProfileById(userId).catch(async (e) => {
+      const { data, error } = await supabase.rpc('get_profile_card', { p_user_id: userId })
+      if (error || !data) throw e
+      return { ...(data as any), locked: true } as Profile & { locked?: boolean }
+    }),
     getTelegramContact(userId),
     supabase.rpc('get_public_profile_stats', { p_user_id: userId }),
     getEffectiveCosmetics([userId]),

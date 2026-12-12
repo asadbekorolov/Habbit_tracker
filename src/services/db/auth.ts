@@ -370,6 +370,16 @@ export async function equipCosmetic(kind: 'frame' | 'glow' | 'title', itemId: st
   return getMyProfileOrThrow()
 }
 
+/** Eski avatar fayli (faqat o'z papkasidagi) — xato jim */
+export async function removeOwnAvatarFile(userId: string, url: string): Promise<void> {
+  const marker = `/storage/v1/object/public/avatars/`
+  const i = url.indexOf(marker)
+  if (i < 0) return
+  const path = decodeURIComponent(url.slice(i + marker.length).split('?')[0])
+  if (!path.startsWith(`${userId}/`)) return
+  await supabase.storage.from('avatars').remove([path]).catch(() => {})
+}
+
 export async function uploadAvatar(userId: string, file: File): Promise<string> {
   if (file.size > 2 * 1024 * 1024) throw new Error(st('svc_avatar_too_big'))
   const ext = file.name.split('.').pop()?.toLowerCase()
@@ -385,7 +395,8 @@ export async function uploadAvatar(userId: string, file: File): Promise<string> 
       throw new Error(st('svc_avatar_bucket'))
     if (msg.includes('policy') || msg.includes('permission') || msg.includes('unauthorized') || msg.includes('403'))
       throw new Error(st('svc_avatar_policy'))
-    throw new Error(st('svc_upload_failed', { msg: uploadError.message }))
+    console.warn('avatar upload', uploadError.message)
+    throw new Error(st('svc_avatar_upload_error'))
   }
 
   const { data } = supabase.storage.from('avatars').getPublicUrl(fileName)

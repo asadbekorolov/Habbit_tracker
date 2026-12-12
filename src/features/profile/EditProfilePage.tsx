@@ -5,7 +5,8 @@ import {
   Save, Loader2, Camera, ArrowLeft, User as UserIcon, Send,
   Instagram, Lock, Unlock, Check, Trash2, Image as ImageIcon
 } from "lucide-react";
-import { updateUserProfile, uploadAvatar, getOwnedItemIds } from "../../services/db";
+import { updateUserProfile, uploadAvatar, removeOwnAvatarFile, getOwnedItemIds } from "../../services/db";
+import { friendlyError } from "../../utils/friendlyError";
 import { FREE_AVATAR_COLORS, PREMIUM_AVATAR_COLORS, cosmeticName } from "../../utils/cosmetics";
 import type { Profile } from "../../services/supabase";
 import { AvatarCropperModal } from "../../components/AvatarCropperModal";
@@ -138,6 +139,11 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
         profile_private: profilePrivate,
       });
 
+      // Eski avatar fayli ombordan o'chiriladi (yangisi saqlangach)
+      if ((avatarFile || avatarRemoved) && profile.avatar_url && profile.avatar_url !== avatar_url) {
+        void removeOwnAvatarFile(profile.id, profile.avatar_url);
+      }
+
       // 3. Refresh global user context & local storage
       await refreshUserProfile();
       setProfile(updatedProfile);
@@ -146,9 +152,10 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
       toast.success(t('ep_success'));
       onBack();
     } catch (e: any) {
-      console.error("Save profile error:", e);
-      setError(e.message || t('ep_error'));
-      toast.error(e.message || t('svc_save_error'));
+      const msg = String(e?.message || "");
+      const shown = msg.includes("avatar_url_not_allowed") ? t("ep_avatar_url_error") : friendlyError(e, t("ep_error"));
+      setError(shown);
+      toast.error(shown);
     } finally {
       setLoading(false);
     }
@@ -302,6 +309,8 @@ export function EditProfilePage({ onProfileUpdate, onBack }: EditProfilePageProp
             <input
               type="text"
               value={displayName}
+              maxLength={60}
+              autoComplete="name"
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder={t('ep_fullname_ph')}
               className="w-full p-3.5 rounded-2xl bg-slate-900/60 dark:bg-slate-900/60 bg-slate-100 border border-slate-700/80 text-foreground text-xs leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"

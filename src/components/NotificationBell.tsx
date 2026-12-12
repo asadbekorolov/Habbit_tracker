@@ -12,6 +12,8 @@ import { Sheet } from "./Sheet";
 import { cleanHabitName } from "./HabitIcon";
 import { isBadgeKey } from "../utils/groupCompete";
 import { realtimeTopic } from "../utils/realtimeTopic";
+import { localizeServerNotif } from "../utils/notifText";
+import { friendlyError } from "../utils/friendlyError";
 
 interface NotificationBellProps {
   profile: Profile;
@@ -109,7 +111,7 @@ function formatNotif(n: Pick<AppNotification, 'title' | 'body' | 'type'>, t: (k:
     case 'contact_request':
       return n.title ? { title: n.title, body: n.body } : { title: t('notif_contact_title'), body: t('notif_contact_request').replace('{name}', n.body) };
     default:
-      return { title: n.title, body: n.body };
+      return localizeServerNotif(n, t) ?? { title: n.title, body: n.body };
   }
 }
 
@@ -134,6 +136,10 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
   const [actioningId, setActioningId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
 
+  // Realtime ishlovchi til almashganda ham joriy tilda yozsin
+  const tRef = useRef(t);
+  tRef.current = t;
+
   useEffect(() => {
     fetchNotifications();
     const channel = supabase
@@ -143,8 +149,8 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
         { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` },
         (payload) => {
           const n = payload.new as AppNotification;
-          setNotifications((prev) => [n, ...prev]);
-          const f = formatNotif(n, t);
+          setNotifications((prev) => [n, ...prev].slice(0, 50));
+          const f = formatNotif(n, tRef.current);
           triggerNativeNotif(f.title, f.body, n.type);
         }
       )
@@ -181,7 +187,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
 
   async function clearAll() {
     const { error } = await supabase.from("notifications").delete().eq("user_id", profile.id);
-    if (error) { setActionError(error.message || t('err_loading')); return; }
+    if (error) { setActionError(friendlyError(error, t('err_loading'))); return; }
     setNotifications([]);
     setIsOpen(false);
   }
@@ -196,7 +202,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
       supabase.from("notifications").delete().eq("id", n.id).then(() => {});
       setNotifications((prev) => prev.filter((x) => x.id !== n.id));
       toast.success(t("notif_accepted"));
-    } catch (e: any) { setActionError(e?.message || t('err_loading')); }
+    } catch (e: any) { setActionError(friendlyError(e, t('err_loading'))); }
     finally { setActioningId(null); }
   }
 
@@ -208,7 +214,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
       await respondTelegramRequest(n.link.replace("telegram_request:", ""), "rejected");
       supabase.from("notifications").delete().eq("id", n.id).then(() => {});
       setNotifications((prev) => prev.filter((x) => x.id !== n.id));
-    } catch (e: any) { setActionError(e?.message || t('err_loading')); }
+    } catch (e: any) { setActionError(friendlyError(e, t('err_loading'))); }
     finally { setActioningId(null); }
   }
 
