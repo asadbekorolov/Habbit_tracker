@@ -103,6 +103,11 @@ function formatNotif(n: Pick<AppNotification, 'title' | 'body' | 'type'>, t: (k:
       return { title: n.title, body: t('notif_school_class_joined').replace('{name}', n.body) };
     case 'guardian_linked':
       return { title: t('family_title'), body: t('notif_guardian_linked').replace('{name}', n.body) };
+    // 081: title bo'sh — yangi format (body'da faqat ism). Eskilari tayyor matn.
+    case 'follow':
+      return n.title ? { title: n.title, body: n.body } : { title: t('notif_follow_title'), body: t('notif_follow').replace('{name}', n.body) };
+    case 'contact_request':
+      return n.title ? { title: n.title, body: n.body } : { title: t('notif_contact_title'), body: t('notif_contact_request').replace('{name}', n.body) };
     default:
       return { title: n.title, body: n.body };
   }

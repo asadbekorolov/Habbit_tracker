@@ -25,7 +25,11 @@ export const PUSH_TEXT = {
     "groups_badge_total_100": "100 ta bajarilish",
     "groups_badge_total_1000": "1000 ta bajarilish",
     "groups_badge_total_10000": "10 000 ta bajarilish",
-    "groups_badge_perfect_week": "Mukammal hafta"
+    "groups_badge_perfect_week": "Mukammal hafta",
+    "notif_follow_title": "Yangi kuzatuvchi",
+    "notif_follow": "{name} sizni kuzatishni boshladi",
+    "notif_contact_title": "Telegram aloqa so'rovi",
+    "notif_contact_request": "{name} siz bilan Telegramda aloqa o'rnatmoqchi"
   },
   "ru": {
     "notif_group_nudge": "{name} напоминает: отметьте сегодняшние привычки",
@@ -47,7 +51,11 @@ export const PUSH_TEXT = {
     "groups_badge_total_100": "100 выполнений",
     "groups_badge_total_1000": "1000 выполнений",
     "groups_badge_total_10000": "10 000 выполнений",
-    "groups_badge_perfect_week": "Идеальная неделя"
+    "groups_badge_perfect_week": "Идеальная неделя",
+    "notif_follow_title": "Новый подписчик",
+    "notif_follow": "{name} подписался(-ась) на вас",
+    "notif_contact_title": "Запрос контакта в Telegram",
+    "notif_contact_request": "{name} хочет связаться с вами в Telegram"
   },
   "en": {
     "notif_group_nudge": "{name} nudged you — don't forget today's habits",
@@ -69,7 +77,11 @@ export const PUSH_TEXT = {
     "groups_badge_total_100": "100 completions",
     "groups_badge_total_1000": "1,000 completions",
     "groups_badge_total_10000": "10,000 completions",
-    "groups_badge_perfect_week": "Perfect week"
+    "groups_badge_perfect_week": "Perfect week",
+    "notif_follow_title": "New follower",
+    "notif_follow": "{name} started following you",
+    "notif_contact_title": "Telegram contact request",
+    "notif_contact_request": "{name} wants to connect with you on Telegram"
   }
 } as const
 
@@ -89,6 +101,14 @@ const BODY: Record<string, { key: Key; param?: string }> = {
   group_comment: { key: 'notif_group_comment', param: 'name' },
   group_comment_report: { key: 'notif_group_comment_report', param: 'name' },
   group_full: { key: 'notif_group_full', param: 'n' },
+  follow: { key: 'notif_follow', param: 'name' },
+  contact_request: { key: 'notif_contact_request', param: 'name' },
+}
+
+// 081: obuna va aloqa so'rovida title bo'sh — sarlavha ham tarjima qilinadi
+const TITLE: Record<string, Key> = {
+  follow: 'notif_follow_title',
+  contact_request: 'notif_contact_title',
 }
 
 /** Odat nomi boshidagi emojini olib tashlash (ilovadagidek) */
@@ -104,7 +124,9 @@ function clip(s: string, n: number): string {
 export function pushText(n: { type: string; title: string; body: string }, lang: string): { title: string; body: string } {
   const l: PushLang = lang === 'ru' || lang === 'en' ? lang : 'uz'
   const dict = PUSH_TEXT[l] as Record<string, string>
-  const spec = BODY[n.type]
+  // Eski format (tayyor matn, title to'la) — o'zgarishsiz
+  const legacy = !!TITLE[n.type] && !!n.title
+  const spec = legacy ? undefined : BODY[n.type]
   let body = n.body || ''
   if (spec) {
     let value = body
@@ -112,5 +134,6 @@ export function pushText(n: { type: string; title: string; body: string }, lang:
     if (n.type === 'group_rejected') value = cleanName(body)
     body = spec.param ? dict[spec.key].replace(`{${spec.param}}`, value) : dict[spec.key]
   }
-  return { title: clip(n.title || 'IDROK', 80), body: clip(body, 240) }
+  const title = !legacy && TITLE[n.type] ? dict[TITLE[n.type]] : n.title
+  return { title: clip(title || 'IDROK', 80), body: clip(body, 240) }
 }

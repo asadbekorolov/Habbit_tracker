@@ -119,7 +119,10 @@ Har bir topilma kodda qo'lda tasdiqlandi.
   faqat id bo'yicha).
 - Izohlar, faollik xaritasi va musobaqalar yuklanmasa — "qayta urinish".
 
-**Qoldi (keyinroq):**
-- E'lon bildirishnomasi 10 daqiqalik chegarasini "o'chirib-qayta yozish" bilan
-  chetlab o'tish mumkin; musobaqa oxirgi kuni ertasi 09:00 gacha belgilansa ham
-  "tugadi" xabari yarim tunda ketadi.
+**081 bilan yopildi:**
+- E'lon xabari: oxirgi yuborilgan vaqt alohida ustunda
+  (`announcement_notified_at`) — tozalab qayta yozish chegarani chetlab o'tmaydi.
+- Musobaqa "tugadi" xabari kechagi belgilar yopilgach (09:00 dan keyin) ketadi.
+- Obuna va Telegram aloqa xabarlari serverda yoziladi (faqat ism), matn
+  qabul qiluvchi tilida; juftlik uchun kuniga bitta. Mijozga `notifications`
+  ga yozish butunlay yopildi.

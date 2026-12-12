@@ -2431,4 +2431,8 @@ export const en: Dict = {
   groups_you_were_removed: "You were removed from this group",
   groups_comments_load_failed: "Comments didn't load — retry",
   groups_load_failed_retry: "Didn't load — retry",
+  notif_follow_title: "New follower",
+  notif_follow: "{name} started following you",
+  notif_contact_title: "Telegram contact request",
+  notif_contact_request: "{name} wants to connect with you on Telegram",
 }

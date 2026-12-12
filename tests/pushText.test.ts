@@ -25,6 +25,12 @@ test('push matni: tur, til, nishon, uzun matn', () => {
   assert.equal(pushText({ type: 'group_join_approved', title: 'K', body: '' }, 'uz').body, uz.notif_group_join_approved);
   assert.equal(pushText({ type: 'group_other', title: '', body: 'x'.repeat(300) }, 'uz').body.length, 240);
   assert.equal(pushText({ type: 'group_other', title: '', body: '' }, 'uz').title, 'IDROK');
+  // 081: obuna — sarlavha ham qabul qiluvchi tilida; eski tayyor matn o'zgarmaydi
+  assert.deepEqual(pushText({ type: 'follow', title: '', body: 'Ali' }, 'ru'),
+    { title: ru.notif_follow_title, body: ru.notif_follow.replace('{name}', 'Ali') });
+  assert.deepEqual(pushText({ type: 'follow', title: 'Yangi kuzatuvchi!', body: 'Ali sizi kuzatishni boshladi' }, 'en'),
+    { title: 'Yangi kuzatuvchi!', body: 'Ali sizi kuzatishni boshladi' });
+  assert.equal(pushText({ type: 'contact_request', title: '', body: 'Sardor (@sardor)' }, 'en').title, en.notif_contact_title);
 });
 
 test('FCM: xizmat hisobi va JWT imzosi', () => {

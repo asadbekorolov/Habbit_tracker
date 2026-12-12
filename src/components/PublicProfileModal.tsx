@@ -108,7 +108,7 @@ export function PublicProfileModal({ viewingId, myProfile, onClose }: PublicProf
     setFollowCounts((prev) => ({ ...prev, followers: prev.followers + (wasFollowing ? -1 : 1) }));
     try {
       if (wasFollowing) await unfollowUser(myProfile.id, viewingId);
-      else await followUser(myProfile.id, viewingId, myProfile.display_name);
+      else await followUser(myProfile.id, viewingId);
     } catch {
       setIsFollowing(wasFollowing);
       setFollowCounts((prev) => ({ ...prev, followers: prev.followers + (wasFollowing ? 1 : -1) }));

@@ -1,7 +1,7 @@
 # Google Play'ga chiqarish — Play Console uchun tayyor javoblar
 
 Ilova: **IDROK**, paket nomi `com.idrok.app` (`android/app/build.gradle`,
-hozir `versionCode 4`, `versionName 1.1.1` — guruhlar 2.0 relizi va `idrok.tech`
+hozir `versionCode 5`, `versionName 1.1.2` — guruhlar 2.0 relizi va `idrok.tech`
 domeni). Ushbu hujjatdagi inglizcha matnlarni
 Play Console'ga to'g'ridan-to'g'ri nusxalash mumkin.
 
@@ -29,7 +29,7 @@ Eski `habit-tracker-asadbek.vercel.app` manzillari ham ishlashda davom etadi.
 - [ ] Har yangi yuklashda `versionCode` bittaga oshadi (Play bir xil raqamni
       qabul qilmaydi).
 
-### 1.1.1 (versionCode 4) — nima o'zgardi va Console'da nimani yangilash kerak
+### 1.1.2 (versionCode 5) — nima o'zgardi va Console'da nimani yangilash kerak
 
 Yangi: guruh isbotlari (kamera rasmi, **ovoz** — `RECORD_AUDIO`), izohlar,
 **push-bildirishnomalar** (Firebase Cloud Messaging), sinf rejimi, ota-ona

@@ -68,18 +68,12 @@ export async function subscribeToPushNotifications(userId: string) {
 }
 
 // ─── FOLLOW SYSTEM ───────────────────────────────────────────
-export async function followUser(followerId: string, followingId: string, followerName = '') {
+export async function followUser(followerId: string, followingId: string) {
   const { error } = await supabase
     .from('followers')
     .upsert({ follower_id: followerId, following_id: followingId }, { onConflict: 'follower_id,following_id' })
   if (error) throw error
-  supabase.from('notifications').insert({
-    user_id: followingId,
-    title: 'Yangi kuzatuvchi!',
-    body: `${followerName || 'Foydalanuvchi'} sizi kuzatishni boshladi`,
-    type: 'follow',
-    link: 'profile',
-  }).then(() => {})
+  // Bildirishnomani server yozadi (081 trigger) — qabul qiluvchi tilida, kuniga bir marta
 }
 
 export async function unfollowUser(followerId: string, followingId: string) {

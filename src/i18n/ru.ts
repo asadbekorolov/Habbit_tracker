@@ -2431,4 +2431,8 @@ export const ru: Dict = {
   groups_you_were_removed: "Вас исключили из этой группы",
   groups_comments_load_failed: "Комментарии не загрузились — повторить",
   groups_load_failed_retry: "Не загрузилось — повторить",
+  notif_follow_title: "Новый подписчик",
+  notif_follow: "{name} подписался(-ась) на вас",
+  notif_contact_title: "Запрос контакта в Telegram",
+  notif_contact_request: "{name} хочет связаться с вами в Telegram",
 }

@@ -338,7 +338,7 @@ To'liq tavsif: `docs/AVATAR_3D.md`.
   a'zolar limiti 30/200 Star (076); ota-ona ko'rinishi `/family` (077); maktab
   qatlami `/school` (078); audit tuzatishlari (079, 080, `docs/groups-audit-2026-12.md`
   2-qism).
-- Migratsiyalar 063–080 foydalanuvchi tomonidan Supabase SQL editorida qo'lda
+- Migratsiyalar 063–081 foydalanuvchi tomonidan Supabase SQL editorida qo'lda
   ishga tushiriladi (push'dan keyin). `android/app/google-services.json` — git'da
   yo'q (ataylab), push uchun kerak.
 

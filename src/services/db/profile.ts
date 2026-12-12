@@ -207,18 +207,11 @@ export async function getPublicProfileStats(userId: string): Promise<PublicProfi
   }
 }
 
-export async function sendContactRequest(
-  fromUserId: string, toUserId: string,
-  fromName: string, fromUsername: string
-) {
-  const { error } = await supabase.from('notifications').insert({
-    user_id: toUserId,
-    title: "Telegram aloqa so'rovi",
-    body: `@${fromUsername} (${fromName}) siz bilan Telegramda aloqa o'rnatmoqchi`,
-    type: 'contact_request',
-    link: null,
-  })
+/** Telegram aloqa so'rovi — server yozadi (081), bir juftlik uchun kuniga bir marta */
+export async function sendContactRequest(toUserId: string): Promise<'sent' | 'already_sent'> {
+  const { data, error } = await supabase.rpc('send_contact_request', { p_to: toUserId })
   if (error) throw error
+  return (data as any)?.status === 'already_sent' ? 'already_sent' : 'sent'
 }
 
 // ─── ACHIEVEMENTS ENGINE ───────────────────────────────────────

@@ -2429,6 +2429,10 @@ export const uz = {
   groups_you_were_removed: "Sizni bu guruhdan chiqarishdi",
   groups_comments_load_failed: "Izohlar yuklanmadi — qayta urinish",
   groups_load_failed_retry: "Yuklanmadi — qayta urinish",
+  notif_follow_title: "Yangi kuzatuvchi",
+  notif_follow: "{name} sizni kuzatishni boshladi",
+  notif_contact_title: "Telegram aloqa so'rovi",
+  notif_contact_request: "{name} siz bilan Telegramda aloqa o'rnatmoqchi",
 }
 
 export type Dict = typeof uz
