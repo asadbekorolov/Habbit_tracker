@@ -50,7 +50,7 @@ function screen() {
   const g = new THREE.Group();
   const glow = (opacity: number) =>
     new THREE.MeshBasicMaterial({ color: brand(400), transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
-  const panel = mesh(new THREE.PlaneGeometry(0.34, 0.2), glow(0.22), 0, 0.12, 0.42);
+  const panel = mesh(new THREE.PlaneGeometry(0.34, 0.2), glow(0.22), 0, 0.2, 0.46);
   panel.rotation.x = -0.12;
   g.add(panel);
   const frame = new THREE.LineSegments(
@@ -61,12 +61,13 @@ function screen() {
   frame.rotation.copy(panel.rotation);
   g.add(frame);
   for (let i = 0; i < 4; i++) {
-    const line = mesh(new THREE.PlaneGeometry(0.2 - i * 0.03, 0.012), glow(0.6), -0.05 + i * 0.012, 0.17 - i * 0.03, 0.425);
+    const line = mesh(new THREE.PlaneGeometry(0.2 - i * 0.03, 0.012), glow(0.6), -0.05 + i * 0.012, 0.25 - i * 0.03, 0.465);
     line.rotation.x = -0.12;
     g.add(line);
   }
-  const keys = mesh(new THREE.PlaneGeometry(0.3, 0.1), glow(0.3), 0, -0.12, 0.3);
-  keys.rotation.x = -Math.PI / 2 + 0.25;
+  // Klaviatura: kaftlar ostida (bilak uchi ko'krakdan ~0.25 m oldinda)
+  const keys = mesh(new THREE.PlaneGeometry(0.34, 0.12), glow(0.3), 0, -0.02, 0.33);
+  keys.rotation.x = -Math.PI / 2 + 0.12;
   g.add(keys);
   return g;
 }
@@ -83,6 +84,9 @@ function headphones() {
     cup.rotation.z = Math.PI / 2;
     g.add(cup);
   }
+  // Anime uslubidagi bosh kattaroq (soch bilan) — yoy sochdan tashqarida ko'rinsin
+  g.scale.setScalar(1.22);
+  g.position.set(0, 0.01, 0.005);
   return g;
 }
 
@@ -122,10 +126,15 @@ function apple() {
   return inPalm(g);
 }
 
-/** O'ng kaft: qo'l -X tomonga cho'zilgan, kaft pastga — buyum barmoqlar ostida */
+/**
+ * O'ng kaft: T-pozada qo'l -X tomonga cho'zilgan, kaft pastga (-Y), bosh barmoq
+ * oldinga (+Z). Buyum kaft ichida, o'qi bosh barmoq tomonga — qo'l "kaft
+ * ichkariga, bosh barmoq tepaga" burilganda (kliplardagi ushlash) tik turadi.
+ */
 function inPalm(g: THREE.Group) {
   const wrap = new THREE.Group();
-  g.position.set(-0.075, -0.035, 0.01);
+  g.rotation.x = Math.PI / 2;
+  g.position.set(-0.068, -0.045, 0.012);
   wrap.add(g);
   return wrap;
 }

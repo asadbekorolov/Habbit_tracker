@@ -41,6 +41,16 @@ export interface Clip {
   /** t — 0..1 (duration ulushi), tartiblangan */
   keys: { t: number; pose: Pose }[];
   prop?: PropKind;
+  /**
+   * Polga tayanish: eng past tayanch nuqtasi (oyoq uchi, tizza, kaft, o'tirg'ich)
+   * polga tushadi va gavda taglik markaziga suriladi. Model nisbatlari har xil
+   * (qo'l / oyoq uzunligi), shuning uchun balandlik klipda emas, sahnada topiladi.
+   */
+  ground?: boolean;
+  /** Tayanib yotish: tana qiyaligi kaft va oyoq uchi bir tekislikda bo'ladigan qilib topiladi */
+  plank?: boolean;
+  /** Kamera: y — nishon balandligi (bo'yga nisbatan, odatda 0.5), zoom — masofa ko'paytuvchisi (<1 — yaqinroq) */
+  view?: { y: number; zoom: number };
 }
 
 /** Holatlar (aylanuvchi) va harakatlar (bir martalik). Jang uchun ham shu nomlar. */
@@ -58,22 +68,30 @@ const ARMS_DOWN: Pose["bones"] = {
 
 const pose = (bones: Pose["bones"], extra: Omit<Pose, "bones"> = {}): Pose => ({ bones: { ...ARMS_DOWN, ...bones }, ...extra });
 
-// Kitob ushlash: qo'llar ko'krak oldida, bosh pastga egilgan
+// Kitob ushlash: tirsaklar yonda, bilaklar ko'krak oldida, kaftlar tepaga
+// (kitob chap kaft ustida — sahna uni qo'lga ergashtiradi), bosh pastga egilgan
 const HOLD_BOOK: Pose["bones"] = {
-  leftUpperArm: [-5, -35, -78], rightUpperArm: [-5, 35, 78],
-  leftLowerArm: [0, -75, 0], rightLowerArm: [0, 75, 0],
-  spine: [3, 0, 0], neck: [8, 0, 0], head: [20, 0, 0],
+  leftUpperArm: [-14, -21, -77], rightUpperArm: [-14, 21, 77],
+  leftLowerArm: [0, -98, 0], rightLowerArm: [0, 98, 0],
+  leftHand: [-94, 0, 0], rightHand: [-94, 0, 0],
+  spine: [3, 0, 0], neck: [8, 0, 0], head: [18, 0, 0],
 };
 
-// Ichish / yeyish: o'ng qo'l buyumni og'izga olib boradi, so'ng tushiradi
+// Yozish: o'ng qo'l sahifa ustida (kaft pastga), chap qo'l kitobni ushlab turadi
+const WRITE_HAND: Pose["bones"] = {
+  rightUpperArm: [-22, 33, 75], rightLowerArm: [0, 104, 0], rightHand: [40, 0, 0],
+};
+
+// Ichish / yeyish: o'ng qo'l buyumni ko'krak oldida tik ushlaydi (kaft ichkariga,
+// bosh barmoq tepada), og'izga olib boradi, so'ng tushiradi
 const SIP_KEYS: Clip["keys"] = (() => {
-  const hold = pose({ rightUpperArm: [-18, 20, 72], rightLowerArm: [0, 95, 0], head: [4, 0, 0] }, { face: { relaxed: 0.5 } });
+  const hold = pose({ rightUpperArm: [-6, 22, 72], rightLowerArm: [0, 80, 0], rightHand: [-22, 0, 0], head: [4, 0, 0] }, { face: { relaxed: 0.5 }, grip: 0.45 });
   return [
     { t: 0, pose: hold },
-    { t: 0.25, pose: pose({ rightUpperArm: [-20, 20, 71], rightLowerArm: [0, 98, 0], head: [2, 0, 0] }, { face: { relaxed: 0.5 } }) },
-    { t: 0.45, pose: pose({ rightUpperArm: [-58, 30, 62], rightLowerArm: [0, 138, 0], head: [-4, 0, 0] }, { face: { relaxed: 0.3 } }) },
-    { t: 0.62, pose: pose({ rightUpperArm: [-70, 32, 58], rightLowerArm: [0, 142, 0], rightHand: [0, 0, -20], head: [-14, 0, 0], neck: [-4, 0, 0] }, { face: { happy: 0.4 } }) },
-    { t: 0.8, pose: pose({ rightUpperArm: [-24, 22, 70], rightLowerArm: [0, 100, 0], head: [2, 0, 0] }, { face: { happy: 0.6 } }) },
+    { t: 0.25, pose: pose({ rightUpperArm: [-7, 22, 71], rightLowerArm: [0, 83, 0], rightHand: [-22, 0, 0], head: [2, 0, 0] }, { face: { relaxed: 0.5 }, grip: 0.45 }) },
+    { t: 0.45, pose: pose({ rightUpperArm: [-9, 22, 55], rightLowerArm: [0, 109, 0], rightHand: [-28, 0, 0], head: [-2, 0, 0] }, { face: { relaxed: 0.3 }, grip: 0.45 }) },
+    { t: 0.62, pose: pose({ rightUpperArm: [-49, 28, 45.6], rightLowerArm: [0, 117, 0], rightHand: [-42, 0, 0], head: [-10, 0, 0], neck: [-4, 0, 0] }, { face: { happy: 0.4 }, grip: 0.45 }) },
+    { t: 0.8, pose: pose({ rightUpperArm: [-8, 22, 70], rightLowerArm: [0, 86, 0], rightHand: [-22, 0, 0], head: [2, 0, 0] }, { face: { happy: 0.6 }, grip: 0.45 }) },
     { t: 1, pose: hold },
   ];
 })();
@@ -99,14 +117,26 @@ export const CLIPS: Record<ClipName, Clip> = {
       { t: 1, pose: pose({ leftUpperArm: [0, 0, 82], rightUpperArm: [0, 0, -82], leftLowerArm: [0, 0, 25], rightLowerArm: [0, 0, -25], head: [-6, 0, 0] }, { face: { relaxed: 1 } }) },
     ],
   },
-  // Kechki dam olish: qo'llar bosh ortida, sekin nafas
+  // Dam olish / uyqu: chalqancha yotadi (yon tomondan), bir qo'l bosh ostida,
+  // ikkinchisi qorinda, bir tizza bukilgan; sekin nafas. Balandlik — sahnada (ground).
   rest: {
-    duration: 5, loop: true,
-    keys: [
-      { t: 0, pose: pose({ leftUpperArm: [0, 30, 40], rightUpperArm: [0, -30, -40], leftLowerArm: [0, 140, 0], rightLowerArm: [0, -140, 0], head: [-10, 0, 3], spine: [-3, 0, 0] }, { face: { relaxed: 1 } }) },
-      { t: 0.5, pose: pose({ leftUpperArm: [0, 32, 44], rightUpperArm: [0, -32, -44], leftLowerArm: [0, 140, 0], rightLowerArm: [0, -140, 0], head: [-14, 0, -3], spine: [-6, 0, 0], chest: [-3, 0, 0] }, { hips: [0, 0.006, 0], face: { relaxed: 1 } }) },
-      { t: 1, pose: pose({ leftUpperArm: [0, 30, 40], rightUpperArm: [0, -30, -40], leftLowerArm: [0, 140, 0], rightLowerArm: [0, -140, 0], head: [-10, 0, 3], spine: [-3, 0, 0] }, { face: { relaxed: 1 } }) },
-    ],
+    duration: 5, loop: true, ground: true, view: { y: 0.2, zoom: 0.74 },
+    keys: [0, 0.5, 1].map((t) => {
+      const inhale = t === 0.5;
+      return {
+        t,
+        pose: {
+          yaw: -90, hips: [0, -0.85, 0], face: { relaxed: 1 },
+          bones: {
+            hips: [-90, 0, 0], chest: [inhale ? -3 : 0, 0, 0], head: [inhale ? -5 : -3, 0, 5],
+            leftUpperArm: [inhale ? 33 : 31, -60, -36.5], leftLowerArm: [0, -82, 0], leftHand: [-14, 0, 0],
+            rightUpperArm: [-108, 43.6, 1.5], rightLowerArm: [0, 121, 0], rightHand: [-42, 0, 0],
+            leftUpperLeg: [-52, 0, 0], leftLowerLeg: [98, 0, 0], leftFoot: [-6, 0, 0],
+            rightUpperLeg: [0, 0, -4], rightFoot: [22, 0, 0],
+          },
+        },
+      };
+    }),
   },
   // Joyida yugurish
   run: {
@@ -139,24 +169,29 @@ export const CLIPS: Record<ClipName, Clip> = {
       }, { hips: [0, -0.015, 0], yaw: 40 }) },
     ],
   },
-  // Otjimaniye (yon tomondan): tana gorizontal, tirsaklar bukiladi
+  // Otjimaniye (yon tomondan): kaftlar yelkadan kengroq, tirsaklar yonga bukiladi.
+  // Tana qiyaligi va balandligi sahnada topiladi (plank + ground) — qo'l va oyoq
+  // uchi har qanday modelda polda turadi. Bilak doim tik: yelka Y + bilak Y = -85.
   pushup: {
-    duration: 1.6, loop: true,
+    duration: 1.8, loop: true, ground: true, plank: true, view: { y: 0.24, zoom: 0.74 },
     keys: [
-      { t: 0, pose: { yaw: 90, hips: [0, -0.58, 0], bones: {
-        hips: [78, 0, 0], neck: [-35, 0, 0], head: [-15, 0, 0],
-        leftUpperArm: [12, -90, 0], rightUpperArm: [12, 90, 0], leftLowerArm: [0, 0, 0], rightLowerArm: [0, 0, 0],
-        leftUpperLeg: [0, 0, -3], rightUpperLeg: [0, 0, 3], leftFoot: [-60, 0, 0], rightFoot: [-60, 0, 0],
+      { t: 0, pose: { yaw: 90, hips: [0, -0.5, 0], bones: {
+        hips: [70, 0, 0], neck: [-22, 0, 0], head: [-12, 0, 0],
+        leftUpperArm: [14, -72, 0], rightUpperArm: [14, 72, 0], leftLowerArm: [0, -13, 0], rightLowerArm: [0, 13, 0],
+        leftHand: [0, 0, 78], rightHand: [0, 0, -78],
+        leftUpperLeg: [0, 0, 2], rightUpperLeg: [0, 0, -2], leftFoot: [-55, 0, 0], rightFoot: [-55, 0, 0],
       } } },
-      { t: 0.5, pose: { yaw: 90, hips: [0, -0.79, 0], bones: {
-        hips: [85, 0, 0], neck: [-40, 0, 0], head: [-15, 0, 0],
-        leftUpperArm: [88, -90, 0], rightUpperArm: [88, 90, 0], leftLowerArm: [0, 0, 88], rightLowerArm: [0, 0, -88],
-        leftUpperLeg: [0, 0, -3], rightUpperLeg: [0, 0, 3], leftFoot: [-60, 0, 0], rightFoot: [-60, 0, 0],
+      { t: 0.5, pose: { yaw: 90, hips: [0, -0.7, 0], bones: {
+        hips: [80, 0, 0], neck: [-26, 0, 0], head: [-14, 0, 0],
+        leftUpperArm: [10, -8, 0], rightUpperArm: [10, 8, 0], leftLowerArm: [0, -77, 0], rightLowerArm: [0, 77, 0],
+        leftHand: [0, 0, 78], rightHand: [0, 0, -78],
+        leftUpperLeg: [0, 0, 2], rightUpperLeg: [0, 0, -2], leftFoot: [-55, 0, 0], rightFoot: [-55, 0, 0],
       }, face: { surprised: 0.3 } } },
-      { t: 1, pose: { yaw: 90, hips: [0, -0.58, 0], bones: {
-        hips: [78, 0, 0], neck: [-35, 0, 0], head: [-15, 0, 0],
-        leftUpperArm: [12, -90, 0], rightUpperArm: [12, 90, 0], leftLowerArm: [0, 0, 0], rightLowerArm: [0, 0, 0],
-        leftUpperLeg: [0, 0, -3], rightUpperLeg: [0, 0, 3], leftFoot: [-60, 0, 0], rightFoot: [-60, 0, 0],
+      { t: 1, pose: { yaw: 90, hips: [0, -0.5, 0], bones: {
+        hips: [70, 0, 0], neck: [-22, 0, 0], head: [-12, 0, 0],
+        leftUpperArm: [14, -72, 0], rightUpperArm: [14, 72, 0], leftLowerArm: [0, -13, 0], rightLowerArm: [0, 13, 0],
+        leftHand: [0, 0, 78], rightHand: [0, 0, -78],
+        leftUpperLeg: [0, 0, 2], rightUpperLeg: [0, 0, -2], leftFoot: [-55, 0, 0], rightFoot: [-55, 0, 0],
       } } },
     ],
   },
@@ -166,17 +201,17 @@ export const CLIPS: Record<ClipName, Clip> = {
     keys: [
       { t: 0, pose: pose({
         hips: [0, -20, 0], spine: [6, 10, 0], head: [0, 15, 0],
-        leftUpperLeg: [-20, 0, -8], leftLowerLeg: [30, 0, 0], rightUpperLeg: [10, 0, 8], rightLowerLeg: [25, 0, 0],
+        leftUpperLeg: [-20, 0, 10], leftLowerLeg: [30, 0, 0], rightUpperLeg: [10, 0, -10], rightLowerLeg: [25, 0, 0],
         leftUpperArm: [-45, -30, -70], rightUpperArm: [-35, 30, 70], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 120, 0],
       }, { hips: [0, -0.06, 0], grip: 1 }) },
       { t: 0.5, pose: pose({
         hips: [0, -20, 0], spine: [8, 10, 0], head: [0, 15, 0],
-        leftUpperLeg: [-24, 0, -8], leftLowerLeg: [36, 0, 0], rightUpperLeg: [8, 0, 8], rightLowerLeg: [30, 0, 0],
+        leftUpperLeg: [-24, 0, 10], leftLowerLeg: [36, 0, 0], rightUpperLeg: [8, 0, -10], rightLowerLeg: [30, 0, 0],
         leftUpperArm: [-48, -30, -70], rightUpperArm: [-38, 30, 70], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 120, 0],
       }, { hips: [0, -0.075, 0], grip: 1 }) },
       { t: 1, pose: pose({
         hips: [0, -20, 0], spine: [6, 10, 0], head: [0, 15, 0],
-        leftUpperLeg: [-20, 0, -8], leftLowerLeg: [30, 0, 0], rightUpperLeg: [10, 0, 8], rightLowerLeg: [25, 0, 0],
+        leftUpperLeg: [-20, 0, 10], leftLowerLeg: [30, 0, 0], rightUpperLeg: [10, 0, -10], rightLowerLeg: [25, 0, 0],
         leftUpperArm: [-45, -30, -70], rightUpperArm: [-35, 30, 70], leftLowerArm: [0, -120, 0], rightLowerArm: [0, 120, 0],
       }, { hips: [0, -0.06, 0], grip: 1 }) },
     ],
@@ -186,9 +221,9 @@ export const CLIPS: Record<ClipName, Clip> = {
     duration: 5, loop: true, prop: "book",
     keys: [
       { t: 0, pose: pose(HOLD_BOOK, { face: { relaxed: 0.6 } }) },
-      { t: 0.35, pose: pose({ ...HOLD_BOOK, head: [23, -5, 0] }, { hips: [0, 0.004, 0], face: { relaxed: 0.6 } }) },
-      { t: 0.55, pose: pose({ ...HOLD_BOOK, rightUpperArm: [-14, 48, 74], rightLowerArm: [0, 92, 0], head: [20, 5, 0] }, { face: { relaxed: 0.4, happy: 0.3 } }) },
-      { t: 0.7, pose: pose({ ...HOLD_BOOK, head: [22, 3, 0] }, { face: { relaxed: 0.6 } }) },
+      { t: 0.35, pose: pose({ ...HOLD_BOOK, head: [21, -5, 0] }, { hips: [0, 0.004, 0], face: { relaxed: 0.6 } }) },
+      { t: 0.55, pose: pose({ ...HOLD_BOOK, rightUpperArm: [-24, 34, 75], rightLowerArm: [0, 106, 0], rightHand: [-40, 0, 0], head: [18, 5, 0] }, { face: { relaxed: 0.4, happy: 0.3 } }) },
+      { t: 0.7, pose: pose({ ...HOLD_BOOK, head: [20, 3, 0] }, { face: { relaxed: 0.6 } }) },
       { t: 1, pose: pose(HOLD_BOOK, { face: { relaxed: 0.6 } }) },
     ],
   },
@@ -196,29 +231,31 @@ export const CLIPS: Record<ClipName, Clip> = {
   write: {
     duration: 2.4, loop: true, prop: "book",
     keys: [
-      { t: 0, pose: pose({ ...HOLD_BOOK, head: [24, 0, 0] }, { face: { relaxed: 0.5 } }) },
-      { t: 0.25, pose: pose({ ...HOLD_BOOK, rightUpperArm: [-8, 42, 77], rightLowerArm: [0, 82, 0], head: [24, -3, 0] }, { face: { relaxed: 0.5 } }) },
-      { t: 0.5, pose: pose({ ...HOLD_BOOK, head: [25, 0, 0] }, { face: { relaxed: 0.5 } }) },
-      { t: 0.75, pose: pose({ ...HOLD_BOOK, rightUpperArm: [-4, 30, 78], rightLowerArm: [0, 70, 0], head: [24, 3, 0] }, { face: { relaxed: 0.5 } }) },
-      { t: 1, pose: pose({ ...HOLD_BOOK, head: [24, 0, 0] }, { face: { relaxed: 0.5 } }) },
+      { t: 0, pose: pose({ ...HOLD_BOOK, ...WRITE_HAND, head: [22, 0, 0] }, { face: { relaxed: 0.5 } }) },
+      { t: 0.25, pose: pose({ ...HOLD_BOOK, ...WRITE_HAND, rightUpperArm: [-22, 38, 75], head: [22, -3, 0] }, { face: { relaxed: 0.5 } }) },
+      { t: 0.5, pose: pose({ ...HOLD_BOOK, ...WRITE_HAND, head: [23, 0, 0] }, { face: { relaxed: 0.5 } }) },
+      { t: 0.75, pose: pose({ ...HOLD_BOOK, ...WRITE_HAND, rightUpperArm: [-22, 28, 75], head: [22, 3, 0] }, { face: { relaxed: 0.5 } }) },
+      { t: 1, pose: pose({ ...HOLD_BOOK, ...WRITE_HAND, head: [22, 0, 0] }, { face: { relaxed: 0.5 } }) },
     ],
   },
-  // Meditatsiya / ibodat: tizzalab o'tiradi, qo'llar sonda, sekin nafas
+  // Xotirjamlik / ibodat: chordona qurib o'tiradi, kaftlar tizzada, sekin nafas.
+  // Son suyagi tashqariga-oldinga, boldir ichkariga; balandlik sahnada topiladi (ground).
   meditate: {
-    duration: 6, loop: true,
+    duration: 6, loop: true, ground: true, view: { y: 0.3, zoom: 0.66 },
     keys: [0, 0.5, 1].map((t) => {
       const inhale = t === 0.5;
       return {
         t,
         pose: pose({
-          leftUpperLeg: [-88, 0, 6], rightUpperLeg: [-88, 0, -6],
-          leftLowerLeg: [168, 0, 0], rightLowerLeg: [168, 0, 0],
-          leftFoot: [80, 0, 0], rightFoot: [80, 0, 0],
-          spine: [inhale ? -3 : -1, 0, 0], chest: [inhale ? -3 : 0, 0, 0], head: [inhale ? 4 : 8, 0, 0],
-          // Kaftlar sonda (tizza tomonda)
-          leftUpperArm: [-20, -20, inhale ? -77 : -78], rightUpperArm: [-20, 20, inhale ? 77 : 78],
-          leftLowerArm: [0, -35, 0], rightLowerArm: [0, 35, 0],
-        }, { hips: [0, inhale ? -0.774 : -0.78, 0], face: { relaxed: 1 } }),
+          leftUpperLeg: [-167.6, 36.8, 88.3], rightUpperLeg: [-161.9, -36.5, -84.9],
+          leftLowerLeg: [131.4, 0, 0], rightLowerLeg: [144.4, 0, 0],
+          leftFoot: [25, 0, 0], rightFoot: [25, 0, 0],
+          spine: [inhale ? 4 : 6, 0, 0], chest: [inhale ? -3 : 0, 0, 0], head: [inhale ? -1 : 3, 0, 0],
+          // Kaftlar son ustida, tizza tomonda
+          leftUpperArm: [-20, 0, inhale ? -70 : -71], rightUpperArm: [-20, 0, inhale ? 70 : 71],
+          leftLowerArm: [0, -10, 0], rightLowerArm: [0, 10, 0],
+          leftHand: [25, 0, 0], rightHand: [25, 0, 0],
+        }, { hips: [0, inhale ? -0.845 : -0.85, 0], face: { relaxed: 1 } }),
       };
     }),
   },
@@ -237,9 +274,10 @@ export const CLIPS: Record<ClipName, Clip> = {
       return {
         t,
         pose: pose({
-          leftUpperArm: [-30, -18, -72], rightUpperArm: [-30, 18, 72],
-          leftLowerArm: [0, -82, 0], rightLowerArm: [0, 82, 0],
-          leftHand: [0, 0, tapL], rightHand: [0, 0, tapR],
+          leftUpperArm: [-14.6, -23, -72.8], rightUpperArm: [-14.6, 23, 72.8],
+          leftLowerArm: [0, -74.7, 0], rightLowerArm: [0, 74.7, 0],
+          // Kaftlar pastga (klaviatura ustida); bosishda kaft biroz egiladi
+          leftHand: [68, 0, tapL], rightHand: [68, 0, tapR],
           spine: [5, 0, 0], head: [10, i === 2 ? 2 : 0, 0],
         }, { face: { relaxed: 0.3 } }),
       };

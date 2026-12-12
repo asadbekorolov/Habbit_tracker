@@ -83,3 +83,20 @@ test("odat harakati -> aylanuvchi holat", () => {
   assert.equal(CLIPS.drink.prop, "glass");
   assert.equal(CLIPS.idle.prop, undefined, "oddiy holatda buyum yo'q");
 });
+
+test("yerdagi holatlar: ground / plank / view bayroqlari", () => {
+  const grounded = (Object.keys(CLIPS) as (keyof typeof CLIPS)[]).filter((n) => CLIPS[n].ground).sort();
+  assert.deepEqual(grounded, ["meditate", "pushup", "rest"]);
+  // Qiyalik faqat otjimaniyada hisoblanadi va u doim yerda
+  for (const n of Object.keys(CLIPS) as (keyof typeof CLIPS)[]) {
+    const c = CLIPS[n];
+    if (c.plank) assert.ok(c.ground, `${n}: plank faqat ground bilan`);
+    if (c.view) {
+      assert.ok(c.view.zoom > 0.4 && c.view.zoom <= 1, `${n}: zoom chegarada`);
+      assert.ok(c.view.y > 0 && c.view.y < 1, `${n}: y chegarada`);
+    }
+    // Yerdagi klip aylanuvchi bo'lishi kerak (bir martalik harakat tik holatda)
+    if (c.ground) assert.ok(c.loop, `${n}: ground klip aylanuvchi`);
+  }
+  assert.equal(CLIPS.pushup.plank, true);
+});

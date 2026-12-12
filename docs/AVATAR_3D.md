@@ -96,15 +96,36 @@ bo'ladi (APK hajmi).
 | --- | --- | --- |
 | `idle` | aylanuvchi | odatiy holat |
 | `stretch` | aylanuvchi | 05:00–08:59 (tonggi kerilish) |
-| `rest` | aylanuvchi | 22:00–04:59 (dam olish) |
-| `pushup` | aylanuvchi | navbatdagi odat sport bo'lsa |
+| `rest` | aylanuvchi | 22:00–04:59 — chalqancha yotadi (bir qo'l bosh ostida, bir tizza bukilgan) |
+| `pushup` | aylanuvchi | navbatdagi odat sport bo'lsa — kaft va oyoq uchi polda |
+| `meditate` | aylanuvchi | xotirjamlik odati — chordona qurib o'tiradi, kaftlar son ustida |
+| `read`, `write` | aylanuvchi | kitob chap kaft ustida (har kadr qo'lga ergashadi), o'ng qo'l sahifa varaqlaydi / yozadi |
+| `drink`, `sip`, `eat` | aylanuvchi | buyum o'ng kaftda tik turadi (kaft ichkariga, bosh barmoq tepada) |
+| `type`, `groove` | aylanuvchi | ekran va klaviatura kaftlar ostida; quloqchin |
 | `run` | aylanuvchi | (keyin: yugurish odati, jang) |
 | `guard` | aylanuvchi | jang turishi (keyin) |
 | `celebrate` | bir martalik | odat belgilanganda |
 | `wave`, `punch` | bir martalik | avatarni bosganda |
 | `hit` | bir martalik | zarba yeyish (jang) |
 
-Kliplar orasida 0.35 soniyalik silliq o'tish bor. VRM'da barmoqlar ham
+Kliplar orasida 0.35 soniyalik silliq o'tish bor (yerdagi holatga yoki undan —
+0.7 soniya).
+
+**Yerga tegish (1.1.9).** Model o'lchamlari har xil (qo'l, oyoq uzunligi), shuning
+uchun yerdagi holatlar burchaklar bilan emas, sahnada hisoblanadi
+(`AvatarScene.applyContact`). Klipdagi bayroqlar:
+
+| Bayroq | Ma'nosi |
+| --- | --- |
+| `ground` | eng pastki tayanch nuqta (oyoq uchi, tovon, tizza, kaft, son, ko'krak, bosh) polga tushiriladi, gavda shohsupa markaziga suriladi |
+| `plank` | gavda qiyaligi shunday topiladiki, kaft va oyoq uchi bir tekislikda tursin (otjimaniya) |
+| `view` | kamera: `y` — qaraladigan balandlik (bo'y ulushi), `zoom` — masofa ko'paytuvchisi. O'tirgan / yotgan holatda personaj mayda ko'rinmasligi uchun yaqinlashadi |
+
+Yangi yerdagi klip qo'shsangiz, `hips` balandligini taxminan bering — aniq
+balandlikni `ground` o'zi topadi.
+
+**Profil sahifasi** ham shu modelni ko'rsatadi (`Avatar3DCanvas`, holat `idle`,
+bosilsa — `wave`); WebGL ishlamasa — avvalgi jins + BMI rasmi. VRM'da barmoqlar ham
 harakatlanadi: `grip` 0 — bo'sh qo'l, 1 — musht (jang turishi, zarba). Keyinroq Mixamo yoki VRMA
 animatsiyalari shu nomlar bilan qo'shilishi mumkin.
 

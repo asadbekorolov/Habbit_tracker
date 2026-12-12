@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { lazy, Suspense, useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useLang } from "../../store/LangContext";
 import { useUser, useProfile } from "../../store/UserContext";
@@ -31,6 +31,9 @@ import { UserBadge } from "../../components/UserBadge";
 import { School21BadgesModal, getBadgeCardStyle, computeNativeBadges } from "../../components/School21BadgesModal";
 import { motion, AnimatePresence } from "framer-motion";
 import { levelName } from "../../utils/localizeData";
+
+// 3D personaj (three.js alohida bo'lakda) — Bosh sahifadagi bilan bir xil model
+const Avatar3DCanvas = lazy(() => import("../avatar3d/Avatar3DCanvas"));
 
 type Lang = "uz" | "ru" | "en";
 
@@ -125,11 +128,27 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
 
   // Shohsupadagi personaj: jins + BMI rasmi (vazn o'zgarsa darhol almashadi)
   const look = useCharacterAvatar({ profile });
+  // WebGL ishlamasa yoki GPU xotirasi yetmasa — jins + BMI rasmi
+  const [avatar3d, setAvatar3d] = useState(true);
+  const [waveKey, setWaveKey] = useState(0);
 
   const heightCm = profile.height_cm || 175;
   const weightKg = profile.weight_kg || 70;
   const heightM = heightCm / 100;
   const bmi = (weightKg / (heightM * heightM)).toFixed(1);
+  const showcaseSprite = (
+    <>
+      <div className="absolute left-1/2 -translate-x-1/2 bottom-11 w-44 h-7 rounded-[50%] border border-emerald-500/40 pointer-events-none" style={{ background: "radial-gradient(ellipse at 50% 40%, rgb(var(--brand-light-rgb)/0.35), #0b1220 70%)", boxShadow: "0 0 28px rgb(var(--brand-rgb)/0.25)" }} />
+      <div className="absolute left-1/2 -translate-x-1/2 bottom-[3.4rem] h-56 w-40 animate-breathe">
+        <CharacterSprite
+          src={look.spriteSrc}
+          alt={t("char_showcase_alt")}
+          imgClassName="object-contain object-bottom"
+          fallbackClassName="w-20 h-20"
+        />
+      </div>
+    </>
+  );
 
   const age = useMemo(() => {
     if (!profile.birth_date) return null;
@@ -181,22 +200,33 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
           </div>
         </div>
 
-        {/* Shohsupa: jins va BMI'ga mos personaj, zumrad nur va "nafas olish" */}
+        {/* Shohsupa: 3D personaj (Bosh sahifadagi model); ishlamasa — jins va BMI'ga mos rasm */}
         <div className="relative -mx-6 h-72 overflow-hidden" style={{ background: "var(--app-bg)" }}>
           <div
             className="absolute inset-0 pointer-events-none"
             style={{ background: "radial-gradient(ellipse 55% 60% at 50% 62%, rgb(var(--brand-rgb)/0.22), rgb(var(--brand-rgb)/0.06) 55%, transparent 75%)" }}
           />
-          {/* Poydevor */}
-          <div className="absolute left-1/2 -translate-x-1/2 bottom-11 w-44 h-7 rounded-[50%] border border-emerald-500/40 pointer-events-none" style={{ background: "radial-gradient(ellipse at 50% 40%, rgb(var(--brand-light-rgb)/0.35), #0b1220 70%)", boxShadow: "0 0 28px rgb(var(--brand-rgb)/0.25)" }} />
-          <div className="absolute left-1/2 -translate-x-1/2 bottom-[3.4rem] h-56 w-40 animate-breathe">
-            <CharacterSprite
-              src={look.spriteSrc}
-              alt={t("char_showcase_alt")}
-              imgClassName="object-contain object-bottom"
-              fallbackClassName="w-20 h-20"
-            />
-          </div>
+          {avatar3d ? (
+            <Suspense fallback={showcaseSprite}>
+              <button
+                type="button"
+                onClick={() => setWaveKey((k) => k + 1)}
+                aria-label={t("avatar_tap_hint")}
+                className="absolute inset-x-0 top-0 bottom-9 block w-full cursor-pointer"
+              >
+                <Avatar3DCanvas
+                  gender={look.gender}
+                  bmi={look.bmi}
+                  state="idle"
+                  actionKey={waveKey}
+                  action="wave"
+                  onFail={() => setAvatar3d(false)}
+                />
+              </button>
+            </Suspense>
+          ) : (
+            showcaseSprite
+          )}
           <div className="absolute inset-x-0 bottom-3 flex justify-center">
             <span className="px-3 py-1 rounded-full bg-slate-950/80 border border-emerald-500/30 text-[11px] font-bold text-emerald-300 whitespace-nowrap">
               {t("bmi_short")}: <span className="font-mono">{look.bmiFormatted}</span> • {t(look.bmiCategoryKey)}

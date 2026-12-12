@@ -68,7 +68,23 @@ export function downscaleTextures(root: THREE.Object3D, max = MAX_TEXTURE_SIZE):
 }
 
 const FADE_S = 0.35;
+// Tik turishdan yerga (otjimaniya, o'tirish, yotish) va aksincha — sekinroq o'tish
+const FADE_GROUND_S = 0.7;
 const DEG = Math.PI / 180;
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+
+/**
+ * Polga tegadigan nuqtalar: suyak va uning polgacha masofasi (metr, son balandligi
+ * 0.9 m bo'lgan model uchun — boshqa bo'yga mutanosib). VRM'da oyoq uchi suyagi
+ * bor; manekanda yo'q — to'piq ishlatiladi.
+ */
+const FLOOR_POINTS: readonly (readonly [string, number])[] = [
+  ["leftToes", 0.025], ["rightToes", 0.025], ["leftFoot", 0.05], ["rightFoot", 0.05],
+  ["leftLowerLeg", 0.055], ["rightLowerLeg", 0.055], ["leftHand", 0.03], ["rightHand", 0.03], ["hips", 0.1], ["chest", 0.11], ["head", 0.1],
+];
+/** Gavdani taglik markaziga surish uchun chekka nuqtalar */
+const SPAN_POINTS: readonly string[] = ["head", "hips", "leftHand", "rightHand", "leftFoot", "rightFoot", "leftLowerLeg", "rightLowerLeg"];
+const DEFAULT_VIEW = { y: 0.5, zoom: 1 };
 
 interface Track { name: ClipName; time: number }
 
@@ -94,9 +110,18 @@ export class AvatarScene {
   private current: Track = { name: "idle", time: 0 };
   private previous: Track | null = null;
   private fade = 1;
+  private fadeS = FADE_S;
   private blinkIn = 2.5;
   private blinkT = -1;
   private props = new Map<PropKind, THREE.Object3D>();
+  /** Tik turgan holat uchun kamera (bo'y va masofa); klip `view` shunga nisbatan */
+  private stand = { height: 1.72, dist: 5 };
+  private viewY = -1;
+  private viewZoom = -1;
+  /** Tayanib yotishda topilgan qo'shimcha qiyalik (keyingi kadr shundan boshlaydi) */
+  private plankDelta = 0;
+  private readonly va = new THREE.Vector3();
+  private readonly qPose = new THREE.Quaternion();
 
   private readonly qa = new THREE.Quaternion();
   private readonly qb = new THREE.Quaternion();
@@ -235,6 +260,22 @@ export class AvatarScene {
     const active = this.previous && this.fade < 0.5 ? this.previous : this.current;
     const kind = CLIPS[active.name].prop;
     for (const [k, o] of this.props) o.visible = k === kind;
+    if (kind === "book") this.placeBook();
+  }
+
+  /**
+   * Kitob chap kaft ustida turadi: qo'l uzunligi modelga qarab har xil, shuning
+   * uchun joyi son suyagiga nisbatan qotirilmaydi — har kadr chap bilakdan olinadi.
+   */
+  private placeBook() {
+    const book = this.props.get("book");
+    const hand = this.bone("leftHand");
+    const anchor = book?.parent;
+    if (!book || !hand || !anchor) return;
+    const k = (this.restHips.y || 0.9) / 0.9;
+    hand.getWorldPosition(this.va);
+    anchor.worldToLocal(this.va);
+    book.position.set(this.va.x - 0.1 * k, this.va.y + 0.035 * k, this.va.z + 0.035 * k);
   }
 
   /** Bo'yga qarab kamerani joylash */
@@ -247,9 +288,18 @@ export class AvatarScene {
     } else if (this.rig) {
       height = this.rig.hipsHeight * 1.82;
     }
-    const target = height * 0.5;
-    const dist = (height * 0.66) / Math.tan((this.camera.fov * DEG) / 2) + 0.3;
-    this.camera.position.set(0, target + 0.12, dist);
+    this.stand = { height, dist: (height * 0.66) / Math.tan((this.camera.fov * DEG) / 2) + 0.3 };
+    this.viewY = -1;
+    this.applyView(DEFAULT_VIEW.y, DEFAULT_VIEW.zoom);
+  }
+
+  /** Klipga qarab kadr: o'tirgan / yotgan holatda kamera pastroq va yaqinroq */
+  private applyView(y: number, zoom: number) {
+    if (Math.abs(y - this.viewY) < 1e-4 && Math.abs(zoom - this.viewZoom) < 1e-4) return;
+    this.viewY = y;
+    this.viewZoom = zoom;
+    const target = this.stand.height * y;
+    this.camera.position.set(0, target + 0.12 * zoom, this.stand.dist * zoom);
     this.camera.lookAt(0, target, 0);
   }
 
@@ -290,6 +340,7 @@ export class AvatarScene {
   }
 
   private crossfadeTo(name: ClipName) {
+    this.fadeS = CLIPS[this.current.name].ground || CLIPS[name].ground ? FADE_GROUND_S : FADE_S;
     this.previous = { ...this.current };
     this.current = { name, time: 0 };
     this.fade = 0;
@@ -314,7 +365,7 @@ export class AvatarScene {
     this.current.time += dt;
     if (this.previous) this.previous.time += dt;
     if (this.fade < 1) {
-      this.fade = Math.min(1, this.fade + dt / FADE_S);
+      this.fade = Math.min(1, this.fade + dt / this.fadeS);
       if (this.fade >= 1) this.previous = null;
     }
     const clip = CLIPS[this.current.name];
@@ -323,6 +374,7 @@ export class AvatarScene {
     const target = sampleClip(clip, this.current.time);
     const from = this.previous ? sampleClip(CLIPS[this.previous.name], this.previous.time) : null;
     this.applyPose(from, target, this.fade);
+    this.applyContact(this.fade);
     this.updateProps();
     this.updateBlink(dt);
     this.vrm?.update(dt);
@@ -336,6 +388,7 @@ export class AvatarScene {
     this.previous = null;
     this.fade = 1;
     this.applyPose(null, sampleClip(CLIPS[name], time), 1);
+    this.applyContact(1);
     this.updateProps();
     this.vrm?.update(0);
     this.renderer.render(this.scene, this.camera);
@@ -344,6 +397,86 @@ export class AvatarScene {
   private bone(name: HumanBone): THREE.Object3D | null {
     if (this.vrm) return this.vrm.humanoid.getNormalizedBoneNode(name);
     return this.rig?.bones[name] ?? null;
+  }
+
+  /** HUMAN_BONES dan tashqari suyaklar ham (oyoq uchi) — yo'q bo'lsa null */
+  private anyBone(name: string): THREE.Object3D | null {
+    if (this.vrm) return this.vrm.humanoid.getNormalizedBoneNode(name as never);
+    return (this.rig?.bones as Record<string, THREE.Object3D> | undefined)?.[name] ?? null;
+  }
+
+  /** Suyakning `holder` koordinatasidagi o'rni (ota-ona matritsalari yangilanadi) */
+  private localPos(node: THREE.Object3D, out: THREE.Vector3): THREE.Vector3 {
+    node.getWorldPosition(out);
+    return this.holder.worldToLocal(out);
+  }
+
+  /**
+   * Polga tayanish va kadr (klipning `ground` / `plank` / `view` belgilari).
+   * Kliplar orasida silliq: vazn — o'tish ulushi.
+   */
+  private applyContact(t: number) {
+    const s = t * t * (3 - 2 * t);
+    const to = CLIPS[this.current.name];
+    const from = this.previous ? CLIPS[this.previous.name] : null;
+    const mix = (a: number, b: number) => (from ? a + (b - a) * s : b);
+    const wPlank = mix(from?.plank ? 1 : 0, to.plank ? 1 : 0);
+    // Yerga tegish tuzatishi o'tishning yarmidayoq to'liq kuchga kiradi — oraliq
+    // kadrlarda oyoq polga botib ketmasin
+    const wGround = Math.min(1, mix(from?.ground ? 1 : 0, to.ground ? 1 : 0) * 2);
+    const vf = from?.view ?? DEFAULT_VIEW;
+    const vt = to.view ?? DEFAULT_VIEW;
+    this.applyView(mix(vf.y, vt.y), mix(vf.zoom, vt.zoom));
+
+    const hips = this.bone("hips");
+    if (!hips || (wPlank <= 0 && wGround <= 0)) return;
+    const k = (this.restHips.y || 0.9) / 0.9;
+    const lowest = (names: readonly string[], out: { y: number; x: number; z: number }) => {
+      out.y = Infinity;
+      for (const [name, r] of FLOOR_POINTS) {
+        if (!names.includes(name)) continue;
+        const node = this.anyBone(name);
+        if (!node) continue;
+        const p = this.localPos(node, this.va);
+        if (p.y - r * k < out.y) { out.y = p.y - r * k; out.x = p.x; out.z = p.z; }
+      }
+      return out;
+    };
+
+    if (wPlank > 0) {
+      this.qPose.copy(hips.quaternion);
+      const hand = { y: 0, x: 0, z: 0 };
+      const toe = { y: 0, x: 0, z: 0 };
+      let delta = this.plankDelta;
+      for (let i = 0; i < 4; i++) {
+        hips.quaternion.copy(this.qPose).premultiply(this.qa.setFromAxisAngle(X_AXIS, delta));
+        lowest(["leftHand", "rightHand"], hand);
+        lowest(["leftToes", "rightToes", "leftFoot", "rightFoot"], toe);
+        const span = Math.hypot(hand.x - toe.x, hand.z - toe.z);
+        const err = hand.y - toe.y;
+        if (!Number.isFinite(err) || span < 0.2 * k || Math.abs(err) < 0.002) break;
+        delta = Math.max(-0.6, Math.min(0.6, delta + Math.atan2(err, span)));
+      }
+      this.plankDelta = delta;
+      hips.quaternion.copy(this.qPose).premultiply(this.qa.setFromAxisAngle(X_AXIS, delta * wPlank));
+    }
+
+    if (wGround > 0) {
+      const low = lowest(FLOOR_POINTS.map(([n]) => n), { y: 0, x: 0, z: 0 });
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const name of SPAN_POINTS) {
+        const node = this.anyBone(name);
+        if (!node) continue;
+        const p = this.localPos(node, this.va);
+        minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+        minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
+      }
+      if (Number.isFinite(low.y)) hips.position.y -= low.y * wGround;
+      if (Number.isFinite(minX)) {
+        hips.position.x -= ((minX + maxX) / 2) * wGround;
+        hips.position.z -= ((minZ + maxZ) / 2) * wGround;
+      }
+    }
   }
 
   private toQuat(v: [number, number, number] | undefined, out: THREE.Quaternion) {
