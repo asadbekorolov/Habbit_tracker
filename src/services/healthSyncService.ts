@@ -1,17 +1,34 @@
 import { Health } from '@capgo/capacitor-health';
 import { Capacitor } from '@capacitor/core';
-import { upsertHealthLog, getHabits, toggleHabitLog, getTodayLogs, computeHabitProgress } from './db';
-import { toDateStr, getTashkentToday } from '../utils/date';
-import { lastNightWindow, mergeSleepMinutes, flattenSleepSamples, type RawSleepSample } from '../utils/autoMetrics';
+import { upsertHealthLog, getHabits, getTodayLogs } from './db';
+import { getTashkentToday } from '../utils/date';
+import { lastNightWindow, sleepMinutesFromSessions, minutesToHours, tashkentDayStartMs, type RawSleepSample } from '../utils/autoMetrics';
 import { getManualMetrics, withoutManual } from '../utils/healthManual';
+import { stepHabitsToComplete } from '../utils/healthHabit';
+import { habitSyncQueue } from './habitSyncQueue';
 
-export interface HealthSyncData {
-  steps: number;
-  sleepHours: number;
-  sleepMinutes: number;
+/**
+ * Sinxron natijasi:
+ *  - web         — brauzer (Health Connect yo'q);
+ *  - unavailable — Health Connect o'rnatilmagan / yangilanishi kerak;
+ *  - denied      — qadam ham, uyqu ham uchun ruxsat yo'q;
+ *  - ok          — o'qildi (kamida bittasi); qaysi biri ruxsatli — alohida;
+ *  - error       — o'qish yoki yozishda xato.
+ */
+export type HealthSyncStatus = 'web' | 'unavailable' | 'denied' | 'ok' | 'error';
+export interface HealthSyncResult {
+  status: HealthSyncStatus;
+  stepsGranted: boolean;
+  sleepGranted: boolean;
+  steps: number | null;
+  sleepMinutes: number | null;
 }
+const result = (status: HealthSyncStatus, extra: Partial<HealthSyncResult> = {}): HealthSyncResult =>
+  ({ status, stepsGranted: false, sleepGranted: false, steps: null, sleepMinutes: null, ...extra });
 
 class HealthSyncService {
+  private inflight: Promise<HealthSyncResult> | null = null;
+
   async isAvailable(): Promise<boolean> {
     if (!Capacitor.isNativePlatform()) return false;
     try {
@@ -50,6 +67,17 @@ class HealthSyncService {
     }
   }
 
+  /** Har ko'rsatkich uchun alohida (faqat bittasi berilgan bo'lsa, o'shanisi o'qiladi). */
+  async permissions(): Promise<{ steps: boolean; sleep: boolean }> {
+    if (!Capacitor.isNativePlatform()) return { steps: false, sleep: false };
+    try {
+      const { readAuthorized } = await Health.checkAuthorization({ read: ['steps', 'sleep'], write: [] });
+      return { steps: readAuthorized.includes('steps'), sleep: readAuthorized.includes('sleep') };
+    } catch {
+      return { steps: false, sleep: false };
+    }
+  }
+
   /** Faqat uyqu ruxsati (qadamlarsiz ham uyqu avtomatik o'qilsin). */
   async checkSleepPermission(): Promise<boolean> {
     if (!Capacitor.isNativePlatform()) return false;
@@ -77,14 +105,15 @@ class HealthSyncService {
   }
 
   /**
-   * O'tgan tun (kecha 18:00 — bugun 14:00, Toshkent): uxlangan daqiqalar va
-   * nechta sessiya topilgani. Sessiya 0 — Health Connect'ga hech kim uyqu
-   * yozmagan (masalan, Samsung Health sinxronlashi yoqilmagan).
-   * O'qish xatosi — throw.
+   * `date` kuniga tegishli tun (oldingi kun 18:00 — shu kun 14:00, Toshkent):
+   * uxlangan daqiqalar va nechta sessiya topilgani. Sessiya 0 — Health
+   * Connect'ga hech kim uyqu yozmagan (masalan, Samsung Health sinxronlashi
+   * yoqilmagan). O'qish xatosi — throw.
    */
-  async readLastNightSleep(): Promise<{ minutes: number; sessions: number }> {
+  async readSleepForDay(date: string): Promise<{ minutes: number; sessions: number }> {
     if (!Capacitor.isNativePlatform()) return { minutes: 0, sessions: 0 };
-    const window = lastNightWindow(getTashkentToday(), Date.now());
+    const window = lastNightWindow(date, Date.now());
+    if (window.endMs <= window.startMs) return { minutes: 0, sessions: 0 };
     const { samples } = await Health.readSamples({
       dataType: 'sleep',
       startDate: new Date(window.startMs).toISOString(),
@@ -92,17 +121,31 @@ class HealthSyncService {
       limit: 50,
     });
     const list = (samples || []) as unknown as RawSleepSample[];
-    return { minutes: mergeSleepMinutes(flattenSleepSamples(list), window), sessions: list.length };
+    return { minutes: sleepMinutesFromSessions(list, window), sessions: list.length };
   }
 
-  /** O'tgan tun uxlangan daqiqalar; bosqichlar ikki marta sanalmaydi, uyg'oq vaqt chiqariladi. */
-  async readLastNightSleepMinutes(): Promise<number> {
-    try {
-      return (await this.readLastNightSleep()).minutes;
-    } catch (e) {
-      console.warn('Sleep read failed:', e);
-      return 0;
-    }
+  /** O'tgan tun (bugungi kunga yoziladigan uyqu). */
+  async readLastNightSleep(): Promise<{ minutes: number; sessions: number }> {
+    return this.readSleepForDay(getTashkentToday());
+  }
+
+  /**
+   * `date` (Toshkent kuni) qadamlari. Oyna — Toshkent yarim tunidan: qurilma
+   * boshqa vaqt mintaqasida bo'lsa ham kechagi qadamlar bugunga yozilmaydi.
+   */
+  async readStepsForDay(date: string): Promise<number> {
+    const startMs = tashkentDayStartMs(date);
+    const endMs = Math.min(Date.now(), startMs + 24 * 3_600_000);
+    if (endMs <= startMs) return 0;
+    const { samples } = await Health.queryAggregated({
+      dataType: 'steps',
+      startDate: new Date(startMs).toISOString(),
+      endDate: new Date(endMs).toISOString(),
+      bucket: 'day',
+      aggregation: 'sum',
+    });
+    // Qurilma kuni Toshkent kunidan farq qilsa, oyna ikki bo'lakka tushadi
+    return Math.round((samples || []).reduce((sum, x) => sum + (x.value || 0), 0));
   }
 
   /**
@@ -117,108 +160,83 @@ class HealthSyncService {
       if (!granted) granted = (await Health.requestAuthorization({ read: [kind], write: [] })).readAuthorized.includes(kind);
       if (!granted) return { ok: false, reason: 'denied' };
       if (kind === 'sleep') return { ok: true, value: (await this.readLastNightSleep()).minutes };
-      const now = new Date();
-      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const { samples } = await Health.queryAggregated({
-        dataType: 'steps',
-        startDate: startOfDay.toISOString(),
-        endDate: now.toISOString(),
-        bucket: 'day',
-        aggregation: 'sum',
-      });
-      return { ok: true, value: Math.round(samples.reduce((sum, x) => sum + (x.value || 0), 0)) };
+      return { ok: true, value: await this.readStepsForDay(getTashkentToday()) };
     } catch (e) {
       console.warn('Group metric read failed:', e);
       return { ok: false, reason: 'error' };
     }
   }
 
-  async syncData(): Promise<HealthSyncData | null> {
+  /**
+   * Bugungi qadam va uyquni o'qib, health_logs ga yozadi. Bir vaqtda ikki
+   * joydan chaqirilsa (ilova ochilishi + Salomatlik sahifasi) — bitta ish.
+   */
+  syncAndSave(profileId: string): Promise<HealthSyncResult> {
+    if (!this.inflight) {
+      this.inflight = this.run(profileId).finally(() => { this.inflight = null; });
+    }
+    return this.inflight;
+  }
+
+  private async run(profileId: string): Promise<HealthSyncResult> {
     // Veb'da Health Connect yo'q — soxta raqam qaytarmaymiz.
-    if (!Capacitor.isNativePlatform()) return null;
+    if (!Capacitor.isNativePlatform()) return result('web');
+    if (!(await this.isAvailable())) return result('unavailable');
+    const perms = await this.permissions();
+    const granted = { stepsGranted: perms.steps, sleepGranted: perms.sleep };
+    if (!perms.steps && !perms.sleep) return result('denied');
 
     try {
-      const isAuthorized = await this.checkPermissions();
-      if (!isAuthorized) return null;
+      const today = getTashkentToday();
+      const steps = perms.steps ? await this.readStepsForDay(today) : null;
+      const sleepMinutes = perms.sleep ? (await this.readSleepForDay(today)).minutes : null;
 
-      const now = new Date();
-      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      // Foydalanuvchi qo'lda kiritgan ko'rsatkichlarga tegmaymiz (har biri alohida).
+      // Kutish paytida kiritilgani ham hisobga olinsin — shu yerda o'qiladi.
+      const manual = getManualMetrics(profileId, today);
+      const synced: Record<string, number> = {};
+      if (steps && steps > 0) synced.steps = steps;
+      if (sleepMinutes && sleepMinutes > 0) synced.sleep_hours = minutesToHours(sleepMinutes);
+      const payload: any = withoutManual(synced, manual);
+      if (Object.keys(payload).length > 0) await upsertHealthLog(profileId, today, payload);
 
-      // Fetch Steps (Aggregated for today)
-      const { samples: stepSamples } = await Health.queryAggregated({
-        dataType: 'steps',
-        startDate: startOfDay.toISOString(),
-        endDate: now.toISOString(),
-        bucket: 'day',
-        aggregation: 'sum',
-      });
-
-      const steps = stepSamples.length > 0 ? (stepSamples[0].value || 0) : 0;
-
-      // O'tgan tun uyqusi — avtomatik karta (DailyNotes) bilan bir xil hisob
-      const totalSleepMinutes = await this.readLastNightSleepMinutes();
-
-      const sleepHours = Math.floor(totalSleepMinutes / 60);
-      const sleepMinutes = Math.round(totalSleepMinutes % 60);
-
-      return { steps, sleepHours, sleepMinutes };
+      if (payload.steps) await this.completeStepHabits(profileId, payload.steps, today);
+      return result('ok', { ...granted, steps, sleepMinutes });
     } catch (e) {
       console.error('Health sync failed:', e);
-      return null;
+      return result('error', granted);
     }
   }
 
-  async syncAndSave(profileId: string) {
+  /**
+   * "N qadam" odatlari (birligi "qadam") maqsadga yetganda o'zi belgilanadi —
+   * navbat orqali (kesh, oflayn, mukofot bir xil yo'ldan). Qoidalar:
+   * utils/healthHabit.ts → stepHabitsToComplete. Xato — sinxronni buzmaydi.
+   */
+  private async completeStepHabits(profileId: string, steps: number, today: string) {
     try {
-      const today = toDateStr();
-
-      // Foydalanuvchi qo'lda kiritgan ko'rsatkichlarga tegmaymiz (har biri alohida);
-      // qolganlari Health Connect'dan yangilanadi.
-      const manual = getManualMetrics(today);
-
-      const data = await this.syncData();
-      if (!data) return null;
-
-      const synced: Record<string, number> = {};
-      if (data.steps > 0) synced.steps = data.steps;
-      if (data.sleepHours > 0 || data.sleepMinutes > 0) synced.sleep_hours = data.sleepHours + data.sleepMinutes / 60;
-      const payload: any = withoutManual(synced, manual);
-
-      if (Object.keys(payload).length > 0) {
-        await upsertHealthLog(profileId, today, payload);
-
-        // Handle auto-fill habits
-        const [habitsData, todayLogsData] = await Promise.all([
-          getHabits(profileId),
-          getTodayLogs(profileId)
-        ]);
-
-        const doneIds = new Set(todayLogsData?.filter(l => l.completed).map(l => l.habit_id));
-        const matches = (habitsData || []).filter(h => h.type === "positive" && h.is_active);
-
-        for (const habit of matches) {
-            const nameLower = habit.name.toLowerCase();
-            let metricVal: number | null = null;
-            let goal: number | null = null;
-
-            if (["qadam", "yurish", "walk", "steps"].some(kw => nameLower.includes(kw))) {
-                metricVal = data.steps;
-                goal = 10000; // Default goal
-            } else if (["uyqu", "uxlash", "sleep"].some(kw => nameLower.includes(kw))) {
-                metricVal = data.sleepHours + data.sleepMinutes / 60;
-                goal = 8; // Default goal
-            }
-
-            if (metricVal !== null && goal !== null && metricVal >= goal && !doneIds.has(habit.id)) {
-                await toggleHabitLog(habit.id, profileId, true, metricVal, false);
-            }
-        }
+      const [habits, logs] = await Promise.all([getHabits(profileId), getTodayLogs(profileId)]);
+      const logged = new Set<string>((logs || []).map((l: any) => l.habit_id));
+      for (const item of stepHabitsToComplete(habits || [], steps, today, logged)) {
+        habitSyncQueue.enqueue({ habitId: item.habitId, userId: profileId, completed: true, value: item.value, date: today });
       }
-      return data;
     } catch (e) {
-      console.error('syncAndSave failed:', e);
-      return null;
+      console.warn('Step habit auto-complete skipped:', e);
     }
+  }
+
+  /**
+   * O'tgan kunning yakuniy qadami va uyqusi (ilova o'sha kuni erta yopilgan
+   * yoki umuman ochilmagan bo'lsa ham to'g'ri qiymat qolsin). Ruxsat yo'q — null.
+   */
+  async readDayFinal(date: string): Promise<{ steps: number | null; sleepMinutes: number | null } | null> {
+    if (!Capacitor.isNativePlatform() || !(await this.isAvailable())) return null;
+    const perms = await this.permissions();
+    if (!perms.steps && !perms.sleep) return null;
+    return {
+      steps: perms.steps ? await this.readStepsForDay(date) : null,
+      sleepMinutes: perms.sleep ? (await this.readSleepForDay(date)).minutes : null,
+    };
   }
 
   async openSettings() {

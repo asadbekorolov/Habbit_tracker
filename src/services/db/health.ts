@@ -102,12 +102,15 @@ export async function upsertCoachNote(userId: string, note: string): Promise<voi
 
 // ─── HEALTH LOGS ──────────────────────────────────────────────
 export async function getHealthLog(userId: string, date: string) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('health_logs')
     .select('*')
     .eq('user_id', userId)
     .eq('log_date', date)
     .maybeSingle()
+  // Xato "qator yo'q" bilan adashtirilmasin: aks holda ekranda 0 chiqib,
+  // keyingi saqlash serverdagi haqiqiy qiymatni bosib ketardi
+  if (error) throw error
   return data
 }
 
@@ -165,11 +168,12 @@ export async function getMonthHealthLogs(userId: string, year: number, month: nu
 export async function getWeeklyHealthLogs(userId: string): Promise<any[]> {
   const from = tashkentTodayAnchor()
   from.setDate(from.getDate() - 6)
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('health_logs')
     .select('log_date, steps, sleep_hours, water_glasses, screen_time_hours, calories, heart_rate')
     .eq('user_id', userId)
     .gte('log_date', toDateStr(from))
     .order('log_date')
+  if (error) throw error
   return data || []
 }

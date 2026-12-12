@@ -337,8 +337,8 @@ To'liq tavsif: `docs/AVATAR_3D.md`.
   izohlar va ovozli isbot (074); Android push / FCM (075, `docs/push-setup.md`);
   a'zolar limiti 30/200 Star (076); ota-ona ko'rinishi `/family` (077); maktab
   qatlami `/school` (078); audit tuzatishlari (079, 080, `docs/groups-audit-2026-12.md`
-  2-qism); shaxsiy odatlar auditi (082, `docs/habits-audit-2026-12.md`); iqtisod auditi (083, `docs/economy-audit-2026-12.md`); kirish va sinxron auditi (084, `docs/auth-sync-audit-2026-12.md`); profil va ijtimoiy maxfiylik (085, `docs/profile-social-audit-2026-12.md`); admin va xavfsizlik (086, `docs/admin-security-audit-2026-12.md`); maktab va oila (087, `docs/school-family-audit-2026-12.md`); tahlil va AI (086 yangilandi, `docs/analytics-ai-audit-2026-12.md`).
-- Migratsiyalar 063–087 foydalanuvchi tomonidan Supabase SQL editorida qo'lda
+  2-qism); shaxsiy odatlar auditi (082, `docs/habits-audit-2026-12.md`); iqtisod auditi (083, `docs/economy-audit-2026-12.md`); kirish va sinxron auditi (084, `docs/auth-sync-audit-2026-12.md`); profil va ijtimoiy maxfiylik (085, `docs/profile-social-audit-2026-12.md`); admin va xavfsizlik (086, `docs/admin-security-audit-2026-12.md`); maktab va oila (087, `docs/school-family-audit-2026-12.md`); tahlil va AI (086 yangilandi, `docs/analytics-ai-audit-2026-12.md`); sog'liq va ekran vaqti (088, `docs/health-audit-2026-12.md`).
+- Migratsiyalar 063–088 foydalanuvchi tomonidan Supabase SQL editorida qo'lda
   ishga tushiriladi (push'dan keyin). `android/app/google-services.json` — git'da
   yo'q (ataylab), push uchun kerak.
 
@@ -368,6 +368,7 @@ To'liq tavsif: `docs/AVATAR_3D.md`.
 9. **Maktablar:** Play'da 13+ (7–11-sinflar); 13 yoshdan kichiklar uchun Families siyosati talablari; shaxsiy ma'lumotlarni O'zbekistonda saqlash talabini huquqshunos bilan aniqlashtirish.
 10. **Mahsulot:** funksiyalar ko'p; yangi narsa qo'shishdan oldin yopiq beta va 7/30 kunlik qaytish (retention) ko'rsatkichini o'lchash tavsiya etilgan.
 11. **Ota-ona nazorati (rejada, 2026-12-12):** hozir faqat ota-ona *ko'rinishi* bor (077: farzand kodi bilan ulanish, faqat sinf guruhlari natijasi; 085: ota-ona yopiq profilni ko'ra oladi). Keyin o'ylab ko'rish kerak: ota-ona farzandning shaxsiy odatlari / zanjiri / haftalik hisobotini ko'rishi (farzand roziligi bilan), Telegram yoki push orqali haftalik xulosa, kunlik ekran vaqti chegarasi va eslatmalar, do'kon xaridlari va obunalarni cheklash, 16 yoshgacha uchun ota-ona tasdig'i. Avval: Play Families siyosati va O'zbekiston qonunchiligi (bolalar ma'lumotlari) bo'yicha talablarni aniqlash; farzand ko'rinishi va rozilik qoidalarini aniq yozib chiqish.
+12. **Vidjetlarni yaxshilash (rejada, 2026-12-12, foydalanuvchi so'rovi):** Android bosh ekran vidjeti (`android/app/src/main/java/com/idrok/app/widget/`, `res/layout/idrok_widget.xml`, `src/services/widgetSync.ts`, `src/utils/widgetData.ts`) tuzatilishi va yaxshilanishi kerak. Alohida bosqich: avval telefonda hozirgi kamchiliklarni foydalanuvchidan aniqlash (ko'rinish, yangilanish kechikishi, o'lchamlar, tun/kun mavzusi, chiqishdan keyin tozalanish), keyin audit va tuzatish.
 
 ## 6. Foydali fayllar
 

@@ -6,6 +6,7 @@ import { upsertHealthLog } from './db';
 import { healthSyncService } from './healthSyncService';
 import { addDays, getTashkentToday } from '../utils/date';
 import { minutesToHours, tashkentDayStartMs } from '../utils/autoMetrics';
+import { getManualMetrics, unmarkManualMetric, withoutManual } from '../utils/healthManual';
 
 interface ScreenTimeResult { granted: boolean; minutes: number }
 export interface NativeAppUsage {
@@ -67,9 +68,9 @@ async function readSleep(): Promise<{ status: SleepStatus; minutes: number | nul
 const isAndroid = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
 /** Bugungi qiymatlar (yozmasdan). */
-export async function readAutoMetrics(): Promise<AutoMetrics> {
+export async function readAutoMetrics(day?: string): Promise<AutoMetrics> {
   if (!isAndroid()) return EMPTY;
-  const today = getTashkentToday();
+  const today = typeof day === 'string' ? day : getTashkentToday();
   const [screen, sleep] = await Promise.all([
     ScreenTime.getTodayScreenTime({ startMs: tashkentDayStartMs(today) }).catch(() => ({ granted: false, minutes: 0 })),
     readSleep(),
@@ -86,31 +87,65 @@ export async function readAutoMetrics(): Promise<AutoMetrics> {
 
 const finalKey = (uid: string, date: string) => `screen_final_${uid}_${date}`;
 
-/** O'qiydi va bazaga yozadi. Xatolar yutiladi — UI baribir qiymatni ko'rsatadi. */
+const healthFinalKey = (uid: string, date: string) => `health_final_${uid}_${date}`;
+const flag = {
+  get: (k: string) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } },
+  set: (k: string) => { try { localStorage.setItem(k, '1'); } catch { /* yo'q */ } },
+  drop: (k: string) => { try { localStorage.removeItem(k); } catch { /* yo'q */ } },
+};
+
+/**
+ * O'qiydi va bazaga yozadi. Xatolar yutiladi — UI baribir qiymatni ko'rsatadi.
+ *
+ * Kim nimaga egalik qiladi:
+ *  - ekran vaqti: ruxsat berilgan bo'lsa — faqat telefon ma'lumoti (qo'lda
+ *    kiritilgani bekor bo'ladi, Salomatlik sahifasi ham uni tahrirlatmaydi);
+ *  - uyqu: foydalanuvchi bugun qo'lda kiritgan bo'lsa — tegilmaydi.
+ */
 export async function syncAutoMetrics(userId: string): Promise<AutoMetrics> {
-  const m = await readAutoMetrics();
-  if (!m.supported) return m;
+  // Kun bir marta olinadi: yarim tunda o'qish va yozish orasida sana almashsa,
+  // kechagi qiymat yangi kun qatoriga tushmasin.
   const today = getTashkentToday();
+  const m = await readAutoMetrics(today);
+  if (!m.supported) return m;
 
   const fields: { screen_time_hours?: number; sleep_hours?: number } = {};
-  if (m.screenMinutes !== null) fields.screen_time_hours = minutesToHours(m.screenMinutes);
-  if (m.sleepMinutes) fields.sleep_hours = minutesToHours(m.sleepMinutes);
+  if (m.screenMinutes !== null) {
+    fields.screen_time_hours = minutesToHours(m.screenMinutes);
+    unmarkManualMetric(userId, today, 'screen_time_hours');
+  }
+  if (m.sleepMinutes && !getManualMetrics(userId, today).has('sleep_hours')) fields.sleep_hours = minutesToHours(m.sleepMinutes);
   if (Object.keys(fields).length) await upsertHealthLog(userId, today, fields).catch(() => {});
 
+  const yesterday = addDays(today, -1);
+
   // Kecha — kun oxiridagi yakuniy ekran vaqti (bir marta)
-  if (m.screenGranted) {
-    const yesterday = addDays(today, -1);
-    let done = false;
-    try { done = localStorage.getItem(finalKey(userId, yesterday)) === '1'; } catch { /* yo'q */ }
-    if (!done) {
-      try {
-        const r = await ScreenTime.getScreenTime({ startMs: tashkentDayStartMs(yesterday), endMs: tashkentDayStartMs(today) });
-        if (r.granted) {
-          await upsertHealthLog(userId, yesterday, { screen_time_hours: minutesToHours(r.minutes) });
-          try { localStorage.setItem(finalKey(userId, yesterday), '1'); } catch { /* yo'q */ }
-        }
-      } catch { /* keyingi ochilishda qayta urinadi */ }
-    }
+  if (m.screenGranted && !flag.get(finalKey(userId, yesterday))) {
+    try {
+      const r = await ScreenTime.getScreenTime({ startMs: tashkentDayStartMs(yesterday), endMs: tashkentDayStartMs(today) });
+      if (r.granted) {
+        await upsertHealthLog(userId, yesterday, { screen_time_hours: minutesToHours(r.minutes) });
+        flag.set(finalKey(userId, yesterday));
+        flag.drop(finalKey(userId, addDays(today, -8)));
+      }
+    } catch { /* keyingi ochilishda qayta urinadi */ }
+  }
+
+  // Kecha — yakuniy qadam va uyqu (bir marta): ilova kecha ertalab yopilgan
+  // bo'lsa qadamlar o'sha paytdagi qiymatda qotib qolardi
+  if (!flag.get(healthFinalKey(userId, yesterday))) {
+    try {
+      const f = await healthSyncService.readDayFinal(yesterday);
+      if (f) {
+        const final: Record<string, number> = {};
+        if (f.steps && f.steps > 0) final.steps = f.steps;
+        if (f.sleepMinutes && f.sleepMinutes > 0) final.sleep_hours = minutesToHours(f.sleepMinutes);
+        const payload = withoutManual(final, getManualMetrics(userId, yesterday));
+        if (Object.keys(payload).length) await upsertHealthLog(userId, yesterday, payload);
+        flag.set(healthFinalKey(userId, yesterday));
+        flag.drop(healthFinalKey(userId, addDays(today, -8)));
+      }
+    } catch { /* keyingi ochilishda qayta urinadi */ }
   }
   return m;
 }

@@ -5,11 +5,16 @@
 // Endi "qo'lda" belgisi har bir ko'rsatkich uchun alohida: sinxron faqat
 // foydalanuvchi o'zi kiritgan ko'rsatkichga tegmaydi.
 
-const key = (date: string) => `health_manual_${date}`;
+// Kalitlar foydalanuvchi bo'yicha: hisob almashganda (teardown ishlamay qolsa
+// ham) oldingi foydalanuvchi qiymatlari yangisining qatoriga yuborilmaydi.
+const key = (uid: string, date: string) => `health_manual_${uid}_${date}`;
 
-export function getManualMetrics(date: string): Set<string> {
+/** Kunlik qiymatlar keshi kaliti (HealthPage) */
+export const healthCacheKey = (uid: string, date: string) => `health_metrics_${uid}_${date}`;
+
+export function getManualMetrics(uid: string, date: string): Set<string> {
   try {
-    const raw = localStorage.getItem(key(date));
+    const raw = localStorage.getItem(key(uid, date));
     const list = raw ? JSON.parse(raw) : [];
     return new Set(Array.isArray(list) ? list.map(String) : []);
   } catch {
@@ -17,12 +22,23 @@ export function getManualMetrics(date: string): Set<string> {
   }
 }
 
-export function markManualMetrics(date: string, metrics: Iterable<string>) {
-  const set = getManualMetrics(date);
-  for (const m of metrics) set.add(m);
+function writeManual(uid: string, date: string, set: Set<string>) {
   try {
-    localStorage.setItem(key(date), JSON.stringify([...set]));
+    if (set.size === 0) localStorage.removeItem(key(uid, date));
+    else localStorage.setItem(key(uid, date), JSON.stringify([...set]));
   } catch { /* xotira to'la — e'tiborsiz */ }
+}
+
+export function markManualMetrics(uid: string, date: string, metrics: Iterable<string>) {
+  const set = getManualMetrics(uid, date);
+  for (const m of metrics) set.add(m);
+  writeManual(uid, date, set);
+}
+
+/** "Avtomatikka qaytarish": ko'rsatkich yana sinxrondan yangilanadi */
+export function unmarkManualMetric(uid: string, date: string, metric: string) {
+  const set = getManualMetrics(uid, date);
+  if (set.delete(metric)) writeManual(uid, date, set);
 }
 
 /** Sinxron natijasidan foydalanuvchi qo'lda kiritgan maydonlarni olib tashlaydi */

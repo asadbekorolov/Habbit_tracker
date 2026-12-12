@@ -49,7 +49,11 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
   const monthName = MONTHS_FULL[lang][parsedDate.getMonth()];
   const yearNum = parsedDate.getFullYear();
 
+  const loadSeq = useRef(0);
   const loadNote = useCallback(async () => {
+    // Kunlar tez almashtirilganda kech kelgan javob tanlangan kun ustiga
+    // boshqa kun matnini qo'ymasin (keyingi bosish uni shu kunga saqlab yuborardi)
+    const seq = ++loadSeq.current;
     setLoading(true);
     setSaved(false);
     // Ikkalasi mustaqil so'rov — biri (masalan health_logs) vaqtincha
@@ -60,6 +64,7 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
       getDailyNote(profile.id, selectedDate),
       getHealthLog(profile.id, selectedDate),
     ]);
+    if (seq !== loadSeq.current) return;
     const note = noteResult.status === "fulfilled" ? noteResult.value : null;
     const health = healthResult.status === "fulfilled" ? healthResult.value : null;
     // Serverga yetib bormagan (oflayn) nusxa — u ustun va qayta yuboriladi

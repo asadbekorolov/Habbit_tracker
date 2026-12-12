@@ -17,3 +17,13 @@ export function friendlyError(e: any, fallback: string): string {
   }
   return String(e.message);
 }
+
+/**
+ * So'rov serverga yetib bormadi (oflayn). supabase-js tarmoq xatosini
+ * { message: "TypeError: Failed to fetch" } ko'rinishida qaytaradi — server
+ * rad etishidan (RLS, cheklov) farqlash uchun.
+ */
+export function isOfflineError(e: any): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  return /failed to fetch|networkerror|network request failed|load failed|NETWORK_TIMEOUT/i.test(String(e?.message || e || ""));
+}

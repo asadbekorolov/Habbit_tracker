@@ -15,6 +15,7 @@ import {
   requestScreenTimePermission,
   requestSleepPermission,
   openHealthConnectInstall,
+  openHealthConnectSettings,
 } from "../../services/autoMetricsService";
 import { formatHoursMinutes } from "../../utils/autoMetrics";
 import { useLang } from "../../store/LangContext";
@@ -37,7 +38,7 @@ export function AutoMetricsCard({ userId, isToday, storedSleepHours, storedScree
 
   const liveQ = useQuery({
     queryKey: key,
-    queryFn: readAutoMetrics,
+    queryFn: () => readAutoMetrics(),
     enabled: native && isToday,
     staleTime: 60_000,
     meta: { persist: false },
@@ -85,8 +86,22 @@ export function AutoMetricsCard({ userId, isToday, storedSleepHours, storedScree
       await openHealthConnectInstall();
       return;
     }
-    await requestSleepPermission();
+    const startedAt = Date.now();
+    const granted = await requestSleepPermission();
+    // Android ikki rad etishdan keyin tizim oynasini ko'rsatmaydi — tugma
+    // "hech narsa qilmayotgandek" bo'lmasin: Health Connect sozlamalari ochiladi
+    if (!granted && Date.now() - startedAt < 700) {
+      toast.info(t("health_hc_settings_hint"));
+      await openHealthConnectSettings();
+    }
     await queryClient.invalidateQueries({ queryKey: key });
+  }
+
+  // Ruxsat bor, lekin Health Connect'ga hech kim uyqu yozmagan (odatda
+  // Samsung Health → Health Connect sinxronlashi o'chiq)
+  async function explainNoData() {
+    toast.info(t("auto_nodata_hint"));
+    await openHealthConnectSettings();
   }
 
   return (
@@ -106,8 +121,8 @@ export function AutoMetricsCard({ userId, isToday, storedSleepHours, storedScree
           icon={<Moon className="w-3.5 h-3.5" />}
           label={t("auto_sleep")}
           value={fmt(sleepMin)}
-          note={sleepMin != null ? null : sleepOff ? t("auto_tap_connect") : live?.sleepStatus === "nodata" ? t("auto_note_nodata") : null}
-          onClick={sleepOff && sleepMin == null ? connectSleep : undefined}
+          note={sleepMin != null ? null : sleepOff ? t("auto_tap_connect") : live?.sleepStatus === "nodata" ? `${t("auto_note_nodata")} · ${t("auto_note_setup")}` : null}
+          onClick={sleepMin != null ? undefined : sleepOff ? connectSleep : live?.sleepStatus === "nodata" ? explainNoData : undefined}
         />
         <MetricTile
           tone="rose"
@@ -140,7 +155,7 @@ function MetricTile({ tone, icon, label, value, note, onClick }: {
     </>
   );
   return onClick ? (
-    <button type="button" onClick={onClick} className={`rounded-2xl border px-3 py-2.5 text-left active:scale-[0.98] transition-transform ${cls}`}>
+    <button type="button" onClick={onClick} className={`rounded-2xl border px-3 py-2.5 min-h-11 text-left active:scale-[0.98] transition-transform ${cls}`}>
       {body}
     </button>
   ) : (

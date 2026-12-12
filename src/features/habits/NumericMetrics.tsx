@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { SlidersHorizontal, Loader2, Save, RotateCw } from "lucide-react";
+import { friendlyError } from "../../utils/friendlyError";
 import { getHealthLog, upsertHabitMetric, type HabitMetricKey } from "../../services/db";
 import type { Profile } from "../../services/supabase";
 import { useLang } from "../../store/LangContext";
@@ -67,9 +68,10 @@ export function NumericMetrics({ inputStyle, profile, logDate, locked }: { input
       await upsertHabitMetric(profile.id, key, date, value);
       if (date === logDate) setSaved(value);
       if (!silent) toast.success(t('log_metrics_saved'));
-    } catch {
-      // Saqlanmadi — qiymat "o'zgargan" bo'lib qoladi, saqlash tugmasi faol
-      toast.error(t('log_metrics_save_error'));
+    } catch (e) {
+      // Saqlanmadi — qiymat "o'zgargan" bo'lib qoladi, saqlash tugmasi faol.
+      // Kun yopilgan bo'lsa — o'sha sabab ko'rsatiladi.
+      toast.error(friendlyError(e, t('log_metrics_save_error')));
     } finally {
       setSaving(false);
     }
@@ -123,14 +125,15 @@ function MetricSlider({ label, value, onChange, max, target, color, unit, step =
       <div className="flex items-center justify-between mb-4">
         <span className="font-bold text-white text-sm">{label}</span>
         <div className="flex items-center gap-3">
-           <span className="text-xs text-emerald-400 font-black"><span className="font-mono">{value} / {target}</span> {unit.slice(0,3)}</span>
-           <button type="button" onClick={onSave} disabled={!canSave} aria-label={t('save')} className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-emerald-400 disabled:opacity-30">
+           <span className="text-xs text-emerald-400 font-black"><span className="font-mono">{value} / {target}</span> {unit}</span>
+           <button type="button" onClick={onSave} disabled={!canSave} aria-label={`${label}: ${t('save')}`} className="w-11 h-11 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-emerald-400 disabled:opacity-30">
              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
            </button>
         </div>
       </div>
       <input
-        type="range" min={0} max={Math.max(max, value)} value={value} disabled={disabled}
+        type="range" min={0} max={Math.max(max, value)} step={step} value={value} disabled={disabled}
+        aria-label={label}
         onChange={(e) => onChange(Number(e.target.value))}
         className="w-full h-1.5 rounded-lg appearance-none cursor-pointer bg-white/10"
         style={{ accentColor: color }}

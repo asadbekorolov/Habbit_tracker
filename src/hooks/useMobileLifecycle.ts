@@ -82,16 +82,11 @@ export function useMobileLifecycle({ profileId }: UseMobileLifecycleOptions) {
 
     const syncHealth = async () => {
       try {
-        const isAvailable = await healthSyncService.isAvailable();
-        if (!isAvailable) return;
-
         // Ruxsat birinchi ishga tushganda PermissionsPrimer orqali so'raladi
-        // (avval tushuntirish, keyin tizim oynasi). Bu yerda faqat sinxron.
-        const isAuthorized = await healthSyncService.checkPermissions();
-        if (isAuthorized) {
-          // Silent background sync
-          await healthSyncService.syncAndSave(profileId);
-        }
+        // (avval tushuntirish, keyin tizim oynasi). Bu yerda faqat sinxron:
+        // Health Connect yo'q yoki ruxsatsiz bo'lsa syncAndSave o'zi to'xtaydi,
+        // faqat bitta ruxsat (qadam yoki uyqu) bo'lsa — o'shanisi o'qiladi.
+        await healthSyncService.syncAndSave(profileId);
       } catch (err) {
         console.warn('Health auto-sync failed:', err);
       }

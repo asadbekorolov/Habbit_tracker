@@ -11,7 +11,9 @@ import { st } from '../utils/serviceT';
 /** Foydalanuvchiga tegishli localStorage kalitlari (prefiks bo'yicha) */
 export const USER_KEY_PREFIXES = [
   'user_profile_', 'user_biometrics_', 'reminder_', 'routine_notif_',
-  'health_metrics_', 'health_manual_', 'screen_final_',
+  'health_metrics_', 'health_manual_', 'screen_final_', 'health_final_',
+  // Serverga yetib bormagan kundalik eslatmasi (matn va kayfiyat)
+  'daily_note_unsynced_',
   // AI hisobot, ekran vaqti (ilovalar bo'yicha) va halollik auditi izlari
   'ai_analysis_last_', 'idrok_integrity_cache_', 'idrok_tap_journal_', 'idrok_audit_reported_',
 ];

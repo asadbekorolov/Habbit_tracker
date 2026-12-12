@@ -1,77 +1,73 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { PageHeader } from "../../components/PageHeader";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Footprints, Moon, Droplets, Smartphone, Check, Loader2, RefreshCw, Save,
-  HeartPulse, Flame, Lightbulb, Plus, Minus, ChevronDown, ChevronUp, SlidersHorizontal
+  Footprints, Moon, Droplets, Smartphone, Check, Loader2, RefreshCw,
+  HeartPulse, Flame, Minus, ChevronDown, ChevronUp, SlidersHorizontal, AlertTriangle, RotateCcw,
 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
-import { healthSyncService } from "../../services/healthSyncService";
+import { healthSyncService, type HealthSyncResult } from "../../services/healthSyncService";
+import {
+  readAutoMetrics, requestScreenTimePermission, openHealthConnectInstall, openHealthConnectSettings,
+} from "../../services/autoMetricsService";
 
 import { getHealthLog, upsertHealthLog } from "../../services/db";
 import { habitSyncQueue } from "../../services/habitSyncQueue";
 import { useHabitsQuery, useDayLogsQuery, useHealthRangeQuery, queryKeys } from "../../hooks/queries";
 import { motion, AnimatePresence } from "framer-motion";
-import type { Profile } from "../../services/supabase";
 import { useLang } from "../../store/LangContext";
-import { tashkentTodayAnchor, toDateStr, addDays } from "../../utils/date";
+import { addDays, isoWeekdayOf } from "../../utils/date";
 import { DAYS_SHORT } from "../../utils/i18n";
-import { HabitIcon } from "../../components/HabitIcon";
 import { getHabitCategory, getCategoryTheme } from "../../utils/categoryTheme";
 import { Sheet, sheetBtn } from "../../components/Sheet";
 import { useHaptics } from "../../hooks/useHaptics";
 import { useProfile } from "../../store/UserContext";
-import { getManualMetrics, markManualMetrics, mergeHealthValues } from "../../utils/healthManual";
+import { useTashkentDay } from "../../hooks/useTashkentDay";
+import { getManualMetrics, markManualMetrics, unmarkManualMetric, mergeHealthValues, healthCacheKey } from "../../utils/healthManual";
+import { HEALTH_LIMITS, parseHealthInput, autoFillDecision, healthValueFor, type HealthMetric } from "../../utils/healthHabit";
+import { friendlyError, isOfflineError } from "../../utils/friendlyError";
 
-interface HealthPageProps {
-}
+type Metric = HealthMetric;
+type Values = Record<Metric, number | null>;
 
-type Metric = "steps" | "water_glasses" | "screen_time_hours" | "sleep_hours" | "calories" | "heart_rate";
-
-// Hafta Shanbadan boshlanadi (getCustomDayIndex bilan mos) — DAYS_SHORT indekslari
-const SAT_FIRST_DAYS = [6, 0, 1, 2, 3, 4, 5];
-
-const getCustomDayIndex = (date: Date) => {
-  const jsDay = date.getDay();
-  return jsDay === 6 ? 0 : jsDay + 1;
-};
+const EMPTY: Values = { steps: null, water_glasses: null, screen_time_hours: null, sleep_hours: null, calories: null, heart_rate: null };
+const METRIC_KEYS = Object.keys(EMPTY) as Metric[];
 
 // Raqamlar loyiha bo'ylab bir xil: minglar bo'sh joy bilan (10 000)
 const fmtNum = (n: number) => Math.round(n).toLocaleString("en-US").replace(/,/g, " ");
+/** 7.5 → "7.5", 8 → "8", 12500 → "12 500" */
+const fmtVal = (n: number) => (Math.abs(n) >= 1000 ? fmtNum(n) : String(Math.round(n * 100) / 100));
 const fmtHM = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
-/**
- * Salomatlik ko'rsatkichini odat birligiga o'tkazadi. Birlik mos kelmasa —
- * null (noto'g'ri qiymat yozilmasin: qadamlar "daqiqa"ga, litr "stakan"ga emas).
- * Odat birliklari bazada o'zbekcha (utils/habitUnit.ts).
- */
-function healthValueFor(metric: string, habit: { unit?: string | null; target_value?: number | null }, v: number): number | null {
-  const unit = (habit.unit || "").trim().toLowerCase();
-  const check = !unit && (habit.target_value || 1) <= 1; // ha/yo'q odat
-  switch (metric) {
-    case "steps":
-      return unit === "qadam" || unit === "ta" || check ? v : null;
-    case "water_glasses": // litr
-      if (unit === "stakan") return v * 4; // 250 ml
-      if (unit === "l" || unit === "litr") return v;
-      if (unit === "ml") return v * 1000;
-      return check ? (v > 0 ? 1 : 0) : null;
-    case "sleep_hours":
-    case "screen_time_hours":
-      if (unit === "soat") return v;
-      if (unit === "daqiqa") return v * 60;
-      return metric === "sleep_hours" && check ? (v > 0 ? 1 : 0) : null;
-    default:
-      return null;
+function readCache(key: string): Partial<Values> | null {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
   }
 }
+function writeCache(key: string, values: Values) {
+  try { localStorage.setItem(key, JSON.stringify(values)); } catch { /* xotira to'la — qiymat holatda qoladi */ }
+}
+const fromRow = (row: any): Values => {
+  const out = { ...EMPTY };
+  for (const k of METRIC_KEYS) {
+    const v = row?.[k];
+    out[k] = typeof v === "number" && Number.isFinite(v) ? v : v != null && Number.isFinite(Number(v)) ? Number(v) : null;
+  }
+  return out;
+};
 
-export function HealthPage({}: HealthPageProps) {
+export function HealthPage() {
   const profile = useProfile();
   const { t, lang } = useLang();
   const haptics = useHaptics();
-  const today = toDateStr();
+  // Sahifa ochiq turganda yarim tun o'tsa — yangi kun (kechagi raqamlar bugunga yozilmasin)
+  const { today } = useTashkentDay();
+  const android = Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
 
   const METRICS = [
     {
@@ -105,12 +101,13 @@ export function HealthPage({}: HealthPageProps) {
       goal: 4,
       max: 12,
       step: 0.5,
-      habitKeywords: ["ekran", "screen", "telefon", "detoks"],
-      invertGoal: true,
+      // "Kamroq yaxshi" ko'rsatkich: kun tugamaguncha "bajarildi" deb bo'lmaydi,
+      // shuning uchun odatlarga avtomatik bog'lanmaydi
+      habitKeywords: [],
     },
     {
       key: "sleep_hours" as Metric,
-      label: t('health_deep_sleep'),
+      label: t('auto_sleep'),
       icon: Moon,
       color: "#6366F1",
       unit: t('hours'),
@@ -144,21 +141,20 @@ export function HealthPage({}: HealthPageProps) {
   ];
 
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [values, setValues] = useState<Record<Metric, number | null>>({
-    steps: 0,
-    water_glasses: 0,
-    screen_time_hours: 0,
-    sleep_hours: null,
-    calories: null,
-    heart_rate: null,
-  });
+  const [values, setValuesState] = useState<Values>(EMPTY);
+  // Hodisa ishlovchilari har doim eng so'nggi qiymatni ko'rsin (yuklash
+  // davomida bosilgan "+0.25 L" eski nusxa bilan bosib ketilmasin)
+  const valuesRef = useRef<Values>(EMPTY);
+  const [manualSet, setManualSet] = useState<Set<string>>(new Set());
 
-  const [enteredKeys, setEnteredKeys] = useState<Set<Metric>>(new Set());
-  const [touched, setTouched] = useState<Set<Metric>>(new Set());
-
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(true);
+  // Tahrir faqat ishonchli qiymat bor bo'lsa ochiq: server o'qildi yoki shu
+  // kun uchun qurilmada nusxa bor. Aks holda 0 ustiga yozilgan qiymat
+  // serverdagi haqiqiysini bosib ketardi.
+  const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [sync, setSync] = useState<HealthSyncResult | null>(null);
+  const [lastSynced, setLastSynced] = useState<Date | null>(null);
   const [autoFilling, setAutoFilling] = useState<string | null>(null);
 
   // ─── Yagona kesh (React Query) ──────────────────────────────────────
@@ -167,7 +163,28 @@ export function HealthPage({}: HealthPageProps) {
   const { data: todayLogs } = useDayLogsQuery(profile.id, today);
   const { data: weeklyData } = useHealthRangeQuery(profile.id, addDays(today, -6), today);
   const weekly: any[] = weeklyData || [];
-  const refreshWeekly = () => queryClient.invalidateQueries({ queryKey: queryKeys.health(profile.id) });
+  const refreshWeekly = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.health(profile.id) }),
+    [queryClient, profile.id],
+  );
+
+  // Ekran vaqti: ruxsat berilgan bo'lsa telefonning o'zidan (Kundalikdagi
+  // karta bilan bitta so'rov) — qo'lda tahrirlanmaydi, ikki xil raqam chiqmaydi
+  const autoKey = useMemo(() => ["autoMetrics", profile.id], [profile.id]);
+  const liveQ = useQuery({
+    queryKey: autoKey,
+    queryFn: () => readAutoMetrics(),
+    enabled: android,
+    staleTime: 60_000,
+    meta: { persist: false },
+  });
+  const screenAuto = !!liveQ.data?.screenGranted;
+
+  const cacheKey = healthCacheKey(profile.id, today);
+  const commit = useCallback((next: Values) => {
+    valuesRef.current = next;
+    setValuesState(next);
+  }, []);
 
   const doneIds = useMemo(() => {
     const done = new Set<string>();
@@ -194,235 +211,182 @@ export function HealthPage({}: HealthPageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [habitsData, lang]);
   const [activeMetric, setActiveMetric] = useState<Metric>("steps");
-  const [lastSynced, setLastSynced] = useState<Date | null>(null);
 
   const [editingMetric, setEditingMetric] = useState<Metric | null>(null);
-  const [tempValue, setTempVal] = useState<number | string>(0);
+  // Matn sifatida: "7,5" (vergul) va bo'sh maydon to'g'ri ishlansin
+  const [tempValue, setTempVal] = useState("");
+  const tempNum = () => {
+    const n = Number(tempValue.replace(",", "."));
+    return Number.isFinite(n) ? n : 0;
+  };
 
   const activeEditingMetricDef = editingMetric ? METRICS.find(m => m.key === editingMetric) : null;
 
   const openEditModal = (m: Metric) => {
+    if (!ready) return;
     haptics.impactLight();
     setEditingMetric(m);
-    setTempVal(values[m] ?? (m === 'heart_rate' || m === 'sleep_hours' || m === 'calories' ? '' : 0));
+    const cur = valuesRef.current[m];
+    setTempVal(cur == null ? "" : String(cur));
   };
 
-  const saveEditModal = async () => {
-    if (!editingMetric) return;
-    let finalVal: number | null = null;
-    if (editingMetric === 'steps' || editingMetric === 'calories') {
-      const parsed = parseInt(String(tempValue), 10);
-      finalVal = isNaN(parsed) || parsed < 0 ? null : parsed;
-    } else if (editingMetric === 'heart_rate') {
-      const parsed = parseInt(String(tempValue), 10);
-      finalVal = isNaN(parsed) || parsed <= 0 ? null : parsed;
-    } else if (editingMetric === 'water_glasses') {
-      finalVal = Math.round((Number(tempValue) || 0) * 10) / 10;
-    } else if (editingMetric === 'sleep_hours') {
-      const parsed = parseFloat(String(tempValue));
-      finalVal = isNaN(parsed) || parsed <= 0 ? null : parsed;
-    } else {
-      finalVal = Number(tempValue) || 0;
-    }
+  /** Qo'lda kiritilgan qiymat: holat + qurilma nusxasi + "qo'lda" belgisi */
+  const applyManual = (metric: Metric, val: number) => {
+    const next = { ...valuesRef.current, [metric]: val };
+    commit(next);
+    writeCache(cacheKey, next);
+    markManualMetrics(profile.id, today, [metric]);
+    setManualSet(getManualMetrics(profile.id, today));
+  };
 
-    const updatedValues = { ...values, [editingMetric]: finalVal };
-    localStorage.setItem(`health_metrics_${today}`, JSON.stringify(updatedValues));
-    markManualMetrics(today, [editingMetric]);
-
-    setValues(updatedValues);
-    if (finalVal !== null) {
-      setEnteredKeys((prev) => new Set(prev).add(editingMetric));
-    }
-    setTouched((prev) => new Set(prev).add(editingMetric));
-
+  /** Serverga yuborish; rad etilsa (oflayn emas) — qo'lda belgisi olinadi va qayta o'qiladi */
+  const pushManual = async (metric: Metric, val: number, announce: boolean) => {
     try {
-      await upsertHealthLog(profile.id, today, { [editingMetric]: finalVal });
+      await upsertHealthLog(profile.id, today, { [metric]: val });
       refreshWeekly();
-      toast.success(t('health_value_saved'));
+      if (announce) toast.success(t('health_value_saved'));
     } catch (e) {
-      console.warn("Background health upsert error:", e);
-      toast.success(t('health_value_saved_offline'));
+      if (isOfflineError(e)) {
+        // Qurilmada saqlangan — keyingi ochilishda qayta yuboriladi (loadData)
+        if (announce) toast.info(t('health_value_saved_offline'));
+        return;
+      }
+      toast.error(friendlyError(e, t('health_save_error')));
+      unmarkManualMetric(profile.id, today, metric);
+      void loadData();
     }
+  };
 
+  const saveEditModal = () => {
+    if (!editingMetric) return;
+    const metric = editingMetric;
+    const parsed = parseHealthInput(metric, tempValue);
+    if (parsed.kind === "invalid") {
+      const lim = HEALTH_LIMITS[metric];
+      toast.error(t('health_err_range').replace('{min}', fmtVal(lim.min)).replace('{max}', fmtVal(lim.max)));
+      return;
+    }
     setEditingMetric(null);
+    // Bo'sh maydon yoki o'zgarmagan qiymat — hech narsa yozilmaydi va
+    // ko'rsatkich "qo'lda" deb belgilanmaydi (avtomatik sinxron to'xtab qolmasin)
+    if (parsed.kind === "empty" || parsed.value === valuesRef.current[metric]) return;
+    applyManual(metric, parsed.value);
+    void pushManual(metric, parsed.value, true);
+  };
+
+  const resetToAuto = (metric: Metric) => {
+    haptics.impactLight();
+    unmarkManualMetric(profile.id, today, metric);
+    setManualSet(getManualMetrics(profile.id, today));
+    setEditingMetric(null);
+    void loadData();
   };
 
   const handleQuickWaterAdd = (delta: number) => {
+    if (!ready) return;
     haptics.impactLight();
-    const current = values.water_glasses || 0;
-    const nextVal = Math.max(0, Math.round((current + delta) * 10) / 10);
-    const updatedValues = { ...values, water_glasses: nextVal };
-
-    setValues(updatedValues);
-    setEnteredKeys((prev) => new Set(prev).add("water_glasses"));
-    setTouched((prev) => new Set(prev).add("water_glasses"));
-
-    localStorage.setItem(`health_metrics_${today}`, JSON.stringify(updatedValues));
-    markManualMetrics(today, ["water_glasses"]);
-
-    // Yetib bormasa — keyingi ochilishda qayta yuboriladi (loadData)
-    upsertHealthLog(profile.id, today, { water_glasses: nextVal }).catch(() => {});
+    const current = valuesRef.current.water_glasses || 0;
+    const nextVal = Math.min(HEALTH_LIMITS.water_glasses.max, Math.max(0, Math.round((current + delta) * 100) / 100));
+    if (nextVal === valuesRef.current.water_glasses) return;
+    applyManual("water_glasses", nextVal);
+    void pushManual("water_glasses", nextVal, false);
   };
 
-  const loadData = useCallback(async (silentSync = false) => {
-    if (!silentSync) setLoading(true);
+  const seqRef = useRef(0);
+  const loadData = useCallback(async (opts: { announce?: boolean } = {}) => {
+    const seq = ++seqRef.current;
+    const stale = () => seq !== seqRef.current;
+    setRefreshing(true);
 
-    const cacheKey = `health_metrics_${today}`;
-    const cached = localStorage.getItem(cacheKey);
-    // Faqat foydalanuvchi o'zi kiritgan ko'rsatkichlar — sinxron ularga tegmaydi,
-    // qolganlari (qadam, uyqu) Health Connect'dan yangilanaveradi.
-    const manual = getManualMetrics(today);
-    let local: Record<string, number | null> | null = null;
+    // 1. Qurilmadagi nusxa — darhol (sahifa bo'sh turmaydi). Nusxa yo'q —
+    // yangi kun: kechagi raqamlar ekranda qolmasin.
+    const cached = readCache(cacheKey);
+    commit(cached ? fromRow(cached) : EMPTY);
+    setManualSet(getManualMetrics(profile.id, today));
+    if (cached) setReady(true);
 
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached);
-        const nextValues = {
-          steps: parsed.steps ?? 0,
-          water_glasses: parsed.water_glasses ?? 0,
-          screen_time_hours: parsed.screen_time_hours ?? 0,
-          sleep_hours: parsed.sleep_hours ?? null,
-          calories: parsed.calories ?? null,
-          heart_rate: parsed.heart_rate ?? null,
-        };
+    // 2. Health Connect (qadam va uyqu). Natija holati ko'rsatiladi:
+    // ruxsat yo'q / o'rnatilmagan bo'lsa "sinxronlandi" deyilmaydi.
+    const res = await healthSyncService.syncAndSave(profile.id).catch(() => null);
+    if (stale()) return;
+    setSync(res);
+    if (res?.status === "ok") setLastSynced(new Date());
 
-        setValues(nextValues);
-        const entered = new Set<Metric>();
-        (Object.keys(nextValues) as Metric[]).forEach((k) => {
-          if (nextValues[k] != null) entered.add(k);
-        });
-        setEnteredKeys(entered);
-        local = nextValues;
-      } catch (e) {
-        console.warn("Failed to parse health cache", e);
-      }
-    }
-
+    // 3. Server qatori + kutish davomida kiritilgan qo'lda qiymatlar (ular ustun)
     try {
-      if (Capacitor.isNativePlatform()) {
-        try {
-          // Faqat Health Connect (qadam va uyqu). Ekran vaqtini Android ilovaga
-          // bermaydi (UsageStats native ko'prigi yo'q) — u qo'lda kiritiladi.
-          await healthSyncService.syncAndSave(profile.id);
-          setLastSynced(new Date());
-        } catch (syncErr) {
-          console.warn("Background health sync skipped:", syncErr);
-        }
-      }
-
-      const logData = await getHealthLog(profile.id, today);
-      // Health Connect sinxronidan keyin haftalik grafik ham yangilansin.
+      const row = await getHealthLog(profile.id, today);
+      if (stale()) return;
+      const manual = getManualMetrics(profile.id, today);
+      const { values: next, pending } = mergeHealthValues(fromRow(row), readCache(cacheKey) as any, manual);
+      commit(next);
+      writeCache(cacheKey, next);
+      setManualSet(manual);
+      setReady(true);
+      setLoadError(false);
       refreshWeekly();
-
-      if (logData) {
-        const serverValues = {
-          steps: logData.steps ?? 0,
-          water_glasses: logData.water_glasses ?? 0,
-          screen_time_hours: logData.screen_time_hours ?? 0,
-          sleep_hours: logData.sleep_hours ?? null,
-          calories: (logData as any).calories ?? null,
-          heart_rate: (logData as any).heart_rate ?? null,
-        };
-        const { values: nextValues, pending } = mergeHealthValues(serverValues, local, manual);
-        setValues(nextValues);
-
-        localStorage.setItem(cacheKey, JSON.stringify(nextValues));
-
-        const entered = new Set<Metric>();
-        (Object.keys(nextValues) as Metric[]).forEach((k) => {
-          if (nextValues[k] != null) entered.add(k);
-        });
-        setEnteredKeys(entered);
-        setTouched(new Set());
-
-        // Internet yo'qligida saqlangan qo'lda kiritishlar — endi serverga
-        if (Object.keys(pending).length > 0) {
-          upsertHealthLog(profile.id, today, pending as any).then(refreshWeekly).catch(() => {});
-        }
-      } else if (local && manual.size > 0) {
-        const pending = Object.fromEntries([...manual].filter((k) => k in local!).map((k) => [k, local![k]]));
-        if (Object.keys(pending).length > 0) {
-          upsertHealthLog(profile.id, today, pending as any).then(refreshWeekly).catch(() => {});
-        }
+      // Internet yo'qligida saqlangan qo'lda kiritishlar — endi serverga
+      const send = Object.fromEntries(Object.entries(pending).filter(([, v]) => v != null));
+      if (Object.keys(send).length > 0) {
+        upsertHealthLog(profile.id, today, send as any).then(refreshWeekly).catch(() => {});
       }
-
     } catch (e) {
+      if (stale()) return;
       console.error("Failed to load health data:", e);
+      setLoadError(true);
       // Keshdagi qiymatlar ko'rinib turadi, lekin foydalanuvchi bilsin
-      toast.error(t('load_failed_title'), { description: t('load_failed_sub') });
+      if (opts.announce) toast.error(t('load_failed_title'), { description: t('load_failed_sub') });
     } finally {
-      if (!silentSync) setLoading(false);
+      if (!stale()) setRefreshing(false);
     }
-  }, [profile.id, today]);
+    // t — faqat matn; qayta yuklashga sabab emas
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile.id, today, cacheKey, commit, refreshWeekly]);
 
   useEffect(() => {
-    loadData();
+    setReady(false);
+    setLoadError(false);
+    void loadData();
 
-    const onFocus = () => loadData(true);
+    // Sozlamalardan (ruxsat berib) qaytganda ham yangilansin
+    const onFocus = () => {
+      void loadData();
+      queryClient.invalidateQueries({ queryKey: autoKey });
+    };
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, [loadData]);
+    return () => {
+      seqRef.current++; // javobi kelmagan yuklash yopilgan sahifaga yozmasin
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [loadData, queryClient, autoKey]);
 
-  async function handleSaveAll() {
-    if (touched.size === 0) return;
-    setSaving(true);
-
-    const sanitizedValues = { ...values };
-    setValues(sanitizedValues);
-
-    try {
-      localStorage.setItem(`health_metrics_${today}`, JSON.stringify(sanitizedValues));
-      markManualMetrics(today, touched);
-    } catch (storageErr) {
-      console.warn("LocalStorage save error:", storageErr);
+  // Health Connect ruxsati: tizim oynasi; u ko'rsatilmasa (Android ikki rad
+  // etishdan keyin ko'rsatmaydi) — Health Connect sozlamalari ochiladi
+  const grantHealth = async () => {
+    haptics.impactLight();
+    const startedAt = Date.now();
+    await healthSyncService.requestSleepAccess();
+    const perms = await healthSyncService.permissions();
+    if ((!perms.steps || !perms.sleep) && Date.now() - startedAt < 700) {
+      toast.info(t('health_hc_settings_hint'));
+      await openHealthConnectSettings();
     }
+    void loadData();
+  };
 
-    try {
-      const payload: Partial<Record<Metric, number | null>> = {};
-      touched.forEach((k) => {
-        payload[k] = sanitizedValues[k];
-      });
-
-      if (Object.keys(payload).length > 0) {
-        await upsertHealthLog(profile.id, today, payload as any);
-      }
-
-      setTouched(new Set());
-      setSaved(true);
-      toast.success(t('health_all_saved'));
-
-      refreshWeekly();
-    } catch (dbErr) {
-      console.warn("Supabase background sync skipped/failed:", dbErr);
-      setTouched(new Set());
-      setSaved(true);
-      toast.info(t('health_value_saved_offline'));
-    } finally {
-      setSaving(false);
-      setTimeout(() => setSaved(false), 2500);
+  function handleAutoFill(habit: any, metric: typeof METRICS[0]) {
+    const decision = autoFillDecision(metric.key, habit, valuesRef.current[metric.key]);
+    if (!decision) return;
+    if (!decision.completed) {
+      // Maqsadga yetmagan qiymat yozilmaydi: navbat "bajarilmadi" deb belgilardi
+      toast.info(t('health_habit_not_reached').replace('{value}', fmtVal(decision.value)).replace('{target}', fmtVal(decision.target)));
+      return;
     }
-  }
-
-  async function handleAutoFill(habit: any, metric: typeof METRICS[0]) {
-    if (!enteredKeys.has(metric.key)) return;
-
-    const rawVal = values[metric.key];
-    const numericVal = parseFloat(String(rawVal).replace(/[^0-9.]/g, '')) || 0;
-    const target = habit.target_value || 1;
-
-    const finalVal = healthValueFor(metric.key, habit, numericVal);
-    if (finalVal === null) return;
-
-    const dbVal = Math.round(finalVal);
-    const completed = dbVal >= target;
-
     setAutoFilling(habit.id);
     try {
       // Yagona yo'l — sinxronizatsiya navbati: kesh darhol yangilanadi,
       // header balansi server javobidan olinadi, oflaynda ham yo'qolmaydi.
-      habitSyncQueue.enqueue({ habitId: habit.id, userId: profile.id, completed, value: dbVal, date: today });
-      if (completed) toast.success(t('hab_health_habit_marked'));
-      else toast.info(t('hab_health_value_recorded').replace('{value}', String(dbVal)).replace('{target}', String(target)));
+      habitSyncQueue.enqueue({ habitId: habit.id, userId: profile.id, completed: true, value: decision.value, date: today });
+      toast.success(t('hab_health_habit_marked'));
     } catch (e: any) {
       toast.error(t('hab_health_habit_save_error'));
       console.error(e);
@@ -432,32 +396,22 @@ export function HealthPage({}: HealthPageProps) {
   }
 
   const activeMetricDef = METRICS.find((m) => m.key === activeMetric)!;
-  const currentDayIndex = getCustomDayIndex(tashkentTodayAnchor());
 
+  // Ko'rsatiladigan qiymat: ekran vaqti ruxsat bo'lsa — jonli (telefon)
+  const liveScreenHours = screenAuto && liveQ.data?.screenMinutes != null ? liveQ.data.screenMinutes / 60 : null;
+  const shown = (m: Metric): number | null => (m === "screen_time_hours" && liveScreenHours != null ? liveScreenHours : values[m]);
+
+  // So'nggi 7 kun (bugun — oxirgi ustun): so'rov ham aynan shu oraliqni oladi
   const weekDaysData = (() => {
     const logMap: Record<string, number | null> = {};
     for (const row of weekly) {
       if (row.log_date) logMap[row.log_date] = row[activeMetric] ?? null;
     }
-    if (values[activeMetric] !== undefined && values[activeMetric] !== null) {
-      logMap[today] = values[activeMetric];
-    }
-
-    const todayDate = tashkentTodayAnchor();
-    return SAT_FIRST_DAYS.map((jsDay, idx) => {
-      const label = DAYS_SHORT[lang][jsDay];
-      const offsetDays = idx - currentDayIndex;
-      const d = new Date(todayDate);
-      d.setDate(d.getDate() + offsetDays);
-      const dateStr = toDateStr(d);
-      const stepsVal = logMap[dateStr] ?? (dateStr === today ? values[activeMetric] : 0);
-
-      return {
-        label,
-        steps: stepsVal ?? 0,
-        date: dateStr,
-        isToday: idx === currentDayIndex,
-      };
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = addDays(today, i - 6);
+      const isToday = date === today;
+      const value = Number(isToday ? shown(activeMetric) ?? logMap[date] ?? 0 : logMap[date] ?? 0) || 0;
+      return { label: DAYS_SHORT[lang][isoWeekdayOf(date) % 7], value, date, isToday };
     });
   })();
 
@@ -469,22 +423,38 @@ export function HealthPage({}: HealthPageProps) {
     return t('hab_hm_format').replace('{h}', String(h)).replace('{m}', String(m));
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[300px]">
-        <Loader2 size={28} className="animate-spin text-emerald-400" />
-      </div>
-    );
-  }
-
   const stepsVal = values.steps || 0;
   const stepsPct = Math.min(100, Math.round((stepsVal / 10000) * 100));
 
   const waterVal = values.water_glasses || 0;
   const waterPct = Math.min(100, Math.round((waterVal / 2.5) * 100));
 
-  const screenVal = values.screen_time_hours || 0;
+  const screenShown = shown("screen_time_hours");
+  const screenVal = screenShown || 0;
   const screenPct = Math.min(100, Math.round((screenVal / 4) * 100));
+
+  // Health Connect holati (faqat Android ilovasida ma'noli)
+  const hcNotice: { text: string; action?: { label: string; run: () => void } } | null = (() => {
+    if (!sync) return null;
+    if (sync.status === "web") return { text: t('health_web_hint') };
+    if (sync.status === "unavailable") return { text: t('health_hc_missing'), action: { label: t('health_hc_install'), run: () => { void openHealthConnectInstall(); } } };
+    if (sync.status === "denied") return { text: t('health_hc_denied'), action: { label: t('health_hc_grant'), run: () => { void grantHealth(); } } };
+    if (sync.status === "error") return { text: t('health_hc_error'), action: { label: t('retry'), run: () => { void loadData({ announce: true }); } } };
+    if (!sync.stepsGranted) return { text: t('health_hc_no_steps'), action: { label: t('health_hc_grant'), run: () => { void grantHealth(); } } };
+    if (!sync.sleepGranted) return { text: t('health_hc_no_sleep'), action: { label: t('health_hc_grant'), run: () => { void grantHealth(); } } };
+    return null;
+  })();
+  const canResetToAuto = (m: Metric) =>
+    manualSet.has(m) && sync?.status === "ok" && ((m === "steps" && sync.stepsGranted) || (m === "sleep_hours" && sync.sleepGranted));
+  const manualBadge = (m: Metric) =>
+    canResetToAuto(m) ? (
+      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-white/10" style={{ color: "var(--muted-foreground)" }}>
+        {t('health_manual_badge')}
+      </span>
+    ) : null;
+
+  const cardBtn = "card-surface text-left w-full relative overflow-hidden group hover:border-slate-700/80 transition-all cursor-pointer active:scale-[0.99] disabled:opacity-60 disabled:cursor-default";
+  const chip = "min-h-11 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-bold text-slate-300 active:scale-95 transition-all cursor-pointer";
 
   return (
     <div className="max-w-2xl flex flex-col gap-5 pb-36">
@@ -495,31 +465,61 @@ export function HealthPage({}: HealthPageProps) {
         actions={
         <button
           type="button"
-          onClick={() => loadData()}
+          onClick={() => loadData({ announce: true })}
+          disabled={refreshing}
           aria-label={t('health_sync_aria')}
-          className="w-10 h-10 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:text-emerald-400 active:rotate-180 duration-500 transition-all cursor-pointer shadow-sm"
+          aria-busy={refreshing}
+          className="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:text-emerald-400 transition-all cursor-pointer shadow-sm"
         >
-          <RefreshCw className="w-4 h-4 stroke-[2]" />
+          <RefreshCw className={`w-4 h-4 stroke-[2] ${refreshing ? "animate-spin" : ""}`} />
         </button>
         }
       />
 
-      {lastSynced && (
+      {lastSynced && sync?.status === "ok" && (
         <div className="flex justify-center -mt-2">
           <span className="text-[10px] font-bold bg-emerald-950/60 text-emerald-400 px-3 py-1 rounded-full flex items-center gap-1.5 border border-emerald-500/20 shadow-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             {t('health_synced_at')} · <span className="font-mono">{fmtHM(lastSynced)}</span>
           </span>
+        </div>
+      )}
+
+      {/* Yuklab bo'lmadi va qurilmada nusxa yo'q — nollar o'rniga xato */}
+      {loadError && !ready && (
+        <div role="alert" className="card-surface p-4 flex items-center gap-3">
+          <AlertTriangle className="w-5 h-5 shrink-0" style={{ color: "var(--coral-red)" }} />
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-bold" style={{ color: "var(--foreground)" }}>{t('load_failed_title')}</p>
+            <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{t('load_failed_sub')}</p>
+          </div>
+          <button type="button" onClick={() => loadData({ announce: true })} disabled={refreshing}
+            className="min-h-11 px-3.5 rounded-xl bg-white/5 text-xs font-bold shrink-0 cursor-pointer" style={{ color: "var(--foreground)" }}>
+            {t('retry')}
+          </button>
+        </div>
+      )}
+
+      {/* Health Connect holati: ruxsat yo'q / o'rnatilmagan / veb */}
+      {hcNotice && (
+        <div role="status" className="card-surface p-4 flex items-center gap-3">
+          {hcNotice.action
+            ? <AlertTriangle className="w-5 h-5 shrink-0 text-amber-400" />
+            : <Smartphone className="w-5 h-5 shrink-0" style={{ color: "var(--muted-foreground)" }} />}
+          <p className="flex-1 min-w-0 text-[11px] leading-snug" style={{ color: "var(--foreground)" }}>{hcNotice.text}</p>
+          {hcNotice.action && (
+            <button type="button" onClick={hcNotice.action.run}
+              className="min-h-11 px-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold shrink-0 cursor-pointer">
+              {hcNotice.action.label}
+            </button>
+          )}
         </div>
       )}
 
       {/* Primary Health Trio (Steps, Water Balance, Screen Time) */}
       <div className="space-y-3.5">
         {/* Card 1: Steps (Qadamlar) */}
-        <div
-          onClick={() => openEditModal("steps")}
-          className="card-surface p-5 space-y-3 relative overflow-hidden group hover:border-slate-700/80 transition-all cursor-pointer active:scale-[0.99]"
-        >
+        <button type="button" onClick={() => openEditModal("steps")} disabled={!ready} className={`${cardBtn} p-5 space-y-3`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
@@ -528,6 +528,7 @@ export function HealthPage({}: HealthPageProps) {
               <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
                 {t('health_steps_title')}
               </span>
+              {manualBadge("steps")}
             </div>
 
             <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/50 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
@@ -537,14 +538,15 @@ export function HealthPage({}: HealthPageProps) {
 
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-bold font-mono text-white tracking-tight">
-              {fmtNum(stepsVal)}
+              {values.steps == null ? "--" : fmtNum(stepsVal)}
             </span>
             <span className="text-xs text-slate-400">
               {t('health_steps_goal')}
             </span>
           </div>
 
-          <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden relative">
+          <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={stepsPct} aria-label={t('health_steps_title')}
+            className="h-2 w-full rounded-full bg-slate-800 overflow-hidden relative">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${stepsPct}%` }}
@@ -552,109 +554,128 @@ export function HealthPage({}: HealthPageProps) {
               className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_12px_rgb(var(--brand-rgb)/0.4)]"
             />
           </div>
-        </div>
+        </button>
 
         {/* 2-Column Split: Water Balance & Screen Time */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {/* Card 2: Water Balance */}
           <div className="card-surface p-5 flex flex-col justify-between space-y-3 relative overflow-hidden group transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
-                  <Droplets className="w-4 h-4 stroke-[2.2]" />
-                </div>
-                <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
-                  {t('health_water_balance')}
-                </span>
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
+                <Droplets className="w-4 h-4 stroke-[2.2]" />
               </div>
+              <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
+                {t('health_water_balance')}
+              </span>
             </div>
 
-            <div>
+            {/* Qiymatni bosib aniq kiritish (xato bosilgan bo'lsa tuzatish) */}
+            <button type="button" onClick={() => openEditModal("water_glasses")} disabled={!ready}
+              aria-label={`${t('health_water_balance')}: ${t('health_edit_value')}`}
+              className="text-left w-full min-h-11 cursor-pointer disabled:opacity-60 disabled:cursor-default">
               <div className="flex items-baseline gap-1.5">
                 <span className="text-2xl font-bold font-mono text-white tracking-tight">
-                  {waterVal.toFixed(1)}
+                  {waterVal.toFixed(Math.round(waterVal * 100) % 10 === 0 ? 1 : 2)}
                 </span>
                 <span className="text-xs text-slate-400">
                   / <span className="font-mono">2.5</span> {t('health_unit_l')}
                 </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden mt-2">
+              <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={waterPct} aria-label={t('health_water_balance')}
+                className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden mt-2">
                 <div
                   style={{ width: `${waterPct}%` }}
                   className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-400 shadow-[0_0_10px_rgba(6,182,212,0.4)] transition-all duration-300"
                 />
               </div>
-            </div>
+            </button>
 
             {/* Quick Water Increment Buttons */}
             <div className="flex items-center gap-1.5 pt-1">
               <button
                 type="button"
                 onClick={() => handleQuickWaterAdd(-0.25)}
+                disabled={!ready || waterVal <= 0}
                 aria-label={t('health_decrease_aria')}
-                className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-300 hover:text-white active:scale-95 transition-all cursor-pointer"
+                className="w-11 h-11 shrink-0 flex items-center justify-center rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-300 hover:text-white active:scale-95 transition-all cursor-pointer disabled:opacity-50"
               >
                 <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickWaterAdd(0.25)}
-                className="flex-1 min-h-10 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 text-xs font-bold active:scale-95 transition-all cursor-pointer text-center"
+                disabled={!ready}
+                className="flex-1 min-h-11 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 text-xs font-bold active:scale-95 transition-all cursor-pointer text-center disabled:opacity-50"
               >
                 <span className="font-mono">+0.25</span> {t('health_unit_l')}
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickWaterAdd(0.5)}
-                className="flex-1 min-h-10 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 text-xs font-bold active:scale-95 transition-all cursor-pointer text-center"
+                disabled={!ready}
+                className="flex-1 min-h-11 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 text-xs font-bold active:scale-95 transition-all cursor-pointer text-center disabled:opacity-50"
               >
                 <span className="font-mono">+0.5</span> {t('health_unit_l')}
               </button>
             </div>
           </div>
 
-          {/* Card 3: Screen Time */}
-          <div
-            onClick={() => openEditModal("screen_time_hours")}
-            className="card-surface p-5 flex flex-col justify-between space-y-3 relative overflow-hidden group hover:border-slate-700/80 transition-all cursor-pointer active:scale-[0.99]"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
-                  <Smartphone className="w-4 h-4 stroke-[2.2]" />
-                </div>
-                <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
-                  {t('health_screen_time')}
-                </span>
+          {/* Card 3: Screen Time — ruxsat bo'lsa avtomatik (faqat o'qish), aks holda qo'lda */}
+          <div className="card-surface p-5 flex flex-col justify-between space-y-3 relative overflow-hidden group transition-all">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
+                <Smartphone className="w-4 h-4 stroke-[2.2]" />
               </div>
+              <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
+                {t('health_screen_time')}
+              </span>
             </div>
 
-            <div>
-              <div className="flex items-baseline gap-1.5">
-                {enteredKeys.has("screen_time_hours") ? (
-                  <span className="text-2xl font-bold font-mono text-white tracking-tight">
-                    {formatHourMin(screenVal)}
-                  </span>
-                ) : (
-                  <span className="text-sm font-semibold text-slate-400">
-                    {t('health_screen_not_entered')}
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                {t('health_screen_limit')}
-              </p>
-              <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden mt-2">
-                <div
-                  style={{ width: `${screenPct}%` }}
-                  className="h-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-400 shadow-[0_0_10px_rgba(168,85,247,0.4)] transition-all duration-300"
-                />
-              </div>
-            </div>
+            {(() => {
+              const body = (
+                <>
+                  <div className="flex items-baseline gap-1.5">
+                    {screenShown != null ? (
+                      <span className="text-2xl font-bold font-mono text-white tracking-tight">
+                        {formatHourMin(screenVal)}
+                      </span>
+                    ) : (
+                      <span className="text-sm font-semibold text-slate-400">
+                        {screenAuto ? "--" : t('health_screen_not_entered')}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    {t('health_screen_limit')}
+                  </p>
+                  <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={screenPct} aria-label={t('health_screen_time')}
+                    className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden mt-2">
+                    <div
+                      style={{ width: `${screenPct}%` }}
+                      className="h-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-400 shadow-[0_0_10px_rgba(168,85,247,0.4)] transition-all duration-300"
+                    />
+                  </div>
+                </>
+              );
+              return screenAuto ? <div>{body}</div> : (
+                <button type="button" onClick={() => openEditModal("screen_time_hours")} disabled={!ready}
+                  className="text-left w-full min-h-11 cursor-pointer disabled:opacity-60 disabled:cursor-default">
+                  {body}
+                </button>
+              );
+            })()}
 
-            <p className="text-[10px] text-slate-500 font-medium pt-1">
-              {t('health_screen_manual_hint')}
-            </p>
+            {screenAuto ? (
+              <p className="text-[10px] text-slate-500 font-medium pt-1">{t('health_screen_auto_hint')}</p>
+            ) : android ? (
+              <button type="button"
+                onClick={() => { haptics.impactLight(); void requestScreenTimePermission(); }}
+                className="min-h-11 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs font-bold active:scale-95 transition-all cursor-pointer">
+                {t('health_screen_connect')}
+              </button>
+            ) : (
+              <p className="text-[10px] text-slate-500 font-medium pt-1">{t('health_screen_manual_hint')}</p>
+            )}
           </div>
         </div>
       </div>
@@ -663,6 +684,7 @@ export function HealthPage({}: HealthPageProps) {
       <div className="pt-1">
         <button
           type="button"
+          aria-expanded={showAdvanced}
           onClick={() => {
             haptics.impactLight();
             setShowAdvanced(!showAdvanced);
@@ -692,33 +714,26 @@ export function HealthPage({}: HealthPageProps) {
             className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 overflow-hidden"
           >
             {/* Sleep Card */}
-            <div
-              onClick={() => openEditModal("sleep_hours")}
-              className="card-surface p-4 space-y-2.5 cursor-pointer hover:border-slate-700 transition-all"
-            >
+            <button type="button" onClick={() => openEditModal("sleep_hours")} disabled={!ready} className={`${cardBtn} p-4 space-y-2.5`}>
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
                   <Moon className="w-4 h-4 stroke-[2.2]" />
                 </div>
-                <span className="text-xs font-bold text-slate-200">{t('health_deep_sleep')}</span>
+                <span className="text-xs font-bold text-slate-200">{t('auto_sleep')}</span>
+                {manualBadge("sleep_hours")}
               </div>
               <div>
-                <span className="text-lg font-bold font-mono text-white">
-                  {values.sleep_hours !== null && values.sleep_hours !== undefined
-                    ? formatHourMin(values.sleep_hours)
-                    : `-- ${t('hours')}`}
+                <span className="text-lg font-bold text-white">
+                  {values.sleep_hours != null ? formatHourMin(values.sleep_hours) : `-- ${t('hours')}`}
                 </span>
                 <p className="text-[10px] text-slate-400 mt-0.5">
                   {t('health_sleep_goal')}
                 </p>
               </div>
-            </div>
+            </button>
 
             {/* Calories Card */}
-            <div
-              onClick={() => openEditModal("calories")}
-              className="card-surface p-4 space-y-2.5 cursor-pointer hover:border-slate-700 transition-all"
-            >
+            <button type="button" onClick={() => openEditModal("calories")} disabled={!ready} className={`${cardBtn} p-4 space-y-2.5`}>
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
                   <Flame className="w-4 h-4 stroke-[2.2]" />
@@ -726,22 +741,17 @@ export function HealthPage({}: HealthPageProps) {
                 <span className="text-xs font-bold text-slate-200">{t('health_calories')}</span>
               </div>
               <div>
-                <span className="text-lg font-bold font-mono text-white">
-                  {values.calories !== null && values.calories !== undefined
-                    ? `${values.calories} ${t('health_kcal')}`
-                    : `-- ${t('health_kcal')}`}
+                <span className="text-lg font-bold text-white">
+                  <span className="font-mono">{values.calories != null ? fmtNum(values.calories) : "--"}</span> {t('health_kcal')}
                 </span>
                 <p className="text-[10px] text-slate-400 mt-0.5">
                   {t('health_calories_goal')}
                 </p>
               </div>
-            </div>
+            </button>
 
             {/* Heart Rate / BPM Card */}
-            <div
-              onClick={() => openEditModal("heart_rate")}
-              className="card-surface p-4 space-y-2.5 cursor-pointer hover:border-slate-700 transition-all"
-            >
+            <button type="button" onClick={() => openEditModal("heart_rate")} disabled={!ready} className={`${cardBtn} p-4 space-y-2.5`}>
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
                   <HeartPulse className="w-4 h-4 stroke-[2.2]" />
@@ -749,33 +759,18 @@ export function HealthPage({}: HealthPageProps) {
                 <span className="text-xs font-bold text-slate-200">{t('health_heart_rate')}</span>
               </div>
               <div>
-                <span className="text-lg font-bold font-mono text-white">
-                  {values.heart_rate !== null && values.heart_rate !== undefined
-                    ? values.heart_rate
-                    : "--"}
-                  <span className="text-xs font-sans font-semibold text-slate-400 ml-1">{t('health_unit_bpm')}</span>
+                <span className="text-lg font-bold text-white">
+                  <span className="font-mono">{values.heart_rate != null ? values.heart_rate : "--"}</span>
+                  <span className="text-xs font-semibold text-slate-400 ml-1">{t('health_unit_bpm')}</span>
                 </span>
                 <p className="text-[10px] text-slate-400 mt-0.5">
                   {t('health_heart_norm')}
                 </p>
               </div>
-            </div>
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Save Button if user manually touched values */}
-      {touched.size > 0 && (
-        <motion.button
-          whileTap={{ scale: 0.98 }}
-          onClick={handleSaveAll}
-          disabled={saving}
-          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
-        >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 stroke-[2.2]" />}
-          <span>{saving ? t('notes_saving') : saved ? t('health_saved_short') : t('health_save_changes')}</span>
-        </motion.button>
-      )}
 
       {/* Weekly Visual Chart */}
       <div className="card-surface p-5 space-y-4">
@@ -784,8 +779,9 @@ export function HealthPage({}: HealthPageProps) {
             <button
               key={m.key}
               type="button"
+              aria-pressed={activeMetric === m.key}
               onClick={() => setActiveMetric(m.key)}
-              className={`flex items-center gap-1.5 px-3.5 min-h-10 rounded-xl text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3.5 min-h-11 rounded-xl text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                 activeMetric === m.key
                   ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-400"
                   : "bg-slate-800/40 border border-slate-800/60 text-slate-400 hover:text-white"
@@ -796,19 +792,20 @@ export function HealthPage({}: HealthPageProps) {
           ))}
         </div>
 
-        <div className="h-36 flex items-end justify-between gap-2 pt-4 pb-1 px-2">
-          {weekDaysData.map((day, idx) => {
+        <div role="img"
+          aria-label={`${t('health_chart_aria').replace('{metric}', activeMetricDef.label)}: ${weekDaysData.map((d) => `${d.label} ${fmtVal(d.value)}`).join(", ")} ${activeMetricDef.unit}`}
+          className="h-36 flex items-end justify-between gap-2 pt-4 pb-1 px-2">
+          {weekDaysData.map((day) => {
             const maxGoal = activeMetricDef.goal || 10000;
-            const heightPercent = day.steps ? Math.min(100, Math.max(8, Math.round((day.steps / maxGoal) * 100))) : 0;
-            const isToday = idx === currentDayIndex;
+            const heightPercent = day.value > 0 ? Math.min(100, Math.max(8, Math.round((day.value / maxGoal) * 100))) : 0;
 
             return (
-              <div key={day.label} className="flex-1 flex flex-col items-center h-full justify-end group">
-                {day.steps > 0 ? (
+              <div key={day.date} aria-hidden="true" className="flex-1 flex flex-col items-center h-full justify-end group">
+                {day.value > 0 ? (
                   <span className="text-[10px] text-emerald-400 font-mono mb-1 font-bold">
-                    {activeMetric === 'steps'
-                      ? (day.steps > 999 ? `${(day.steps / 1000).toFixed(1)}${t('health_unit_k')}` : day.steps)
-                      : (day.steps % 1 === 0 ? day.steps : day.steps.toFixed(1))}
+                    {activeMetric === 'steps' || activeMetric === 'calories'
+                      ? (day.value > 999 ? `${(day.value / 1000).toFixed(1)}${t('health_unit_k')}` : Math.round(day.value))
+                      : (day.value % 1 === 0 ? day.value : day.value.toFixed(1))}
                   </span>
                 ) : (
                   <span className="text-[10px] mb-1 font-mono invisible">0</span>
@@ -818,14 +815,14 @@ export function HealthPage({}: HealthPageProps) {
                   <div
                     style={{ height: `${heightPercent}%` }}
                     className={`w-full rounded-full transition-all duration-500 ${
-                      isToday
+                      day.isToday
                         ? 'bg-gradient-to-t from-emerald-500 to-teal-400 shadow-sm shadow-emerald-500/50'
                         : 'bg-slate-700'
                     }`}
                   />
                 </div>
 
-                <span className={`text-[11px] mt-2 font-medium ${isToday ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                <span className={`text-[11px] mt-2 font-medium ${day.isToday ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
                   {day.label}
                 </span>
               </div>
@@ -844,7 +841,8 @@ export function HealthPage({}: HealthPageProps) {
             </p>
           </div>
           {autoFillHabits.map(({ habit, metric }) => {
-            const val = enteredKeys.has(metric.key) ? values[metric.key] : null;
+            const raw = values[metric.key];
+            const val = raw != null && raw > 0 ? raw : null;
             const isDone = doneIds.has(habit.id);
             const isAutoFilling = autoFilling === habit.id;
             const cat = getHabitCategory(habit.name, habit.emoji);
@@ -853,7 +851,7 @@ export function HealthPage({}: HealthPageProps) {
             return (
               <div
                 key={habit.id}
-                className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80"
+                className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80"
               >
                 <div
                   className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-lg relative overflow-hidden"
@@ -867,15 +865,15 @@ export function HealthPage({}: HealthPageProps) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-white truncate">{habit.name}</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">
-                    {metric.label}: {val !== null ? <><span className="font-mono">{val}</span> {metric.unit}</> : t('hab_not_entered')}
+                  <p className="text-[10px] text-slate-400 mt-0.5 truncate">
+                    {metric.label}: {val !== null ? <><span className="font-mono">{fmtVal(val)}</span> {metric.unit}</> : t('hab_not_entered')}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleAutoFill(habit, metric)}
                   disabled={isDone || val === null || isAutoFilling}
-                  className="flex items-center gap-1.5 px-3 min-h-10 rounded-xl text-[10px] font-bold uppercase tracking-wider shrink-0 transition-all border cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 min-h-11 rounded-xl text-[11px] font-bold shrink-0 transition-all border cursor-pointer disabled:cursor-default"
                   style={{
                     background: isDone ? "rgb(var(--brand-rgb)/0.15)" : val === null ? "rgba(255,255,255,0.05)" : `color-mix(in srgb, ${metric.color} 13%, transparent)`,
                     color: isDone ? "var(--brand)" : val === null ? "var(--muted-foreground)" : metric.color,
@@ -885,8 +883,8 @@ export function HealthPage({}: HealthPageProps) {
                 >
                   {isAutoFilling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : (
                     <>
-                      <RefreshCw className={`w-3.5 h-3.5 ${isDone ? 'hidden' : ''}`} />
-                      {isDone ? <><Check className="w-3.5 h-3.5 stroke-[3] mr-0.5" /> {t('done')}</> : t('health_sync_aria')}
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      {isDone ? t('done') : t('health_mark_habit')}
                     </>
                   )}
                 </button>
@@ -920,13 +918,14 @@ export function HealthPage({}: HealthPageProps) {
             <div className="flex flex-col items-center gap-2">
               <div className="flex items-baseline gap-2">
                 <input
-                  type="number"
-                  value={tempValue === '' || tempValue === null ? '' : tempValue}
+                  type="text"
+                  inputMode={HEALTH_LIMITS[activeEditingMetricDef.key].integer ? "numeric" : "decimal"}
+                  autoComplete="off"
+                  maxLength={8}
+                  value={tempValue}
                   placeholder={activeEditingMetricDef.key === 'heart_rate' ? t('health_example_ph') : "0"}
-                  onChange={(e) => {
-                    const inputVal = e.target.value;
-                    setTempVal(inputVal === '' ? '' : parseFloat(inputVal));
-                  }}
+                  onChange={(e) => setTempVal(e.target.value.replace(/[^0-9.,]/g, ""))}
+                  onKeyDown={(e) => { if (e.key === "Enter") saveEditModal(); }}
                   aria-label={activeEditingMetricDef.label}
                   className="bg-transparent border-none outline-none text-4xl font-bold text-white text-center w-48 font-mono placeholder:text-slate-600"
                 />
@@ -941,44 +940,53 @@ export function HealthPage({}: HealthPageProps) {
                 min={0}
                 max={activeEditingMetricDef.max}
                 step={activeEditingMetricDef.step}
-                value={typeof tempValue === 'number' ? tempValue : 0}
-                onChange={(e) => setTempVal(parseFloat(e.target.value))}
+                value={Math.min(activeEditingMetricDef.max, tempNum())}
+                onChange={(e) => setTempVal(e.target.value)}
                 aria-label={activeEditingMetricDef.label}
-                className="w-full accent-emerald-500 h-2 bg-slate-800 rounded-lg cursor-pointer"
+                className="w-full accent-emerald-500 h-11 cursor-pointer"
               />
               <div className="flex justify-between text-[10px] font-bold text-slate-400 uppercase">
                 <span><span className="font-mono">0</span> {activeEditingMetricDef.unit}</span>
-                <span>{t('health_max')} <span className="font-mono">{activeEditingMetricDef.max}</span> {activeEditingMetricDef.unit}</span>
+                <span>{t('health_max')} <span className="font-mono">{fmtVal(activeEditingMetricDef.max)}</span> {activeEditingMetricDef.unit}</span>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2 justify-center">
               {activeEditingMetricDef.key === 'heart_rate' && [65, 72, 80, 90].map(v => (
-                <button key={v} type="button" onClick={() => setTempVal(v)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
-                  {v} {t('health_unit_bpm')}
+                <button key={v} type="button" onClick={() => setTempVal(String(v))} className={chip}>
+                  <span className="font-mono">{v}</span> {t('health_unit_bpm')}
                 </button>
               ))}
               {activeEditingMetricDef.key === 'water_glasses' && [0.25, 0.5, 1].map(v => (
-                <button key={v} type="button" onClick={() => setTempVal(prev => Math.round(((typeof prev === 'number' ? prev : 0) + v) * 10) / 10)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
-                  +{v >= 1 ? `${v} ${t('health_unit_l')}` : `${v * 1000} ${t('health_unit_ml')}`}
+                <button key={v} type="button" onClick={() => setTempVal(String(Math.round((tempNum() + v) * 100) / 100))} className={chip}>
+                  <span className="font-mono">+{v >= 1 ? v : v * 1000}</span> {v >= 1 ? t('health_unit_l') : t('health_unit_ml')}
                 </button>
               ))}
               {activeEditingMetricDef.key === 'steps' && [500, 1000, 5000].map(v => (
-                <button key={v} type="button" onClick={() => setTempVal(prev => (typeof prev === 'number' ? prev : 0) + v)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
+                <button key={v} type="button" onClick={() => setTempVal(String(Math.round(tempNum() + v)))} className={`${chip} font-mono`}>
                   +{fmtNum(v)}
                 </button>
               ))}
               {activeEditingMetricDef.key === 'sleep_hours' && [0.5, 1, 7.5].map(v => (
-                <button key={v} type="button" onClick={() => setTempVal(v === 7.5 ? 7.5 : Math.round(((typeof tempValue === 'number' ? tempValue : 0) + v) * 10) / 10)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
+                <button key={v} type="button" onClick={() => setTempVal(String(v === 7.5 ? 7.5 : Math.round((tempNum() + v) * 10) / 10))} className={chip}>
                   {v === 7.5 ? t('health_sleep_ph') : v === 1 ? t('hab_plus_1h') : t('hab_plus_30m')}
                 </button>
               ))}
               {activeEditingMetricDef.key === 'calories' && [100, 250, 500].map(v => (
-                <button key={v} type="button" onClick={() => setTempVal(prev => (typeof prev === 'number' ? prev : 0) + v)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
+                <button key={v} type="button" onClick={() => setTempVal(String(Math.round(tempNum() + v)))} className={chip}>
                   <span className="font-mono">+{v}</span> {t('health_kcal')}
                 </button>
               ))}
             </div>
+
+            {/* Qo'lda kiritilgan qadam/uyqu: yana Health Connect'dan yangilansin */}
+            {canResetToAuto(activeEditingMetricDef.key) && (
+              <button type="button" onClick={() => resetToAuto(activeEditingMetricDef.key)}
+                className="w-full min-h-11 rounded-xl border border-white/10 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                style={{ color: "var(--muted-foreground)" }}>
+                <RotateCcw className="w-3.5 h-3.5" /> {t('health_reset_auto')}
+              </button>
+            )}
           </div>
         )}
       </Sheet>
