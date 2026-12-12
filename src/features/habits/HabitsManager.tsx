@@ -203,8 +203,11 @@ export function HabitsManager({}: HabitsManagerProps) {
     let undone = false;
     const timer = window.setTimeout(() => {
       if (undone) return;
+      // Telefondagi eslatma odat ro'yxatdan chiqqan zahoti bekor bo'lgan
+      // (useHabitReminders); bu yerda faqat saqlangan vaqt tozalanadi
       notificationService.cancelHabitReminder(habitId).catch(() => {});
       try { localStorage.removeItem(`reminder_${habitId}`); } catch { /* yo'q */ }
+      notificationService.remindersChanged();
     }, 5500);
     toast(t('habit_deleted').replace('{name}', habit.name), {
       duration: 5000,

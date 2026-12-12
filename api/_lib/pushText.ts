@@ -116,8 +116,17 @@ function cleanName(s: string): string {
   return s.replace(/^[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\s]+/u, '').trim()
 }
 
+/** Boshqaruv va yo'nalish belgilari (matnni teskari ko'rsatish) — bo'sh joyga */
+function tidy(s: string): string {
+  return s.replace(/[\u0000-\u001F\u007F\u200E\u200F\u202A-\u202E\u2066-\u2069]+/g, ' ').trim()
+}
+
 function clip(s: string, n: number): string {
-  return s.length > n ? s.slice(0, n - 1) + '…' : s
+  if (s.length <= n) return s
+  let cut = s.slice(0, n - 1)
+  // Emojini o'rtasidan kesmaslik (yarim juftlik FCM'da xato beradi)
+  if (/[\uD800-\uDBFF]$/.test(cut)) cut = cut.slice(0, -1)
+  return cut + '…'
 }
 
 /** Bildirishnoma qatoridan push sarlavha va matni */
@@ -132,8 +141,9 @@ export function pushText(n: { type: string; title: string; body: string }, lang:
     let value = body
     if (n.type === 'group_badge') value = dict[`groups_badge_${body}`] || body
     if (n.type === 'group_rejected') value = cleanName(body)
-    body = spec.param ? dict[spec.key].replace(`{${spec.param}}`, value) : dict[spec.key]
+    // Funksiya bilan almashtirish: foydalanuvchi matnidagi "$&", "$$" maxsus belgi emas
+    body = spec.param ? dict[spec.key].replace(`{${spec.param}}`, () => value) : dict[spec.key]
   }
   const title = !legacy && TITLE[n.type] ? dict[TITLE[n.type]] : n.title
-  return { title: clip(title || 'IDROK', 80), body: clip(body, 240) }
+  return { title: clip(tidy(title || '') || 'IDROK', 80), body: clip(tidy(body), 240) }
 }

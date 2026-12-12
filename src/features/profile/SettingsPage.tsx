@@ -7,18 +7,20 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, User, Shield, Globe, Vibrate, Bell, Clock, RefreshCw, Database, LogOut,
   ChevronRight, UserPen, Ruler, KeyRound, Eye, EyeOff, Loader2, Save, Send, WifiOff, CheckCircle2, PanelBottom,
-  FileText, Trash2, Scale,
+  FileText, Trash2, Scale, Settings2,
 } from "lucide-react";
 import { useDockSlots } from "../../hooks/useDockSlots";
 import { DOCK_OPTIONS, MAX_DOCK_SLOTS, toggleDockSlot } from "../../utils/dockConfig";
 import { DOCK_ITEMS } from "../../components/BottomDock";
 import { Capacitor } from "@capacitor/core";
-import { LocalNotifications } from "@capacitor/local-notifications";
 import { updateUserPassword, updateUserProfile } from "../../services/db";
 import type { Profile } from "../../services/supabase";
 import { useLang } from "../../store/LangContext";
 import { useUser } from "../../store/UserContext";
-import { notificationService } from "../../services/notificationService";
+import { notificationService, notifPrefsStore, type NotifPermission } from "../../services/notificationService";
+import { openNotificationSettings } from "../../services/autoMetricsService";
+import { planHabitReminders } from "../../utils/reminderPlan";
+import { useHabitsQuery } from "../../hooks/queries";
 import { habitSyncQueue } from "../../services/habitSyncQueue";
 import { useNavBack } from "../../hooks/useNavBack";
 import { listHabitReminders } from "../../utils/reminders";
@@ -55,7 +57,7 @@ function Switch({ on, onToggle, label, disabled }: { on: boolean; onToggle: () =
       aria-label={label}
       disabled={disabled}
       onClick={onToggle}
-      className="h-10 w-12 flex items-center shrink-0 cursor-pointer disabled:opacity-40"
+      className="h-11 w-12 flex items-center shrink-0 cursor-pointer disabled:opacity-40"
     >
       <span className={`relative w-12 h-6 rounded-full transition-colors ${on ? "bg-emerald-500" : "bg-slate-700"}`}>
         <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${on ? "left-7" : "left-1"}`} />
@@ -214,46 +216,71 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
   }
 
   // ── Bildirishnomalar ────────────────────────────────────────────
-  const notifKey = `notif_${profile?.id ?? "anon"}`;
-  const stored = (() => { try { return JSON.parse(localStorage.getItem(notifKey) || "{}"); } catch { return {}; } })();
-  const [notifEnabled, setNotifEnabled] = useState<boolean>(stored.enabled ?? false);
-  const [notifTime, setNotifTime] = useState<string>(stored.time ?? "09:00");
+  // Holat qurilmada (notifPrefsStore); telefonga qo'yishni App'dagi
+  // useHabitReminders bajaradi — bu yerda faqat sozlama va ruxsat.
+  const uid = profile?.id ?? "";
+  const [notifPrefs, setNotifPrefs] = useState(() => notifPrefsStore.get(uid));
   const [notifPickerOpen, setNotifPickerOpen] = useState(false);
-  const [notifPerm, setNotifPerm] = useState<"default" | "granted" | "denied">("default");
-  const habitReminders = (() => { try { return listHabitReminders(localStorage); } catch { return []; } })();
+  const [notifPerm, setNotifPerm] = useState<NotifPermission>(notificationService.supported() ? "prompt" : "unsupported");
+  const [notifExact, setNotifExact] = useState(true);
+  const [notifBusy, setNotifBusy] = useState(false);
+  const { data: reminderHabits } = useHabitsQuery(profile?.id);
+  // Faqat shu hisobning faol odatlari (qurilmada boshqa hisob kalitlari qolgan bo'lishi mumkin)
+  const habitReminderCount = (() => {
+    try { return new Set(planHabitReminders(listHabitReminders(localStorage), reminderHabits || []).map((p) => p.habitId)).size; } catch { return 0; }
+  })();
+  const notifOn = notifPrefs.enabled && notifPerm === "granted";
 
+  // Ruxsat tizim sozlamalarida o'zgarishi mumkin — ilovaga qaytilganda qayta o'qiladi
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    LocalNotifications.checkPermissions()
-      .then(({ display }) => setNotifPerm(display === "granted" ? "granted" : display === "denied" ? "denied" : "default"))
-      .catch(() => setNotifPerm("default"));
+    if (!notificationService.supported()) return;
+    let alive = true;
+    const refresh = async () => {
+      const [perm, exact] = await Promise.all([notificationService.permission(), notificationService.exactAllowed()]);
+      if (!alive) return;
+      setNotifPerm(perm);
+      setNotifExact(exact);
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    void refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { alive = false; document.removeEventListener("visibilitychange", onVisible); };
   }, []);
 
-  async function applyNotifications(enabled: boolean, time: string) {
-    try { localStorage.setItem(notifKey, JSON.stringify({ enabled, time })); } catch { /* yo'q */ }
-    const [h, m] = time.split(":").map(Number);
-    // Odat nomlari — keshdagi ro'yxatdan (eslatma matni uchun)
-    const habits = (queryClient.getQueryData<{ id: string; name: string }[]>(["habits", profile?.id]) || []);
-    const nameOf = (id: string) => habits.find((x) => x.id === id)?.name || "IDROK";
-    if (enabled) {
-      await notificationService.scheduleDailyReminder(h, m);
-      for (const r of habitReminders) await notificationService.scheduleHabitReminder(r.habitId, nameOf(r.habitId), r.time);
-    } else {
-      // Eslatma vaqtlari qurilmada qoladi — qayta yoqilganda tiklanadi
-      await notificationService.cancelDailyReminder();
-      for (const r of habitReminders) await notificationService.cancelHabitReminder(r.habitId);
-    }
+  function saveNotifPrefs(next: { enabled: boolean; time: string }) {
+    setNotifPrefs(next);
+    if (uid) notifPrefsStore.set(uid, next);
   }
 
   async function toggleNotifications() {
-    if (notifPerm !== "granted") {
-      const ok = await notificationService.initNotifications();
-      if (!ok) { setNotifPerm("denied"); return; }
-      setNotifPerm("granted");
+    if (notifBusy || !notificationService.supported()) return;
+    setNotifBusy(true);
+    try {
+      // Maqsad — ko'rinib turgan holatning teskarisi (saqlangan "yoqilgan" +
+      // ruxsat yo'q holatida bosish yoqishni anglatadi, o'chirishni emas)
+      const target = !notifOn;
+      if (target && notifPerm !== "granted") {
+        const ok = await notificationService.initNotifications();
+        setNotifPerm(ok ? "granted" : "denied");
+        if (!ok) return;
+      }
+      saveNotifPrefs({ ...notifPrefs, enabled: target });
+    } finally {
+      setNotifBusy(false);
     }
-    const next = !notifEnabled;
-    setNotifEnabled(next);
-    await applyNotifications(next, notifTime);
+  }
+
+  async function openSystemNotifSettings() {
+    if (!(await openNotificationSettings())) toast.error(t("st_notif_open_failed"));
+  }
+
+  async function allowExactAlarms() {
+    setNotifExact(await notificationService.requestExact());
+  }
+
+  async function sendTestNotification() {
+    if (await notificationService.sendTestNotificationNow()) toast.success(t("st_notif_test_sent"));
+    else toast.error(t("hd_reminder_failed"));
   }
 
   // ── Sinxronizatsiya holati (habitSyncQueue) ─────────────────────
@@ -401,44 +428,66 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
         <Row
           icon={Bell}
           title={t("st_notif_all")}
-          sub={t("st_notif_all_sub").replace("{n}", String(habitReminders.length))}
-          right={<Switch on={notifEnabled && notifPerm !== "denied"} onToggle={toggleNotifications} label={t("st_notif_all")} />}
+          sub={t("st_notif_all_sub").replace("{n}", String(habitReminderCount))}
+          right={<Switch on={notifOn} onToggle={toggleNotifications} label={t("st_notif_all")} disabled={notifBusy || notifPerm === "unsupported"} />}
         />
+        {notifPerm === "unsupported" && (
+          <p className="px-2.5 text-[11px] text-slate-400 leading-snug">{t("notif_web_only")}</p>
+        )}
         {notifPerm === "denied" && (
-          <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/25">
-            <p className="text-xs font-semibold text-rose-200">{t("settings_notif_blocked")}</p>
-            <p className="text-[11px] text-rose-200/80 mt-0.5">{t("settings_notif_blocked_hint")}</p>
+          <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/25 space-y-2">
+            <div>
+              <p className="text-xs font-semibold text-rose-200">{t("settings_notif_blocked")}</p>
+              <p className="text-[11px] text-rose-200/80 mt-0.5">{t("settings_notif_blocked_hint")}</p>
+            </div>
+            <button
+              type="button"
+              onClick={openSystemNotifSettings}
+              className="w-full min-h-11 rounded-xl border border-rose-400/30 text-xs font-semibold text-rose-100 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Settings2 className="w-3.5 h-3.5" /> {t("st_notif_open_settings")}
+            </button>
           </div>
         )}
-        {notifEnabled && notifPerm !== "denied" && (
+        {notifOn && (
           <>
             <button
               type="button"
               onClick={() => setNotifPickerOpen(true)}
-              className="w-full flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-slate-950/40 border border-slate-800 hover:border-emerald-500/40 transition-colors cursor-pointer"
+              className="w-full min-h-11 flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-slate-950/40 border border-slate-800 hover:border-emerald-500/40 transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2 text-sm text-slate-200">
                 <Clock className="w-4 h-4 text-emerald-400" /> {t("st_notif_daily_time")}
               </span>
-              <span className="font-mono text-sm font-bold text-emerald-400">{notifTime}</span>
+              <span className="font-mono text-sm font-bold text-emerald-400">{notifPrefs.time}</span>
             </button>
             <CustomTimePickerModal
               isOpen={notifPickerOpen}
               title={t("st_notif_daily_time")}
-              initialTime={notifTime}
-              onConfirm={(v) => {
-                setNotifTime(v);
-                applyNotifications(true, v);
-              }}
+              initialTime={notifPrefs.time}
+              onConfirm={(v) => saveNotifPrefs({ enabled: true, time: v })}
               onClose={() => setNotifPickerOpen(false)}
             />
+            {!notifExact && (
+              <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-2">
+                <p className="text-[11px] text-amber-100/90 leading-snug">{t("st_notif_exact_hint")}</p>
+                <button
+                  type="button"
+                  onClick={allowExactAlarms}
+                  className="w-full min-h-11 rounded-xl border border-amber-400/30 text-xs font-semibold text-amber-100 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Clock className="w-3.5 h-3.5" /> {t("st_notif_exact_allow")}
+                </button>
+              </div>
+            )}
             <button
               type="button"
-              onClick={async () => { await notificationService.sendTestNotificationNow(); toast.success(t("st_notif_test_sent")); }}
-              className="w-full min-h-10 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 flex items-center justify-center gap-2 cursor-pointer"
+              onClick={sendTestNotification}
+              className="w-full min-h-11 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 flex items-center justify-center gap-2 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" /> {t("st_notif_test")}
             </button>
+            <p className="px-2.5 text-[11px] text-slate-400 leading-snug">{t("st_notif_device_time")}</p>
           </>
         )}
         <div className="flex items-center justify-between px-2.5 text-[11px]">

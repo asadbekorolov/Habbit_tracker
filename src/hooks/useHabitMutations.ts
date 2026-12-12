@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { Habit } from '../services/supabase';
 import { deleteHabit, updateHabit } from '../services/db';
-import { notificationService } from '../services/notificationService';
+import { notificationService, notifPrefsStore } from '../services/notificationService';
 import { habitCache } from './queries';
 import { useAddHabit } from './useAddHabit';
 import { getHabitOrder, setHabitOrder } from '../utils/habitOrder';
@@ -30,17 +30,28 @@ export function getHabitReminder(habitId: string): string | null {
   try { return localStorage.getItem(reminderKey(habitId)); } catch { return null; }
 }
 
-export async function setHabitReminder(habitId: string, habitName: string, time: string | null) {
+/**
+ * Eslatma vaqtini saqlaydi; telefonga qo'yishni useHabitReminders bajaradi
+ * (odat nomi va hafta kunlari bilan — dam kuni jiringlamaydi).
+ * Xatolar: notif_unsupported (veb), notif_denied (ruxsat berilmadi).
+ */
+export async function setHabitReminder(habitId: string, time: string | null, uid?: string | null) {
   if (time) {
+    if (!notificationService.supported()) throw new Error('notif_unsupported');
     // Ruxsat berilmasa eslatma ishlamaydi — "yoqilgan" deb saqlamaymiz
     const granted = await notificationService.initNotifications();
     if (!granted) throw new Error('notif_denied');
     try { localStorage.setItem(reminderKey(habitId), time); } catch { /* yo'q */ }
-    await notificationService.scheduleHabitReminder(habitId, habitName, time);
+    // "Barcha eslatmalar" o'chiq bo'lsa — foydalanuvchi eslatma so'rayapti: yoqiladi
+    if (uid) {
+      const prefs = notifPrefsStore.get(uid);
+      if (!prefs.enabled) notifPrefsStore.set(uid, { ...prefs, enabled: true });
+    }
   } else {
     try { localStorage.removeItem(reminderKey(habitId)); } catch { /* yo'q */ }
     await notificationService.cancelHabitReminder(habitId);
   }
+  notificationService.remindersChanged();
 }
 
 export function useHabitMutations(uid: string) {
@@ -52,7 +63,7 @@ export function useHabitMutations(uid: string) {
     trackEvent('habit_created', { type: data.type }, uid);
     // Odat allaqachon yaratildi — eslatma qo'yilmasa ham xato deb ko'rsatmaymiz
     // (aks holda foydalanuvchi qayta bosib, ikkinchi nusxa yaratadi).
-    if (data.reminder) await setHabitReminder(habit.id, data.name, data.reminder).catch((e) => console.warn('reminder', e));
+    if (data.reminder) await setHabitReminder(habit.id, data.reminder, uid).catch((e) => console.warn('reminder', e));
     return habit;
   }
 
@@ -76,7 +87,7 @@ export function useHabitMutations(uid: string) {
     } as any);
     habitCache.updated(queryClient, uid, { ...updated, id: habitId });
     // Odat allaqachon saqlandi — eslatma qo'yilmasa (ruxsat yo'q) tahrir xato emas
-    await setHabitReminder(habitId, data.name, data.reminder || null).catch((e) => console.warn('reminder', e));
+    await setHabitReminder(habitId, data.reminder || null, uid).catch((e) => console.warn('reminder', e));
     return updated;
   }
 

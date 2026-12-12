@@ -1,11 +1,9 @@
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
 import type { Routine } from './supabase';
-import { st } from '../utils/serviceT';
 import { hm, minutesBefore, shiftWeekday } from '../utils/dayPlan';
-
-// Completely isolate push-notifications to prevent crashes when google-services.json is missing
-// import { PushNotifications } from '@capacitor/push-notifications';
+import { capWeekday } from '../utils/reminderPlan';
+import { notifT, notificationService } from './notificationService';
 
 const ROUTINE_IDS_KEY = 'routine_notif_ids';
 
@@ -19,21 +17,25 @@ function hashId(str: string): number {
   return Math.abs(hash) % 2_000_000_000;
 }
 
-/** ISO hafta kuni (1=Du..7=Ya) -> Capacitor (1=Ya, 2=Du..7=Sh) */
-const capWeekday = (iso: number) => (iso === 7 ? 1 : iso + 1);
+/** Matndagi {kalit} o'rniga qiymat (foydalanuvchi matnidagi "$&" maxsus emas) */
+function fill(text: string, params: Record<string, string | number>): string {
+  return Object.entries(params).reduce((acc, [k, v]) => acc.split(`{${k}}`).join(String(v)), text);
+}
 
-function weekly(id: number, title: string, body: string, isoDay: number, time: string, routineId: string) {
+function weekly(id: number, title: string, body: string, isoDay: number, time: string, routineId: string, exact: boolean) {
   const [h, m] = time.split(':').map(Number);
   return {
     id,
     title,
     body,
-    schedule: { on: { weekday: capWeekday(isoDay), hour: h || 0, minute: m || 0 }, repeats: true, allowWhileIdle: true },
+    // second: 0 — aks holda qo'yilgan paytdagi soniyada (59 soniyagacha kech) jiringlaydi
+    schedule: { on: { weekday: capWeekday(isoDay), hour: h || 0, minute: m || 0, second: 0 }, allowWhileIdle: true },
     channelId: 'habits',
     smallIcon: 'ic_stat_notification',
     iconColor: '#10B981',
-    actionTypeId: '',
-    extra: { routineId },
+    // Ruxsatsiz "aniq" so'ralsa plagin tizim sozlamasini ochib yuboradi
+    isExactNotification: exact,
+    extra: { routineId, link: 'habits' },
   };
 }
 
@@ -42,11 +44,13 @@ export const nativeNotificationService = {
     if (!Capacitor.isNativePlatform()) return;
 
     try {
-      // Create Notification Channel for Android
+      // Kanal nomlari telefon sozlamalarida ko'rinadi — foydalanuvchi tilida.
+      // Bir xil id bilan qayta yaratish nomni yangilaydi (til almashganda).
+      const t = await notifT();
       await LocalNotifications.createChannel({
         id: 'habits',
-        name: 'Habit Reminders',
-        description: 'Daily habit reminders and streak warnings',
+        name: t('notif_channel_routines'),
+        description: t('notif_channel_routines_desc'),
         importance: 5,
         visibility: 1,
         vibration: true,
@@ -54,8 +58,8 @@ export const nativeNotificationService = {
 
       await LocalNotifications.createChannel({
         id: 'social',
-        name: 'Social Notifications',
-        description: 'Friend requests and group updates',
+        name: t('notif_channel_social'),
+        description: t('notif_channel_social_desc'),
         importance: 4,
         visibility: 1,
         vibration: true,
@@ -65,22 +69,28 @@ export const nativeNotificationService = {
     }
   },
 
-  async scheduleLocal(title: string, body: string, id: number, scheduleAt?: Date, channelId: string = 'habits') {
+  /**
+   * Bir martalik bildirishnoma: darhol yoki belgilangan vaqtda (guruh taymeri).
+   * link — bosilganda ochiladigan sahifa (App'dagi tinglovchi o'qiydi).
+   */
+  async scheduleLocal(title: string, body: string, id: number, scheduleAt?: Date, channelId: string = 'habits', link: string = '') {
     if (!Capacitor.isNativePlatform()) return;
 
     try {
+      // Ruxsat bo'lmasa plagin tizim sozlamasini ochib yuboradi — faqat berilganda aniq
+      const exact = scheduleAt ? await notificationService.exactAllowed() : false;
       await LocalNotifications.schedule({
         notifications: [
           {
             title,
             body,
             id,
-            schedule: scheduleAt ? { at: scheduleAt } : undefined,
+            schedule: scheduleAt ? { at: scheduleAt, allowWhileIdle: true } : undefined,
             channelId,
             smallIcon: 'ic_stat_notification',
             iconColor: '#10B981',
-            actionTypeId: '',
-            extra: null,
+            isExactNotification: exact,
+            extra: { link },
           },
         ],
       });
@@ -102,18 +112,22 @@ export const nativeNotificationService = {
       try { await LocalNotifications.cancel({ notifications: previous.map((id) => ({ id })) }); } catch { /* yo'q bo'lsa ham mayli */ }
     }
 
+    // Tarjima lug'ati yuklanishini kutamiz: aks holda ru/en foydalanuvchiga
+    // o'zbekcha matn qo'yilib, imzo "ru" bo'lib saqlanib qolardi
+    const t = await notifT();
+    const exact = await notificationService.exactAllowed();
     const notifications: any[] = [];
     for (const r of routines) {
       if (!r.is_active || !r.days_of_week?.length) continue;
       const start = hm(r.time_start);
       const end = hm(r.time_end);
       const n = (r.items || []).length;
-      const body = n > 0 ? st('notif_rt_body', { start, end, n }) : st('notif_rt_body_empty', { start, end });
+      const body = n > 0 ? fill(t('notif_rt_body'), { start, end, n }) : fill(t('notif_rt_body_empty'), { start, end });
       for (const day of r.days_of_week) {
-        notifications.push(weekly(hashId(`${r.id}_day_${day}`), st('notif_rt_title', { title: r.title }), body, day, start, r.id));
+        notifications.push(weekly(hashId(`${r.id}_day_${day}`), fill(t('notif_rt_title'), { title: r.title }), body, day, start, r.id, exact));
         if (opts.early) {
           const { time, dayShift } = minutesBefore(start, 10);
-          notifications.push(weekly(hashId(`${r.id}_early_${day}`), st('notif_rt_early_title', { title: r.title }), st('notif_rt_early_body', { start }), shiftWeekday(day, dayShift), time, r.id));
+          notifications.push(weekly(hashId(`${r.id}_early_${day}`), fill(t('notif_rt_early_title'), { title: r.title }), fill(t('notif_rt_early_body'), { start }), shiftWeekday(day, dayShift), time, r.id, exact));
         }
       }
     }
@@ -125,32 +139,5 @@ export const nativeNotificationService = {
       console.error('Failed to schedule routine notifications:', err);
       throw err;
     }
-  },
-
-  async requestPermissions() {
-    if (!Capacitor.isNativePlatform()) return;
-
-    try {
-      const status = await LocalNotifications.requestPermissions();
-      if (status.display !== 'granted') {
-        console.warn('User denied local notification permissions');
-      }
-    } catch (err) {
-      console.error('Failed to request local notification permissions:', err);
-    }
-
-    /*
-    // Push notifications are disabled until Firebase is configured
-    try {
-      const { PushNotifications } = await import('@capacitor/push-notifications');
-      const pushStatus = await PushNotifications.requestPermissions();
-      if (pushStatus.receive === 'granted') {
-        // Only register if you have google-services.json
-        // await PushNotifications.register();
-      }
-    } catch (err) {
-      console.warn('Push notifications plugin not available or failed:', err);
-    }
-    */
   },
 };

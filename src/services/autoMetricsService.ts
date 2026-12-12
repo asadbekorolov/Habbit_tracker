@@ -24,6 +24,7 @@ interface IdrokScreenTimePlugin {
   isGranted(): Promise<{ granted: boolean }>;
   requestPermission(): Promise<{ granted: boolean }>;
   openHealthConnectInstall(): Promise<void>;
+  openNotificationSettings(): Promise<void>;
 }
 
 const ScreenTime = registerPlugin<IdrokScreenTimePlugin>('IdrokScreenTime');
@@ -172,6 +173,15 @@ export async function openHealthConnectSettings(): Promise<void> {
 export async function openHealthConnectInstall(): Promise<void> {
   if (!isAndroid()) return;
   await ScreenTime.openHealthConnectInstall().catch(() => {});
+}
+
+/**
+ * Tizimdagi IDROK bildirishnoma sozlamalari (ruxsat rad etilgach Android
+ * qayta so'ramaydi). Qaytaradi: ochildimi.
+ */
+export async function openNotificationSettings(): Promise<boolean> {
+  if (!isAndroid()) return false;
+  try { await ScreenTime.openNotificationSettings(); return true; } catch { return false; }
 }
 
 /** Ekran vaqti ruxsati berilganmi (vebda / iOS da — false). */

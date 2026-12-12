@@ -33,6 +33,7 @@ import java.util.Map;
  *  - getScreenTime({ startMs, endMs }) -> { granted, minutes }
  *  - requestPermission()               -> "Foydalanish ma'lumotlariga ruxsat" sozlamasini ochadi
  *  - openHealthConnectInstall()        -> Play Store: Health Connect (uyqu uchun kerak)
+ *  - openNotificationSettings()        -> tizimdagi IDROK bildirishnoma sozlamalari (ruxsat rad etilgan bo'lsa)
  *  - getDailyAppUsage({ startMs, endMs?, limit? })
  *        -> { granted, apps: [{ packageName, appName, totalMinutes, isGame, hourlyBreakdown[] }] }
  *        hourlyBreakdown[i] — startMs dan boshlab i-soatdagi daqiqalar (startMs = Toshkent 00:00
@@ -109,6 +110,32 @@ public class IdrokScreenTimePlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("granted", hasUsageAccess());
         call.resolve(ret);
+    }
+
+    /**
+     * Bildirishnoma ruxsati rad etilgach Android qayta so'ramaydi — foydalanuvchi
+     * uni faqat shu sahifada yoqa oladi. Ochilmasa — ilova ma'lumotlari sahifasi.
+     */
+    @PluginMethod
+    public void openNotificationSettings(PluginCall call) {
+        Context context = getContext();
+        try {
+            Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            intent.putExtra(Settings.EXTRA_APP_PACKAGE, context.getPackageName());
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (Exception e) {
+            try {
+                Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + context.getPackageName()));
+                details.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(details);
+            } catch (Exception e2) {
+                call.reject("settings_unavailable");
+                return;
+            }
+        }
+        call.resolve();
     }
 
     /**

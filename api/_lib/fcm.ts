@@ -35,6 +35,12 @@ export function signJwt(sa: ServiceAccount, nowSec: number): string {
 
 let cached: { token: string; until: number; email: string } | null = null
 
+/** Tashqi so'rov osilib qolsa funksiya vaqti tugaguncha kutmaymiz */
+const TIMEOUT_MS = 8000
+
+/** Google tokenni rad etsa (401) — keshni tashlab, yangisini olamiz */
+export function resetAccessToken() { cached = null }
+
 export async function accessToken(sa: ServiceAccount): Promise<string> {
   const now = Date.now()
   if (cached && cached.email === sa.client_email && cached.until > now) return cached.token
@@ -45,20 +51,49 @@ export async function accessToken(sa: ServiceAccount): Promise<string> {
       grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
       assertion: signJwt(sa, Math.floor(now / 1000)),
     }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   if (!res.ok) throw new Error(`oauth_${res.status}`)
   const j: any = await res.json()
+  // Bo'sh javob 55 daqiqaga keshlanib qolmasin
+  if (typeof j?.access_token !== 'string' || !j.access_token) throw new Error('oauth_empty')
   cached = { token: j.access_token, until: now + 55 * 60_000, email: sa.client_email }
   return cached.token
 }
 
 export type PushMessage = { title: string; body: string; data: Record<string, string>; tag?: string }
 
-/** 'ok' | 'gone' (token eskirgan — o'chirish kerak) | 'error' */
-export async function sendToToken(sa: ServiceAccount, token: string, accessTok: string, msg: PushMessage): Promise<'ok' | 'gone' | 'error'> {
+/**
+ * 'ok' | 'gone' (token o'lik — o'chirish kerak) | 'auth' (kirish tokeni rad
+ * etildi — yangilab qayta urinish) | 'retry' (vaqtinchalik: 429 / 5xx) | 'error'
+ */
+export type SendResult = 'ok' | 'gone' | 'auth' | 'retry' | 'error'
+
+/** FCM v1 xato javobini tasniflash (sof — test qilinadi) */
+export function classifyFcmError(status: number, bodyText: string): Exclude<SendResult, 'ok'> {
+  let code = ''
+  let message = ''
+  try {
+    const err = JSON.parse(bodyText)?.error
+    message = String(err?.message || '')
+    const detail = Array.isArray(err?.details) ? err.details.find((d: any) => typeof d?.errorCode === 'string') : null
+    code = String(detail?.errorCode || err?.status || '')
+  } catch { /* JSON emas */ }
+  if (status === 404 || code === 'UNREGISTERED' || code === 'NOT_FOUND') return 'gone'
+  // Boshqa Firebase loyihasining tokeni — bu loyihadan hech qachon yetib bormaydi
+  if (code === 'SENDER_ID_MISMATCH') return 'gone'
+  // Yaroqsiz token (ro'yxatdan o'tgan qator axlat) — faqat xato aynan token haqida bo'lsa
+  if (status === 400 && code === 'INVALID_ARGUMENT' && /registration token|not a valid FCM/i.test(message)) return 'gone'
+  if (status === 401) return 'auth'
+  if (status === 429 || status >= 500) return 'retry'
+  return 'error'
+}
+
+export async function sendToToken(sa: ServiceAccount, token: string, accessTok: string, msg: PushMessage): Promise<SendResult> {
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessTok}`, 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     body: JSON.stringify({
       message: {
         token,
@@ -66,14 +101,13 @@ export async function sendToToken(sa: ServiceAccount, token: string, accessTok: 
         data: msg.data,
         android: {
           priority: 'high',
+          // Telefon o'chiq bo'lsa bir kundan keyin eskirgan xabar kelmasin (standart — 4 hafta)
+          ttl: '86400s',
           notification: { channel_id: 'groups', icon: 'ic_stat_notification', color: '#10B981', ...(msg.tag ? { tag: msg.tag } : {}) },
         },
       },
     }),
   })
   if (res.ok) return 'ok'
-  if (res.status === 404) return 'gone'
-  const text = await res.text().catch(() => '')
-  if (res.status === 400 && /registration-token|INVALID_ARGUMENT.*token|UNREGISTERED/i.test(text)) return 'gone'
-  return 'error'
+  return classifyFcmError(res.status, await res.text().catch(() => ''))
 }

@@ -1,15 +1,17 @@
-// Birinchi ishga tushganda (bir marta): uyqu va ekran vaqtini avtomatik o'qish
-// uchun ruxsat. Avval nima uchun kerakligi aytiladi, keyin tizim oynalari:
-// Health Connect (uyqu, qadamlar) va "Foydalanish ma'lumotlari" sozlamasi
-// (ekran vaqti — Android uni faqat sozlamalar orqali beradi).
+// Birinchi ishga tushganda (bir marta): eslatmalar hamda uyqu va ekran
+// vaqtini avtomatik o'qish uchun ruxsat. Avval nima uchun kerakligi aytiladi,
+// keyin tizim oynalari: bildirishnomalar (Android 13+), Health Connect (uyqu,
+// qadamlar) va "Foydalanish ma'lumotlari" sozlamasi (ekran vaqti — Android
+// uni faqat sozlamalar orqali beradi).
 // Ruxsat berilmasa ham bo'ladi: Kundalikdagi plitka bosilsa qayta so'raladi.
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { Moon, Smartphone, Loader2 } from "lucide-react";
+import { Bell, Moon, Smartphone, Loader2 } from "lucide-react";
 import { useLang } from "../store/LangContext";
 import { Sheet, sheetBtn } from "./Sheet";
 import { healthSyncService } from "../services/healthSyncService";
 import { isScreenTimeGranted, requestScreenTimePermission } from "../services/autoMetricsService";
+import { notificationService } from "../services/notificationService";
 
 const DONE_KEY = "perm_primer_done_v1";
 
@@ -25,10 +27,12 @@ export function PermissionsPrimer({ enabled }: { enabled: boolean }) {
     let alive = true;
     (async () => {
       // Hammasi allaqachon berilgan bo'lsa — so'ramaymiz
-      const [screen, hcAvailable] = await Promise.all([isScreenTimeGranted(), healthSyncService.isAvailable()]);
+      const [screen, hcAvailable, notif] = await Promise.all([
+        isScreenTimeGranted(), healthSyncService.isAvailable(), notificationService.permission(),
+      ]);
       const health = hcAvailable ? await healthSyncService.checkPermissions() : true;
       if (!alive) return;
-      if (screen && health) { finish(); return; }
+      if (screen && health && notif === "granted") { finish(); return; }
       setOpen(true);
     })().catch(() => {});
     return () => { alive = false; };
@@ -42,6 +46,8 @@ export function PermissionsPrimer({ enabled }: { enabled: boolean }) {
   async function allow() {
     setBusy(true);
     try {
+      // Avval eslatmalar: bitta tizim oynasi, ilovadan chiqarmaydi
+      await notificationService.initNotifications();
       if (await healthSyncService.isAvailable()) {
         if (!(await healthSyncService.checkPermissions())) await healthSyncService.requestPermissions();
       }
@@ -77,6 +83,7 @@ export function PermissionsPrimer({ enabled }: { enabled: boolean }) {
       }
     >
       <div className="space-y-2.5">
+        <Row icon={<Bell className="w-5 h-5" />} tone="bg-emerald-500/15 text-emerald-300" title={t("perm_notif")} sub={t("perm_notif_sub")} />
         <Row icon={<Moon className="w-5 h-5" />} tone="bg-indigo-500/15 text-indigo-300" title={t("auto_sleep")} sub={t("perm_sleep_sub")} />
         <Row icon={<Smartphone className="w-5 h-5" />} tone="bg-rose-500/15 text-rose-300" title={t("auto_screen")} sub={t("perm_screen_sub")} />
       </div>

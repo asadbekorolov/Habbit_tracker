@@ -29,6 +29,8 @@ import { useHabitsQuery, useDayLogsQuery, habitCache } from "./hooks/queries";
 import { toDateStr } from "./utils/date";
 import { CelebrationToast } from "./components/CelebrationToast";
 import { useRoutineReminders } from "./hooks/useRoutineReminders";
+import { useHabitReminders } from "./hooks/useHabitReminders";
+import { setHabitReminder } from "./hooks/useHabitMutations";
 import type { Profile } from "./services/supabase";
 import { LangContext, buildLangValue, type Lang } from "./store/LangContext";
 import { useIsSiteAdmin } from "./hooks/useIsSiteAdmin";
@@ -45,9 +47,9 @@ import { GroupInviteGate, GroupInviteRoute } from "./features/groups/GroupInvite
 import { IncomingPackLinks } from "./features/habits/IncomingPackLinks";
 import { OpenInAppBanner } from "./features/habits/OpenInAppBanner";
 import { nativeNotificationService } from "./services/nativeNotificationService";
-import { initPush } from "./services/pushService";
+import { initPush, flushPendingPushUnregister } from "./services/pushService";
 import { teardownUserDevice } from "./services/deviceTeardown";
-import { notificationService } from "./services/notificationService";
+import { notificationService, NOTIF_PERMISSION_EVENT } from "./services/notificationService";
 import { useHaptics } from "./hooks/useHaptics";
 import { useStreakCelebration } from "./hooks/useStreakCelebration";
 import { StreakPill } from "./components/streak/StreakPill";
@@ -343,35 +345,15 @@ export default function App() {
   const { data: statsHabits } = useHabitsQuery(profile?.id);
   const { data: statsTodayLogs } = useDayLogsQuery(profile?.id, todayStr);
   // Kun tartibi eslatmalari qurilmada doim joyida tursin
-  useRoutineReminders(profile?.id);
+  useRoutineReminders(profile?.id, lang);
+  // Kunlik eslatma va odat eslatmalari (til, odatlar, ruxsat o'zgarsa — qayta moslanadi)
+  useHabitReminders(profile?.id, lang);
   useEffect(() => {
     if (!statsHabits || !statsTodayLogs) return;
     const { completed, total } = computeHabitProgress(statsHabits, statsTodayLogs);
     setTotalHabits(total);
     setCompletedToday(completed);
   }, [statsHabits, statsTodayLogs]);
-
-  useEffect(() => {
-    if (!profile) return;
-
-    if (Capacitor.isNativePlatform()) {
-      let settings: { enabled?: boolean; time?: string } = {};
-      try {
-        settings = JSON.parse(localStorage.getItem(`notif_${profile.id}`) || "{}");
-      } catch {
-        settings = {};
-      }
-
-      if (settings.enabled && settings.time) {
-        const [h, m] = settings.time.split(":").map(Number);
-        notificationService.scheduleDailyReminder(h, m);
-      } else if (settings.enabled === false) {
-        notificationService.cancelDailyReminder();
-      } else {
-        notificationService.scheduleDailyReminder(21, 0);
-      }
-    }
-  }, [profile?.id]);
 
   useEffect(() => {
     if (!profile || prevLevel === null) return;
@@ -405,8 +387,32 @@ export default function App() {
   navigateRef.current = navigate;
   useEffect(() => {
     if (!profile?.id) return;
-    initPush({ lang, onOpen: (link) => navigateRef.current(`/${link}`) });
+    const start = () => { initPush({ lang, onOpen: (link) => navigateRef.current(`/${link}`) }); };
+    start();
+    // Ruxsat keyinroq berilsa (birinchi ishga tushish oynasi, Sozlamalar) — token olinadi
+    window.addEventListener(NOTIF_PERMISSION_EVENT, start);
+    return () => window.removeEventListener(NOTIF_PERMISSION_EVENT, start);
   }, [profile?.id, lang]);
+
+  // Oflayn chiqishda serverda qolgan push tokeni — birinchi imkoniyatda o'chiriladi
+  useEffect(() => { void flushPendingPushUnregister(); }, []);
+
+  // Telefon eslatmasi bosildi — tegishli sahifa (odat eslatmasi → Bosh sahifa)
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let handle: { remove: () => void } | null = null;
+    let gone = false;
+    (async () => {
+      const { LocalNotifications } = await import("@capacitor/local-notifications");
+      const h = await LocalNotifications.addListener("localNotificationActionPerformed", (a) => {
+        const link = String(a.notification?.extra?.link ?? "");
+        if (link.includes(":") || link.includes("//")) return;
+        navigateRef.current(`/${link || "dashboard"}`);
+      });
+      if (gone) h.remove(); else handle = h;
+    })().catch(() => {});
+    return () => { gone = true; handle?.remove(); };
+  }, []);
 
   useEffect(() => {
     if (!profile) return;
@@ -909,9 +915,8 @@ export default function App() {
                 habitData.description
               );
               if (habitData.reminder && habit?.id) {
-                localStorage.setItem(`reminder_${habit.id}`, habitData.reminder);
-                await notificationService.initNotifications();
-                await notificationService.scheduleHabitReminder(habit.id, habitData.name, habitData.reminder);
+                // Odat yaratildi — eslatma qo'yilmasa (ruxsat yo'q) xato emas
+                await setHabitReminder(habit.id, habitData.reminder, profile.id).catch((e) => console.warn("reminder", e));
               }
               habitCache.added(queryClient, profile.id, habit);
               setShowAddHabitModal(false);

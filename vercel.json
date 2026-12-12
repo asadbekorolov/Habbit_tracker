@@ -4,6 +4,9 @@
   "functions": {
     "api/ai-analysis.ts": {
       "maxDuration": 120
+    },
+    "api/push.ts": {
+      "maxDuration": 30
     }
   },
   "rewrites": [

@@ -13,6 +13,7 @@ import { Modal } from "../../components/Modal";
 import { CustomTimePickerModal } from "../../components/CustomTimePickerModal";
 import { resolveHabitIcon, habitToneClass } from "./components/HabitItem";
 import { cleanHabitName } from "../../components/HabitIcon";
+import { friendlyError } from "../../utils/friendlyError";
 import { useHabitDay, markHabitOnDate, doneValue } from "../../hooks/useHabitDay";
 import { useAllTimeLogsQuery, useFreezeInfoQuery, useLogsRangeQuery } from "../../hooks/queries";
 import { useHabitMutations, getHabitReminder, setHabitReminder, type HabitFormData } from "../../hooks/useHabitMutations";
@@ -206,12 +207,13 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
     const prev = reminder;
     setReminder(time);
     try {
-      await setHabitReminder(live.id, cleanHabitName(live.name), time);
+      await setHabitReminder(live.id, time, userId);
       if (time) toast.success(t("hd_reminder_saved"));
     } catch (e: any) {
       // Qo'yilmadi — tugma haqiqiy holatga qaytadi
       setReminder(prev);
-      toast.error(t(String(e?.message).includes("notif_denied") ? "hd_reminder_denied" : "hd_reminder_failed"));
+      const msg = String(e?.message);
+      toast.error(t(msg.includes("notif_unsupported") ? "notif_web_only" : msg.includes("notif_denied") ? "hd_reminder_denied" : "hd_reminder_failed"));
     }
   };
 
@@ -229,7 +231,7 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
       toast.success(t("hd_deleted"));
       onClose();
     } catch (e: any) {
-      toast.error(e?.message || t("error"));
+      toast.error(friendlyError(e, t("error")));
     }
   };
 
@@ -468,7 +470,7 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
               aria-checked={!!reminder}
               aria-label={t("hd_reminder")}
               onClick={() => saveReminder(reminder ? null : "09:00")}
-              className="h-10 w-12 flex items-center cursor-pointer shrink-0"
+              className="h-11 w-12 flex items-center cursor-pointer shrink-0"
             >
               <span className={`w-12 h-6 rounded-full relative transition-colors ${reminder ? "bg-emerald-500" : "bg-slate-700"}`}>
                 <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${reminder ? "left-7" : "left-1"}`} />

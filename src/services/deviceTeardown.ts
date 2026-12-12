@@ -10,7 +10,12 @@ import { st } from '../utils/serviceT';
 
 /** Foydalanuvchiga tegishli localStorage kalitlari (prefiks bo'yicha) */
 export const USER_KEY_PREFIXES = [
-  'user_profile_', 'user_biometrics_', 'reminder_', 'routine_notif_',
+  // Odat eslatmasi vaqtlari ("reminder_<odat id>") ATAYLAB qoladi: sessiya
+  // tugashi yoki qayta kirishda eslatmalar yo'qolmasin. Ular faqat o'sha
+  // odat egasi kirganda telefonga qo'yiladi (utils/reminderPlan.ts) —
+  // boshqa hisobga jiringlamaydi. Telefondagi eslatmalarning o'zi pastda
+  // to'liq bekor qilinadi; imzo ("habit_notif_") tozalanadi.
+  'user_profile_', 'user_biometrics_', 'routine_notif_', 'habit_notif_',
   'health_metrics_', 'health_manual_', 'screen_final_', 'health_final_',
   // Serverga yetib bormagan kundalik eslatmasi (matn va kayfiyat)
   'daily_note_unsynced_',

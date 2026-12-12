@@ -5,6 +5,7 @@ import {
   ChevronDown, ChevronUp, Bell, BellOff, Plus, Clock,
   AlertTriangle
 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import { useLang } from '../store/LangContext';
 import { Sheet, sheetBtn } from './Sheet';
 import { WeekdayPicker } from "./WeekdayPicker";
@@ -83,7 +84,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
         scheduledStart: newStartTime || undefined,
         scheduledEnd: newEndTime || undefined,
         description: newDescription.trim() || undefined,
-        reminder: newReminderEnabled ? newReminderTime : undefined,
+        reminder: newReminderEnabled && Capacitor.isNativePlatform() ? newReminderTime : undefined,
         daysOfWeek: normalizeDays(daysOfWeek),
       });
       onClose();
@@ -206,7 +207,8 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                 {/* Hafta kunlari (052) */}
                 <WeekdayPicker value={daysOfWeek} onChange={setDaysOfWeek} />
 
-                {/* Reminder Settings */}
+                {/* Eslatma — faqat mobil ilovada (vebda mahalliy bildirishnoma yo'q) */}
+                {Capacitor.isNativePlatform() && (
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -224,7 +226,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                       aria-checked={newReminderEnabled}
                       aria-label={t('habits_reminder')}
                       onClick={() => setNewReminderEnabled(!newReminderEnabled)}
-                      className="shrink-0 h-10 w-12 flex items-center"
+                      className="shrink-0 h-11 w-12 flex items-center"
                     >
                       <span className={`w-12 h-6 rounded-full relative transition-colors ${newReminderEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`}>
                         <motion.span
@@ -247,7 +249,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setTimePickerTarget('reminder')}
-                          className="min-h-10 py-1.5 px-3 rounded-xl bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 flex items-center gap-2 text-xs font-mono font-bold text-slate-900 dark:text-white hover:border-emerald-500/50 transition-all"
+                          className="min-h-11 py-1.5 px-3 rounded-xl bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 flex items-center gap-2 text-xs font-mono font-bold text-slate-900 dark:text-white hover:border-emerald-500/50 transition-all"
                         >
                           <Clock className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
                           <span>{newReminderTime || "09:00"}</span>
@@ -257,6 +259,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                     )}
                   </AnimatePresence>
                 </div>
+                )}
 
                 {metricType !== 'check' && (
                   <motion.div

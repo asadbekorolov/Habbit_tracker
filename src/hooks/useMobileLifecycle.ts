@@ -60,14 +60,16 @@ export function useMobileLifecycle({ profileId }: UseMobileLifecycleOptions) {
     updateStatusBar();
   }, []);
 
-  // Request Notification Permissions on Startup
+  // Bildirishnoma kanallari. Ruxsat bu yerda SO'RALMAYDI: kirishdan oldin,
+  // tushuntirishsiz chiqqan tizim oynasi ko'pincha rad etiladi. Ruxsat
+  // birinchi ishga tushganda PermissionsPrimer'da (nima uchunligi bilan),
+  // keyin Sozlamalar yoki odat eslatmasini yoqishda so'raladi.
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
     const setupNotifications = async () => {
       try {
         await nativeNotificationService.init();
-        await nativeNotificationService.requestPermissions();
       } catch (err) {
         console.warn('Native notification setup failed:', err);
       }

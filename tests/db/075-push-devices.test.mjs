@@ -55,7 +55,8 @@ test("075: push qurilmalari", async () => {
   const c1 = await calls();
   ok("RPC bildirishnomasi — push chaqirildi", c1.length === 1 && c1[0].nid === n1.id && c1[0].url.endsWith('/api/push'), JSON.stringify(c1));
 
-  await as(A, `INSERT INTO notifications (user_id, title, body, type) VALUES ('${S}', 'x', 'spam', 'group_nudge')`);
+  // 089: mijoz bildirishnoma yoza olmaydi (jadval huquqi olingan) — push ham yo'q
+  ok("mijoz bildirishnoma yoza olmaydi", (await err(A, `INSERT INTO notifications (user_id, title, body, type) VALUES ('${S}', 'x', 'spam', 'group_nudge')`)) !== '');
   ok("mijozning o'z yozuvi — push yo'q", (await calls()).length === 1);
   await q(`INSERT INTO notifications (user_id, title, body, type) VALUES ('${A}', 'x', 'y', 'follow')`);
   ok("guruhdan tashqari tur — push yo'q", (await calls()).length === 1);

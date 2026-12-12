@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type KeyboardEvent } from "react";
 import { useLang } from "../store/LangContext";
-import { Bell as BellIcon, Check, Trash2, X, CheckCheck, Zap, MessageSquare, Users, UserPlus, Target, Flame, Lock, BellRing, Megaphone, XCircle, Trophy, Flag, Award, MessageCircle, ShieldAlert, HeartHandshake, School } from "lucide-react";
+import { Bell as BellIcon, Check, Trash2, X, CheckCheck, Loader2, RefreshCw, Zap, MessageSquare, Users, UserPlus, Target, Flame, Lock, BellRing, Megaphone, XCircle, Trophy, Flag, Award, MessageCircle, ShieldAlert, HeartHandshake, School } from "lucide-react";
 import { supabase } from "../services/supabase";
 import { nativeNotificationService } from "../services/nativeNotificationService";
 import type { Profile } from "../services/supabase";
@@ -14,6 +14,7 @@ import { isBadgeKey } from "../utils/groupCompete";
 import { realtimeTopic } from "../utils/realtimeTopic";
 import { localizeServerNotif } from "../utils/notifText";
 import { friendlyError } from "../utils/friendlyError";
+import { pushAvailable } from "../services/pushService";
 
 interface NotificationBellProps {
   profile: Profile;
@@ -71,62 +72,75 @@ function timeAgo(dateStr: string, t: (k: any) => string): string {
   return `${days}${t('notif_day')}`;
 }
 
+/** {kalit} o'rniga qiymat. String.replace emas: foydalanuvchi matnidagi "$&", "$$" maxsus belgi bo'lib qolmasin */
+const fill = (text: string, key: string, value: string) => text.split(key).join(value);
+
 // Guruh bildirishnomalari (067) serverda parametr bilan yoziladi: title — guruh
 // nomi, body — ism / e'lon matni / odat nomi. Matn foydalanuvchi tilida yig'iladi.
 function formatNotif(n: Pick<AppNotification, 'title' | 'body' | 'type'>, t: (k: any) => string): { title: string; body: string } {
   switch (n.type) {
     case 'group_nudge':
-      return { title: n.title, body: t('notif_group_nudge').replace('{name}', n.body) };
+      return { title: n.title, body: fill(t('notif_group_nudge'), '{name}', n.body) };
     case 'group_announcement':
-      return { title: n.title, body: t('notif_group_announcement').replace('{text}', n.body) };
+      return { title: n.title, body: fill(t('notif_group_announcement'), '{text}', n.body) };
     case 'group_rejected':
-      return { title: n.title, body: t('notif_group_rejected').replace('{habit}', cleanHabitName(n.body)) };
+      return { title: n.title, body: fill(t('notif_group_rejected'), '{habit}', cleanHabitName(n.body)) };
     case 'group_challenge':
-      return { title: n.title, body: t('notif_group_challenge').replace('{title}', n.body) };
+      return { title: n.title, body: fill(t('notif_group_challenge'), '{title}', n.body) };
     case 'group_challenge_goal':
-      return { title: n.title, body: t('notif_group_challenge_goal').replace('{title}', n.body) };
+      return { title: n.title, body: fill(t('notif_group_challenge_goal'), '{title}', n.body) };
     case 'group_challenge_done':
-      return { title: n.title, body: t('notif_group_challenge_done').replace('{title}', n.body) };
+      return { title: n.title, body: fill(t('notif_group_challenge_done'), '{title}', n.body) };
     case 'group_join_request':
-      return { title: n.title, body: t('notif_group_join_request').replace('{name}', n.body) };
+      return { title: n.title, body: fill(t('notif_group_join_request'), '{name}', n.body) };
     case 'group_join_approved':
       return { title: n.title, body: t('notif_group_join_approved') };
     case 'group_join_rejected':
       return { title: n.title, body: t('notif_group_join_rejected') };
     case 'group_badge':
-      return { title: n.title, body: t('notif_group_badge').replace('{name}', isBadgeKey(n.body) ? t(`groups_badge_${n.body}`) : n.body) };
+      return { title: n.title, body: fill(t('notif_group_badge'), '{name}', isBadgeKey(n.body) ? t(`groups_badge_${n.body}`) : n.body) };
     case 'group_comment':
-      return { title: n.title, body: t('notif_group_comment').replace('{name}', n.body) };
+      return { title: n.title, body: fill(t('notif_group_comment'), '{name}', n.body) };
     case 'group_comment_report':
-      return { title: n.title, body: t('notif_group_comment_report').replace('{name}', n.body) };
+      return { title: n.title, body: fill(t('notif_group_comment_report'), '{name}', n.body) };
     case 'group_full':
-      return { title: n.title, body: t('notif_group_full').replace('{n}', n.body) };
+      return { title: n.title, body: fill(t('notif_group_full'), '{n}', n.body) };
     case 'school_class_joined':
-      return { title: n.title, body: t('notif_school_class_joined').replace('{name}', n.body) };
+      return { title: n.title, body: fill(t('notif_school_class_joined'), '{name}', n.body) };
     case 'guardian_linked':
-      return { title: t('family_title'), body: t('notif_guardian_linked').replace('{name}', n.body) };
+      return { title: t('family_title'), body: fill(t('notif_guardian_linked'), '{name}', n.body) };
     // 081: title bo'sh — yangi format (body'da faqat ism). Eskilari tayyor matn.
     case 'follow':
-      return n.title ? { title: n.title, body: n.body } : { title: t('notif_follow_title'), body: t('notif_follow').replace('{name}', n.body) };
+      return n.title ? { title: n.title, body: n.body } : { title: t('notif_follow_title'), body: fill(t('notif_follow'), '{name}', n.body) };
     case 'contact_request':
-      return n.title ? { title: n.title, body: n.body } : { title: t('notif_contact_title'), body: t('notif_contact_request').replace('{name}', n.body) };
+      return n.title ? { title: n.title, body: n.body } : { title: t('notif_contact_title'), body: fill(t('notif_contact_request'), '{name}', n.body) };
     default:
       return localizeServerNotif(n, t) ?? { title: n.title, body: n.body };
   }
 }
 
-function triggerNativeNotif(title: string, body: string, type: string) {
-  const important = ['telegram_request', 'follow', 'group_approval', 'group_nudge', 'group_announcement', 'group_rejected', 'group_challenge', 'group_challenge_goal', 'group_challenge_done', 'group_join_request', 'group_join_approved', 'group_join_rejected', 'group_badge', 'group_comment', 'group_comment_report', 'group_full', 'guardian_linked', 'school_class_joined'];
-  const channelId = important.includes(type) ? 'social' : 'habits';
+let localSeq = 0;
 
-  nativeNotificationService.scheduleLocal(
-    title,
-    body,
-    Math.floor(Date.now() / 1000),
-    undefined,
-    channelId
-  );
+/**
+ * Ilova ochiq paytda kelgan bildirishnoma — telefon panelida ham ko'rinsin.
+ * Guruh xabarlari uchun EMAS, agar push ishlasa: ularni FCM o'zi ko'rsatadi
+ * (aks holda bitta xabar ikki marta chiqardi).
+ */
+function triggerNativeNotif(title: string, body: string, type: string, link: string | null) {
+  if (type.startsWith('group_') && pushAvailable()) return;
+  const important = ['telegram_request', 'follow', 'guardian_linked', 'school_class_joined'];
+  const channelId = important.includes(type) || type.startsWith('group_') ? 'social' : 'habits';
+  // Bir soniyada kelgan ikki xabar bir-birini almashtirmasin
+  localSeq = (localSeq + 1) % 1000;
+  const id = 1_000_000_000 + (Math.floor(Date.now() / 1000) % 800_000) * 1000 + localSeq;
+  // Bosilganda: oddiy sahifa havolasi (profil:… kabi maxsuslari — Bosh sahifa)
+  const target = link && !link.includes(':') ? link : '';
+  nativeNotificationService.scheduleLocal(title, body, id, undefined, channelId, target);
 }
+
+/** Javob kutayotgan Telegram so'rovi — yagona javob berish joyi shu qator */
+const isPendingTgRequest = (n: Pick<AppNotification, 'type' | 'link'>) =>
+  n.type === 'telegram_request' && !!n.link?.startsWith('telegram_request:');
 
 export function NotificationBell({ profile, onNavigate, onUserClick }: NotificationBellProps) {
   const { t } = useLang();
@@ -135,12 +149,21 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
   const [isOpen, setIsOpen] = useState(false);
   const [actioningId, setActioningId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [loadState, setLoadState] = useState<'loading' | 'ok' | 'error'>('loading');
 
   // Realtime ishlovchi til almashganda ham joriy tilda yozsin
   const tRef = useRef(t);
   tRef.current = t;
 
+  // Kech kelgan javob yangi hisob ro'yxatini bosib ketmasin
+  const loadSeq = useRef(0);
+  // Ko'rilgan id'lar: realtime va yuklash bir xil qatorni ikki marta bermasin
+  const seenIds = useRef(new Set<string>());
+
   useEffect(() => {
+    seenIds.current = new Set();
+    setNotifications([]);
+    setLoadState('loading');
     fetchNotifications();
     const channel = supabase
       .channel(realtimeTopic('notif:' + profile.id))
@@ -149,27 +172,48 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
         { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` },
         (payload) => {
           const n = payload.new as AppNotification;
-          setNotifications((prev) => [n, ...prev].slice(0, 50));
+          // Qayta ulanishdagi yuklash bilan bir vaqtda kelsa — ikki marta qo'shilmaydi
+          if (seenIds.current.has(n.id)) return;
+          seenIds.current.add(n.id);
+          setNotifications((prev) => (prev.some((x) => x.id === n.id) ? prev : [n, ...prev].slice(0, 50)));
           const f = formatNotif(n, tRef.current);
-          triggerNativeNotif(f.title, f.body, n.type);
+          triggerNativeNotif(f.title, f.body, n.type, n.link);
         }
       )
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+      // Ulanish tiklanganda — uzilish paytida kelganlar ham yuklanadi
+      .subscribe((status) => { if (status === 'SUBSCRIBED') fetchNotifications(); });
+    // Ilova fonda turganda realtime uziladi — qaytilganda ro'yxat yangilanadi
+    const onVisible = () => { if (document.visibilityState === 'visible') fetchNotifications(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      loadSeq.current++;
+      document.removeEventListener('visibilitychange', onVisible);
+      supabase.removeChannel(channel);
+    };
   }, [profile.id]);
 
   async function fetchNotifications() {
-    const { data } = await supabase
+    const seq = ++loadSeq.current;
+    const { data, error } = await supabase
       .from("notifications")
       .select("*")
       .eq("user_id", profile.id)
       .order("created_at", { ascending: false })
       .limit(30);
-    if (data) setNotifications(data);
+    if (seq !== loadSeq.current) return;
+    if (error || !data) {
+      // Oldin yuklangan ro'yxat bo'lsa — o'sha qoladi; bo'lmasa xato ko'rsatiladi
+      setLoadState((prev) => (prev === 'ok' ? 'ok' : 'error'));
+      return;
+    }
+    for (const n of data) seenIds.current.add(n.id);
+    setNotifications(data);
+    setLoadState('ok');
   }
 
   async function markAsRead(id: string, link: string | null) {
-    supabase.from("notifications").update({ is_read: true }).eq("id", id).then(() => {});
+    // Yozilmasa (oflayn) — keyingi yuklashda yana "yangi" bo'lib chiqadi; bu yerda xalaqit bermaymiz
+    supabase.from("notifications").update({ is_read: true }).eq("id", id).then(() => {}, () => {});
     setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, is_read: true } : n));
     if (link?.startsWith("profile:") && onUserClick) {
       onUserClick(link.replace("profile:", ""));
@@ -181,15 +225,21 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
   }
 
   async function markAllRead() {
-    supabase.from("notifications").update({ is_read: true }).eq("user_id", profile.id).eq("is_read", false).then(() => {});
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", profile.id).eq("is_read", false);
+    // Yozilmadi — haqiqiy holat qaytadi (aks holda hisoblagich keyingi ochilishda "tirilardi")
+    if (error) fetchNotifications();
   }
 
   async function clearAll() {
-    const { error } = await supabase.from("notifications").delete().eq("user_id", profile.id);
+    setActionError("");
+    // Javob kutayotgan Telegram so'rovi qoladi: unga faqat shu qatordan javob beriladi,
+    // o'chirilsa so'rovchi abadiy "kutilmoqda" holatida qolardi
+    const { error } = await supabase.from("notifications").delete().eq("user_id", profile.id).neq("type", "telegram_request");
     if (error) { setActionError(friendlyError(error, t('err_loading'))); return; }
-    setNotifications([]);
-    setIsOpen(false);
+    const kept = notifications.filter((n) => n.type === 'telegram_request');
+    setNotifications(kept);
+    if (kept.length === 0) setIsOpen(false);
   }
 
   async function handleTgApprove(n: AppNotification) {
@@ -199,7 +249,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
     try {
       await respondTelegramRequest(n.link.replace("telegram_request:", ""), "approved");
       // Bajarilgan so'rov ro'yxatda qolmaydi — bazadan ham o'chiriladi
-      supabase.from("notifications").delete().eq("id", n.id).then(() => {});
+      supabase.from("notifications").delete().eq("id", n.id).then(() => {}, () => {});
       setNotifications((prev) => prev.filter((x) => x.id !== n.id));
       toast.success(t("notif_accepted"));
     } catch (e: any) { setActionError(friendlyError(e, t('err_loading'))); }
@@ -212,7 +262,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
     setActionError("");
     try {
       await respondTelegramRequest(n.link.replace("telegram_request:", ""), "rejected");
-      supabase.from("notifications").delete().eq("id", n.id).then(() => {});
+      supabase.from("notifications").delete().eq("id", n.id).then(() => {}, () => {});
       setNotifications((prev) => prev.filter((x) => x.id !== n.id));
     } catch (e: any) { setActionError(friendlyError(e, t('err_loading'))); }
     finally { setActioningId(null); }
@@ -224,6 +274,8 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
   const wasOpenRef = useRef(false);
   useEffect(() => {
     if (wasOpenRef.current && !isOpen && notifications.some((n) => !n.is_read)) markAllRead();
+    // Yangi ochilishda eski xato ko'rinmasin; ro'yxat yangilanadi
+    if (!wasOpenRef.current && isOpen) { setActionError(""); fetchNotifications(); }
     wasOpenRef.current = isOpen;
   }, [isOpen]);
 
@@ -235,7 +287,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
           haptics.impactLight();
           setIsOpen(!isOpen);
         }}
-        className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/60 text-white transition-all duration-200 active:scale-95 cursor-pointer hover:bg-slate-700"
+        className="relative flex items-center justify-center w-11 h-11 rounded-xl bg-slate-800/80 border border-slate-700/60 text-white transition-all duration-200 active:scale-95 cursor-pointer hover:bg-slate-700"
         aria-label={t('notif_title')}
       >
         <BellIcon size={18} />
@@ -275,7 +327,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                         haptics.impactLight();
                         markAllRead();
                       }}
-                      className="flex items-center justify-center w-10 h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                      className="flex items-center justify-center w-11 h-11 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
                       title={t('notif_mark_read')}
                       aria-label={t('notif_mark_read')}
                     >
@@ -291,14 +343,30 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
               )}
 
               {actionError && (
-                <p className="text-xs px-1 py-1 shrink-0 text-rose-400 flex items-center gap-1">
+                <p role="alert" className="text-xs px-1 py-1 shrink-0 text-rose-400 flex items-center gap-1">
                   <X size={12} /> {actionError}
                 </p>
               )}
 
               {/* Notification Content List / Empty State */}
               <div className="space-y-2">
-                {notifications.length === 0 ? (
+                {notifications.length === 0 && loadState === 'loading' ? (
+                  <div className="py-10 flex justify-center" role="status" aria-label={t('loading')}>
+                    <Loader2 className="w-5 h-5 animate-spin text-slate-500" />
+                  </div>
+                ) : notifications.length === 0 && loadState === 'error' ? (
+                  // Yuklanmadi — "bildirishnoma yo'q" deb ko'rsatmaymiz
+                  <div className="px-4 py-8 text-center space-y-3">
+                    <p className="text-sm font-semibold text-slate-200">{t('err_loading')}</p>
+                    <button
+                      type="button"
+                      onClick={() => { setLoadState('loading'); fetchNotifications(); }}
+                      className="mx-auto min-h-11 px-4 rounded-xl border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" /> {t('retry')}
+                    </button>
+                  </div>
+                ) : notifications.length === 0 ? (
                   <div className="px-4 py-10 text-center flex flex-col items-center justify-center space-y-3">
                     <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20 shadow-sm">
                       <BellIcon size={26} className="stroke-[2]" />
@@ -315,7 +383,8 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                 ) : (
                   notifications.map((n) => {
                     const cfg = TYPE_CONFIG[n.type] || { icon: BellIcon, color: '#94A3B8', bg: 'rgba(148,163,184,0.1)' };
-                    const isTgReq = n.type === "telegram_request" && n.link?.startsWith("telegram_request:");
+                    const isTgReq = isPendingTgRequest(n);
+                    const f = formatNotif(n, t);
                     const isTgDone = n.type === "telegram_request_done" || n.type === "telegram_approved";
                     const isActioning = actioningId === n.id;
                     const Icon = cfg.icon;
@@ -330,8 +399,15 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                         }`}
                       >
                         <div
-                          className={!isTgReq ? "cursor-pointer" : ""}
-                          onClick={!isTgReq ? () => markAsRead(n.id, n.link) : undefined}
+                          className={!isTgReq ? "cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60" : ""}
+                          {...(!isTgReq ? {
+                            role: "button",
+                            tabIndex: 0,
+                            onClick: () => markAsRead(n.id, n.link),
+                            onKeyDown: (e: KeyboardEvent) => {
+                              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); markAsRead(n.id, n.link); }
+                            },
+                          } : {})}
                         >
                           <div className="flex items-start gap-3">
                             <div
@@ -344,19 +420,19 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                             <div className="flex-1 min-w-0">
                               <div className="flex items-start justify-between gap-2">
                                 <p className="text-xs font-bold text-white leading-snug truncate">
-                                  {formatNotif(n, t).title}
+                                  {f.title}
                                 </p>
-                                <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                                <span className="text-[10px] text-slate-400 shrink-0 whitespace-nowrap">
                                   {timeAgo(n.created_at, t)}
                                 </span>
                               </div>
                               <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                                {formatNotif(n, t).body}
+                                {f.body}
                               </p>
                             </div>
 
                             {!n.is_read && (
-                              <div className="w-2 h-2 rounded-full shrink-0 mt-1.5 bg-emerald-400 shadow-[0_0_8px_rgb(var(--brand-light-rgb)/0.6)]" />
+                              <div aria-label={t('notif_new')} className="w-2 h-2 rounded-full shrink-0 mt-1.5 bg-emerald-400 shadow-[0_0_8px_rgb(var(--brand-light-rgb)/0.6)]" />
                             )}
                           </div>
 
@@ -376,7 +452,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                                 handleTgApprove(n);
                               }}
                               disabled={isActioning}
-                              className="flex-1 min-h-10 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer disabled:opacity-50"
+                              className="flex-1 min-h-11 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer disabled:opacity-50"
                             >
                               <Check size={13} /> {t('notif_accept')}
                             </button>
@@ -387,7 +463,7 @@ export function NotificationBell({ profile, onNavigate, onUserClick }: Notificat
                                 handleTgReject(n);
                               }}
                               disabled={isActioning}
-                              className="flex-1 min-h-10 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 cursor-pointer disabled:opacity-50"
+                              className="flex-1 min-h-11 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 cursor-pointer disabled:opacity-50"
                             >
                               <X size={13} /> {t('notif_reject')}
                             </button>

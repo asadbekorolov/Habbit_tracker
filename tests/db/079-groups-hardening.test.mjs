@@ -27,7 +27,9 @@ test("079: guruhlar auditi", async () => {
   // --- 1. Bildirishnomalar ---
   ok("soxta guruh xabari yozilmaydi", (await err(X, `INSERT INTO notifications (user_id, title, body, type, link) VALUES ('${A}', 'Guruh', 'yolg''on', 'group_nudge', 'x')`)).length > 0);
   ok("soxta ota-ona xabari yozilmaydi", (await err(X, `INSERT INTO notifications (user_id, title, body, type) VALUES ('${A}', 'x', 'y', 'guardian_linked')`)).length > 0);
-  ok("kuzatish xabari yoziladi", (await err(X, `INSERT INTO notifications (user_id, title, body, type, link) VALUES ('${A}', 'x', 'y', 'follow', 'profile')`)) === '');
+  // 079 kuzatish xabariga ruxsat qoldirgan edi; 081 uni serverga ko'chirdi, 089 jadval huquqini oldi —
+  // 079 qayta ishga tushirilsa ham mijoz yoza olmaydi
+  ok("kuzatish xabarini ham mijoz yoza olmaydi", (await err(X, `INSERT INTO notifications (user_id, title, body, type, link) VALUES ('${A}', 'x', 'y', 'follow', 'profile')`)).length > 0);
   ok("o'ziga yozib bo'lmaydi", (await err(X, `INSERT INTO notifications (user_id, title, body, type) VALUES ('${X}', 'x', 'y', 'follow')`)).length > 0);
 
   // --- Guruh: sinf, ustoz + 3 o'quvchi ---
