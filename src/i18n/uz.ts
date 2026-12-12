@@ -1371,7 +1371,7 @@ export const uz = {
   svc_ref_mutual: "Bir-biringizni taklif qila olmaysiz",
   svc_ref_generic: "Taklif ma'lumotlarini yuklab bo'lmadi",
   ref_applied_toast: "Taklif kodi qabul qilindi! +{n} tanga",
-  ref_rule: "Do'stingiz qo'shilsa sizga +{a}, do'stingizga +{b} tanga",
+  ref_rule: "Do'stingiz qo'shilsa unga darhol +{b}, u 3 kun odat bajarsa sizga +{a} tanga",
   ref_modal_title: "Do'stlarni taklif qilish",
   ref_card_title: "Do'stlarni taklif qilish",
   ref_card_you: "sizga",
@@ -2467,6 +2467,9 @@ export const uz = {
   reflect_autosave_failed: "Sarhisob saqlanmadi — haftaga qaytib, qayta saqlang",
   reflect_save_failed: "Saqlanmadi. Internetni tekshirib, qayta urinib ko'ring",
   rt_active_label: "Faol",
+  ref_pending: "kutilmoqda: +{n}",
+  lvl_short: "DAR",
+  bmi_short: "TVI",
 }
 
 export type Dict = typeof uz

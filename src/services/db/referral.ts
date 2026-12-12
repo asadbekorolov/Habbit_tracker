@@ -10,6 +10,8 @@ export interface ReferralInfo {
   apply_until: string
   invited_count: number
   earned_coins: number
+  /** 083: do'stlar 3 kun faol bo'lgach to'lanadigan (eski serverda yo'q) */
+  pending_coins?: number
 }
 
 export class ReferralError extends Error {

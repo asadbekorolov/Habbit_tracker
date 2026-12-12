@@ -536,13 +536,14 @@ export async function claimDailyQuest(userId: string, _questId: string): Promise
 export async function getExtraFreezeCount(userId: string): Promise<number> {
   const now = tashkentTodayAnchor()
   const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
-  const { count } = await supabase
+  // 083: "Oltin qalqon" (shield_gold_3d) — 3 ta muzlatish (use_streak_freeze bilan bir xil)
+  const { data } = await supabase
     .from('coin_purchases')
-    .select('id', { count: 'exact', head: true })
+    .select('item_id')
     .eq('user_id', userId)
-    .eq('item_id', 'streak_freeze')
+    .in('item_id', ['streak_freeze', 'shield_gold_3d'])
     .gte('purchased_at', monthStart)
-  return count || 0
+  return (data || []).reduce((n, r: { item_id: string }) => n + (r.item_id === 'shield_gold_3d' ? 3 : 1), 0)
 }
 
 export async function hasShopBadge(userId: string, itemId: string): Promise<boolean> {

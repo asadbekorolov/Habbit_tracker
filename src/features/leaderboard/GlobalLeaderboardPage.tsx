@@ -173,7 +173,7 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
                         <UserBadge active={user.has_star} size={10} />
                       </p>
                       <span className="text-[10px] font-black font-mono px-2 py-0.5 rounded-full bg-white/5 text-slate-400 border border-white/5 uppercase tracking-tighter">
-                        {(user.score ?? 0).toLocaleString()} XP
+                        {(user.score ?? 0).toLocaleString("en-US").replace(/,/g, " ")} {t("profile_stat_xp")}
                       </span>
                     </div>
 
@@ -277,7 +277,7 @@ export function GlobalLeaderboardPage({ onUserClick, embedded }: GlobalLeaderboa
                         </span>
                         <span className="text-[10px] flex items-center gap-1 font-black font-mono" style={{ color: "var(--muted-foreground)" }}>
                           <Sparkles size={11} className="text-amber-400 mr-0.5" strokeWidth={2.5} />
-                          {(user.score ?? 0).toLocaleString()} XP
+                          {(user.score ?? 0).toLocaleString("en-US").replace(/,/g, " ")} {t("profile_stat_xp")}
                         </span>
                       </div>
                     </div>

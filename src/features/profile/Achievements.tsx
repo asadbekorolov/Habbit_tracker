@@ -83,7 +83,7 @@ export function Achievements({}: AchievementsProps) {
                 {t('ach_current_level')}
               </p>
               <p className="text-xl font-bold leading-none" style={{ color: lv.color }}>
-                LVL <span className="font-mono">{lv.level}</span> — {levelName(t, lv.level)}
+                {t("lvl_short")} <span className="font-mono">{lv.level}</span> — {levelName(t, lv.level)}
               </p>
               <p className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>
                 <span className="font-mono">{score}</span> {t('pp_points')}

@@ -139,6 +139,9 @@ export function InviteFriendsModal({ isOpen, onClose }: InviteFriendsModalProps)
             <div className="rounded-2xl p-3 bg-slate-900/60 border border-slate-800/80">
               <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500"><Coins size={12} /> {t("ref_earned")}</div>
               <div className="font-mono text-xl font-bold text-amber-300 mt-1">+{info.earned_coins}</div>
+              {(info.pending_coins ?? 0) > 0 && (
+                <div className="text-[10px] text-slate-400 mt-0.5">{t("ref_pending").replace("{n}", String(info.pending_coins))}</div>
+              )}
             </div>
           </div>
 

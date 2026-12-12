@@ -1,4 +1,4 @@
-// Coin do'kon kosmetika ta'riflari — CoinShopModal, EditProfilePage va
+// Coin do'kon kosmetika ta'riflari — Store, EditProfilePage va
 // AvatarFrame shu yerdan bir xil ro'yxatni o'qiydi, shunda narx/uslub
 // bir joyda o'zgartirilsa hamma joyda mos keladi.
 

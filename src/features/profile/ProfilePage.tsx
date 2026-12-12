@@ -20,7 +20,6 @@ import { FollowListModal, type FollowListKind } from "./components/FollowListMod
 import { CharacterSprite } from "../../components/character/CharacterSprite";
 import { useCharacterAvatar } from "../../hooks/useCharacterAvatar";
 import { useIsSiteAdmin } from "../../hooks/useIsSiteAdmin";
-import { CoinShopModal } from "./CoinShopModal";
 import { FeedbackModal } from "./components/FeedbackModal";
 import { GuideModal } from "./components/GuideModal";
 import { InviteFriendsCard } from "./components/InviteFriendsCard";
@@ -65,8 +64,8 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
   const rank = rankQ.data || 0;
   const [freshScore, setFreshScore] = useState<number | null>(null);
   const [freshCoins, setFreshCoins] = useState(profile.coins || 0);
+  const { updateCoins } = useUser();
   const [starExpiresAt, setStarExpiresAt] = useState<string | null>(profile.star_expires_at ?? null);
-  const [showShop, setShowShop] = useState(false);
   const [showAllBadgesModal, setShowAllBadgesModal] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
@@ -92,6 +91,8 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
       if (freshProfile) {
         setFreshScore(freshProfile.score ?? 0);
         setFreshCoins(freshProfile.coins ?? 0);
+        // Sarlavhadagi balans ham serverdagisi bilan bir xil bo'lsin
+        if ((freshProfile.coins ?? 0) !== (profile.coins ?? 0)) updateCoins(freshProfile.coins ?? 0);
         setStarExpiresAt(freshProfile.star_expires_at ?? null);
         if (effectiveFrame !== (profile.active_frame ?? null)) {
           onProfileUpdate?.({ ...freshProfile, active_frame: effectiveFrame });
@@ -198,7 +199,7 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
           </div>
           <div className="absolute inset-x-0 bottom-3 flex justify-center">
             <span className="px-3 py-1 rounded-full bg-slate-950/80 border border-emerald-500/30 text-[11px] font-bold text-emerald-300 whitespace-nowrap">
-              BMI: <span className="font-mono">{look.bmiFormatted}</span> • {t(look.bmiCategoryKey)}
+              {t("bmi_short")}: <span className="font-mono">{look.bmiFormatted}</span> • {t(look.bmiCategoryKey)}
             </span>
           </div>
         </div>
@@ -212,7 +213,7 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
           <p className="text-sm font-semibold text-slate-400 mt-0.5">@{profile?.username || "user"}</p>
           <div className="mt-2.5 flex items-center justify-center gap-2 flex-wrap">
             <button type="button" onClick={() => onNavigate("achievements")} className="min-h-10 px-3 py-1 rounded-full bg-xp/10 border border-xp/25 text-xp text-xs font-bold flex items-center gap-1.5 active:scale-95 cursor-pointer">
-              <Zap size={13} className="fill-xp" /> <span>LVL <span className="font-mono">{lv.level}</span></span> · {levelName(t, lv.level)}
+              <Zap size={13} className="fill-xp" /> <span>{t("lvl_short")} <span className="font-mono">{lv.level}</span></span> · {levelName(t, lv.level)}
             </button>
             {profile.profile_private && (
               <span className="px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 text-[11px] font-semibold flex items-center gap-1">
@@ -242,7 +243,7 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
         {/* Keyingi darajagacha */}
         <div className="relative z-10 mt-3 space-y-1.5">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="font-semibold text-slate-300">LVL <span className="font-mono">{lv.level}</span> → <span className="font-mono">{lv.level + 1}</span></span>
+            <span className="font-semibold text-slate-300">{t("lvl_short")} <span className="font-mono">{lv.level}</span> → <span className="font-mono">{lv.level + 1}</span></span>
             <span className="text-slate-400">{t("profile_level_left").replace("{n}", String(Math.max(0, (lv.next ?? score) - score)))}</span>
           </div>
           <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
@@ -486,18 +487,6 @@ export function ProfilePage({ onNavigate, onUserClick, lang, onProfileUpdate }: 
           profile={profile}
           onProfileUpdate={onProfileUpdate}
           allowDismiss={true}
-        />
-      )}
-
-      {/* Shop Modal */}
-      {showShop && (
-        <CoinShopModal
-          profile={profile}
-          coins={freshCoins}
-          onClose={() => setShowShop(false)}
-          onCoinsChange={(n) => setFreshCoins(n)}
-          onStarPurchased={(newExpiresAt) => setStarExpiresAt(newExpiresAt)}
-          onProfileUpdate={onProfileUpdate}
         />
       )}
 

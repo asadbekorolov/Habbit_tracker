@@ -23,7 +23,9 @@ export async function purchaseShopItem(itemId: string): Promise<number> {
     if (msg.includes('already_owned')) throw new Error(st('svc_already_owned'))
     if (msg.includes('already_active')) throw new Error('already_active') // Do'kon t('store_already_active') ga almashtiradi
     if (msg.includes('unknown_item')) throw new Error(st('svc_unknown_item'))
-    throw new Error(msg || st('svc_purchase_error'))
+    // Texnik xabar (tarmoq, server) foydalanuvchiga ko'rsatilmaydi
+    console.warn('purchase_shop_item', msg)
+    throw new Error(st(/fetch|network|timeout/i.test(msg) ? 'svc_offline' : 'svc_purchase_error'))
   }
   return (data as { coins: number }).coins
 }
@@ -58,7 +60,8 @@ export async function claimBadgeReward(badgeId: string): Promise<{ coins: number
     const msg = error.message || ''
     if (msg.includes('already_claimed')) throw new Error(st('svc_already_claimed'))
     if (msg.includes('not_eligible')) throw new Error(st('svc_not_eligible'))
-    throw new Error(msg || st('svc_claim_error'))
+    console.warn('claim_badge_reward', msg)
+    throw new Error(st(/fetch|network|timeout/i.test(msg) ? 'svc_offline' : 'svc_claim_error'))
   }
   return data as { coins: number; score: number; rewardXp: number; rewardCoins: number }
 }

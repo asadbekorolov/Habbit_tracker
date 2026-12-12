@@ -1373,7 +1373,7 @@ export const ru: Dict = {
   svc_ref_mutual: "Нельзя пригласить друг друга взаимно",
   svc_ref_generic: "Не удалось загрузить данные приглашения",
   ref_applied_toast: "Код приглашения принят! +{n} монет",
-  ref_rule: "Когда друг присоединится — вам +{a}, другу +{b} монет",
+  ref_rule: "Другу сразу +{b} монет, а вам +{a}, когда он 3 дня выполнит привычки",
   ref_modal_title: "Пригласить друзей",
   ref_card_title: "Пригласить друзей",
   ref_card_you: "вам",
@@ -2469,4 +2469,7 @@ export const ru: Dict = {
   reflect_autosave_failed: "Итоги не сохранены — вернитесь к неделе и сохраните снова",
   reflect_save_failed: "Не сохранено. Проверьте интернет и попробуйте снова",
   rt_active_label: "Активна",
+  ref_pending: "ожидается: +{n}",
+  lvl_short: "УР",
+  bmi_short: "ИМТ",
 }

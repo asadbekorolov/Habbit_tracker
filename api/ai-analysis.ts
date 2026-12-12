@@ -137,7 +137,10 @@ export default async function handler(req: any, res: any) {
     if (error) console.error('AI refund failed', userId, error.message)
   }
 
-  const client = new Anthropic() // reads ANTHROPIC_API_KEY
+  // Vercel funksiyani 120 s da to'xtatadi (vercel.json) — undan oldin so'rov
+  // tugasin, aks holda catch ishlamay, yechilgan 200 tanga qaytarilmasdi.
+  // Qayta urinish yo'q: ikkinchi urinish ham 120 s ga sig'maydi.
+  const client = new Anthropic({ timeout: 100_000, maxRetries: 0 }) // reads ANTHROPIC_API_KEY
 
   try {
     const response = await client.beta.messages.create({

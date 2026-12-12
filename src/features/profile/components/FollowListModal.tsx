@@ -90,7 +90,7 @@ export function FollowListModal({ userId, kind, onKindChange, counts, onClose, o
                 <span className="block text-sm font-semibold text-white truncate">{name}</span>
                 {u.username && <span className="block text-[11px] text-slate-400 truncate">@{u.username}</span>}
               </span>
-              <span className="text-[11px] font-bold text-emerald-300 shrink-0">LVL <span className="font-mono">{lv.level}</span></span>
+              <span className="text-[11px] font-bold text-emerald-300 shrink-0">{t("lvl_short")} <span className="font-mono">{lv.level}</span></span>
             </button>
           );
         })

@@ -1373,7 +1373,7 @@ export const en: Dict = {
   svc_ref_mutual: "You can't invite each other",
   svc_ref_generic: "Could not load invite details",
   ref_applied_toast: "Invite code accepted! +{n} coins",
-  ref_rule: "When a friend joins, you get +{a} and your friend gets +{b} coins",
+  ref_rule: "Your friend gets +{b} coins right away; you get +{a} once they complete habits on 3 days",
   ref_modal_title: "Invite friends",
   ref_card_title: "Invite friends",
   ref_card_you: "for you",
@@ -2469,4 +2469,7 @@ export const en: Dict = {
   reflect_autosave_failed: "Reflection not saved — go back to that week and save again",
   reflect_save_failed: "Not saved. Check your connection and try again",
   rt_active_label: "Active",
+  ref_pending: "pending: +{n}",
+  lvl_short: "LVL",
+  bmi_short: "BMI",
 }

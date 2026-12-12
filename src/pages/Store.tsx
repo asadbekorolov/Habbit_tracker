@@ -14,7 +14,7 @@ import {
 import { useUser, useProfile } from "../store/UserContext";
 import { useLang } from "../store/LangContext";
 import {
-  purchaseShopItem, buyStar, isStarActive, getOwnedItemIds,
+  purchaseShopItem, isStarActive, getOwnedItemIds,
   equipCosmetic, getMyProfile, getCosmeticExpiries, cleanupExpiredFrame
 } from "../services/db";
 import { supabase } from "../services/supabase";
@@ -26,6 +26,7 @@ import { AvatarFrame } from "../components/AvatarFrame";
 import type { Profile } from "../services/supabase";
 import { Sheet, sheetBtn } from "../components/Sheet";
 import { canBuyCoins, type Platform } from "../utils/platformPolicy";
+import { queryClient, queryKeys } from "../services/queryClient";
 
 interface StoreProps {
   onProfileUpdate?: (p: Profile) => void;
@@ -135,6 +136,11 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
   const [confirmItem, setConfirmItem] = useState<{ item: ShopItem | any; action: () => Promise<void> } | null>(null);
 
 
+  // Balans profil bilan birga yangilanadi (to'lovdan qaytish, belgilash mukofoti)
+  useEffect(() => {
+    if (profile) setCurrentCoins(profile.coins ?? 0);
+  }, [profile?.coins]);
+
   useEffect(() => {
     if (!profile) return;
     setCurrentCoins(profile.coins ?? 0);
@@ -161,8 +167,16 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
 
   if (!profile) return null;
 
-  const errText = (e: any, fallback: string) =>
-    e?.message === "already_active" ? t("store_already_active") : e?.message || fallback;
+  // Server/tarmoq xabarlari (inglizcha, texnik) foydalanuvchiga ko'rsatilmaydi
+  const errText = (e: any, fallback: string) => {
+    const msg = String(e?.message || "");
+    if (msg === "already_active") return t("store_already_active");
+    if (!msg || /^[a-z0-9_]+$|fetch|network|jwt|violat|permission|function|column|relation|timeout/i.test(msg)) {
+      if (msg) console.warn("store", msg);
+      return fallback;
+    }
+    return msg;
+  };
 
   const glowState = cosmeticState(expiries.get(USERNAME_GLOW_ID));
   const glowDaysLeft = cosmeticDaysLeft(expiries.get(USERNAME_GLOW_ID));
@@ -206,7 +220,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
       setSelectedPack(null);
       setShowTopUpModal(false);
     } catch (e: any) {
-      toast.error(e?.message || t('store_payment_redirect_error'));
+      toast.error(errText(e, t('store_payment_redirect_error')));
     } finally {
       setTopUpProcessing(false);
     }
@@ -223,7 +237,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
       onProfileUpdate?.(updated);
       toast.success(next ? t('store_frame_equipped') : t('store_frame_removed_kept'));
     } catch (e: any) {
-      toast.error(e?.message || t('ep_error'));
+      toast.error(errText(e, t('ep_error')));
     } finally {
       setEquipping(null);
     }
@@ -240,7 +254,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
       onProfileUpdate?.(updated);
       toast.success(next ? t('store_glow_enabled') : t('store_glow_disabled'));
     } catch (e: any) {
-      toast.error(e?.message || t('ep_error'));
+      toast.error(errText(e, t('ep_error')));
     } finally {
       setEquipping(null);
     }
@@ -257,7 +271,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
       onProfileUpdate?.(updated);
       toast.success(next ? t('store_title_equipped') : t('store_title_removed'));
     } catch (e: any) {
-      toast.error(e?.message || t('ep_error'));
+      toast.error(errText(e, t('ep_error')));
     } finally {
       setEquipping(null);
     }
@@ -290,6 +304,8 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
       setCurrentCoins(newBalance);
       updateCoins(newBalance);
       setOwnedIds((prev) => new Set(prev).add(item.id));
+      // Muzlatish/qalqon: odat oynasidagi "qolgan muzlatish" darhol yangilansin
+      if (item.type === "buff") queryClient.invalidateQueries({ queryKey: queryKeys.freezes(profile.id) });
 
       if (item.actionUrl) {
         window.open(item.actionUrl, '_blank');
@@ -297,28 +313,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
 
       toast.success(t('store_item_bought').replace('{name}', item.name));
     } catch (e: any) {
-      toast.error(e?.message || t('store_purchase_error'));
-    } finally {
-      setBuying(null);
-    }
-  }
-
-  async function buyStarBadge() {
-    setBuying("star_badge");
-    try {
-      const newExpiry = await buyStar(profile.id);
-      const nextCoins = currentCoins - 500;
-      setCurrentCoins(nextCoins);
-      updateCoins(nextCoins);
-      setStarExpiresAt(newExpiry);
-
-      const updated = { ...profile, coins: nextCoins, has_star: true, star_expires_at: newExpiry };
-      setProfile(updated);
-      onProfileUpdate?.(updated);
-
-      toast.success(t('store_vip_activated'));
-    } catch (e: any) {
-      toast.error(e?.message || t('ep_error'));
+      toast.error(errText(e, t('store_purchase_error')));
     } finally {
       setBuying(null);
     }
@@ -381,18 +376,6 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
 
   // ITEMS CATALOG
   const BUFF_ITEMS: ShopItem[] = [
-    {
-      id: "streak_repair",
-      category: "buffs",
-      name: t('store_item_restore_name'),
-      desc: t('store_item_restore_desc'),
-      price: 250,
-      icon: RotateCcw,
-      color: "#10B981",
-      colorBg: "rgba(16,185,129,0.1)",
-      colorBorder: "rgba(16,185,129,0.25)",
-      type: "buff",
-    },
     {
       id: "streak_freeze",
       category: "buffs",
@@ -537,11 +520,7 @@ export function Store({ onProfileUpdate, onClose, isModal = false }: StoreProps)
                       type="button"
                       disabled={isBuying}
                       onClick={() => {
-                        if (isStar) {
-                          triggerBuyWithConfirmation(item, buyStarBadge);
-                        } else {
-                          triggerBuyWithConfirmation(item, () => buyItemStandard(item));
-                        }
+                        triggerBuyWithConfirmation(item, () => buyItemStandard(item));
                       }}
                       className="w-full min-h-10 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-95 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md disabled:opacity-50"
                     >

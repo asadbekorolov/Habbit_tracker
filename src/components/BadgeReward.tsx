@@ -32,7 +32,7 @@ export function BadgeRewardPill({
           e.stopPropagation();
           onClaim();
         }}
-        className={`relative inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 text-[11px] font-black shadow-md shadow-amber-500/20 active:scale-95 transition-all disabled:opacity-70 ${className}`}
+        className={`relative inline-flex items-center gap-1 px-3 min-h-9 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 text-[11px] font-black shadow-md shadow-amber-500/20 active:scale-95 transition-all disabled:opacity-70 ${className}`}
       >
         <span className="absolute inset-0 rounded-xl ring-2 ring-amber-300/60 animate-ping pointer-events-none" aria-hidden />
         {busy ? <Loader2 size={12} className="animate-spin" /> : <Coins size={12} />}
