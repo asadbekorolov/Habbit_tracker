@@ -2496,4 +2496,9 @@ export const en: Dict = {
   notif_ref_paid: "Your friend completed habits on 3 days! +{n} coins",
   admin_bonus_too_large: "At most 10 000 at a time",
   admin_bonus_self: "You can’t grant a bonus to yourself",
+  svc_group_too_many_attempts: "Too many wrong codes. Try again tomorrow",
+  family_err_minor_guardian: "Only users aged 16 or older can link as a parent",
+  school_err_teacher_limit: "One teacher can attach up to 10 classes to a school",
+  school_err_owner_only: "Only the class owner can attach it to a school",
+  school_pct_hidden: "Small class — percentage hidden",
 }

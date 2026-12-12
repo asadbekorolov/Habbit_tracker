@@ -1,7 +1,7 @@
 // Maktab reytingi (G16, E7): institution_overview natijasidan sinflar
 // reytingi. Sof funksiyalar — tests/schoolRanking.test.ts.
 export type SchoolClassRow = {
-  group_id: string; name: string; mine?: boolean; members: number;
+  group_id: string; name: string; mine?: boolean; hidden?: boolean; members: number;
   planned: number; done: number; today_planned: number; today_done: number;
 };
 export type RankedClass = SchoolClassRow & { pct: number | null; todayPct: number | null; rank: number | null };

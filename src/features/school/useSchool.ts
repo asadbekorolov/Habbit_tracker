@@ -24,7 +24,7 @@ export function useSchool(t: (k: any) => string, initialId: string | null) {
   const [newName, setNewName] = useState("");
 
   const reload = useCallback(() => {
-    getMySchools().then((l) => { setSchools(l); setLoadError(false); }).catch(() => setLoadError(true));
+    return getMySchools().then((l) => { setSchools(l); setLoadError(false); }).catch(() => setLoadError(true));
   }, []);
   useEffect(() => { reload(); }, [reload]);
 
@@ -44,11 +44,16 @@ export function useSchool(t: (k: any) => string, initialId: string | null) {
       .finally(() => { if (my === reqId.current) setOverviewLoading(false); });
   }, [currentId, days]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadOverview(); }, [loadOverview]);
+  // Maktab almashsa — eskisining nomi/kodi bir lahza ham ko'rinmasin (noto'g'ri kod ulashilmasin)
+  useEffect(() => { setOverview((o) => (o && o.id !== currentId ? null : o)); }, [currentId]);
 
+  // Ref — bir kadrda ikki bosish ham ikkinchi so'rov yubormasin
+  const busyRef = useRef(false);
   async function run(key: string, fn: () => Promise<void>): Promise<boolean> {
-    if (busy) return false;
+    if (busyRef.current) return false;
+    busyRef.current = true;
     setBusy(key);
-    try { await fn(); return true; } catch (e) { toast.error(t(schoolErrKey(e))); return false; } finally { setBusy(null); }
+    try { await fn(); return true; } catch (e) { toast.error(t(schoolErrKey(e))); return false; } finally { busyRef.current = false; setBusy(null); }
   }
 
   const create = () => run("create", async () => {
@@ -56,9 +61,10 @@ export function useSchool(t: (k: any) => string, initialId: string | null) {
     if (name.length < 2) throw new Error("invalid_name");
     const s = await createSchool(name);
     setNewName("");
-    setSelectedId(s.id);
     toast.success(t('school_created'));
-    reload();
+    // Avval ro'yxat yangilansin, keyin tanlansin (aks holda boshqa maktab bir lahza yuklanadi)
+    await reload();
+    setSelectedId(s.id);
   });
 
   const rename = (name: string) => run("rename", async () => {

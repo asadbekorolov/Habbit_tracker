@@ -15,6 +15,7 @@ const ERR: Record<string, string> = {
   invite_limit: 'family_err_invite_limit',
   not_guardian: 'family_err_not_guardian',
   link_not_found: 'family_err_not_guardian',
+  minor_guardian: 'family_err_minor_guardian',
 };
 
 export function useFamily(t: (k: any) => string, initialCode = "") {
@@ -37,8 +38,17 @@ export function useFamily(t: (k: any) => string, initialCode = "") {
   };
 
   const reload = useCallback(() => {
-    getMyFamilyLinks().then((l) => { setLinks(l); setLoadError(false); }).catch(() => setLoadError(true));
+    getMyFamilyLinks().then((l) => {
+      // Ota-ona kodni ishlatib ulandi — eski (ishlatilgan) kod ko'rinib turmasin
+      setLinks((prev) => {
+        if (prev && l.guardians.length > prev.guardians.length) setInvite(null);
+        return l;
+      });
+      setLoadError(false);
+    }).catch(() => setLoadError(true));
   }, []);
+  // Bog'lanish uzilgan (boshqa tomon uzdi) — ro'yxat yangilansin
+  const isGone = (e: unknown) => /link_not_found|not_guardian/.test(String((e as any)?.message || ""));
   useEffect(() => { reload(); }, [reload]);
 
   async function join() {
@@ -84,6 +94,7 @@ export function useFamily(t: (k: any) => string, initialCode = "") {
       reload();
     } catch (e) {
       toast.error(errText(e));
+      if (isGone(e)) reload();
     } finally {
       setRemovingId(null);
     }
@@ -105,6 +116,7 @@ export function useFamily(t: (k: any) => string, initialCode = "") {
       if (childReq.current !== key) return;
       toast.error(errText(e));
       setChild(null);
+      if (isGone(e)) reload();
     } finally {
       if (childReq.current === key) setReportLoading(false);
     }

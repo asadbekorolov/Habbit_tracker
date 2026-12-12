@@ -8,6 +8,8 @@ const MAP: Record<string, string> = {
   not_institution_member: 'school_err_access',
   not_institution_owner: 'school_err_access',
   not_allowed: 'school_err_access',
+  teacher_class_limit: 'school_err_teacher_limit',
+  not_group_admin: 'school_err_owner_only',
 };
 
 export function schoolErrKey(e: any): any {

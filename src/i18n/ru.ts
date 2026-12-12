@@ -2496,4 +2496,9 @@ export const ru: Dict = {
   notif_ref_paid: "Ваш друг 3 дня выполнял привычки! +{n} монет",
   admin_bonus_too_large: "За раз не больше 10 000",
   admin_bonus_self: "Нельзя начислить бонус себе",
+  svc_group_too_many_attempts: "Слишком много неверных кодов. Попробуйте завтра",
+  family_err_minor_guardian: "Подключиться как родитель может только пользователь старше 16 лет",
+  school_err_teacher_limit: "Один учитель может подключить к школе до 10 классов",
+  school_err_owner_only: "Подключить класс к школе может только его владелец",
+  school_pct_hidden: "Маленький класс — процент скрыт",
 }

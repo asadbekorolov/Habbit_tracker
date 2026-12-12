@@ -66,6 +66,15 @@ const ProfilePage = lazy(() => import("./features/profile/ProfilePage").then(m =
 const Achievements = lazy(() => import("./features/profile/Achievements").then(m => ({ default: m.Achievements })));
 const AdminPanel = lazy(() => import("./features/admin/AdminPanel").then(m => ({ default: m.AdminPanel })));
 const GroupsPage = lazy(() => import("./features/groups/GroupsPage").then(m => ({ default: m.GroupsPage })));
+// Kirishdan keyin qaytiladigan sahifa (faqat /family va /school havolalari)
+const POST_LOGIN_KEY = "post_login_redirect";
+function peekPostLogin(): string {
+  try {
+    const saved = sessionStorage.getItem(POST_LOGIN_KEY);
+    if (saved && /^\/(family|school)\?/.test(saved)) return saved;
+  } catch { /* yo'q */ }
+  return "/dashboard";
+}
 const FamilyPage = lazy(() => import("./features/family/FamilyPage").then(m => ({ default: m.FamilyPage })));
 const SchoolPage = lazy(() => import("./features/school/SchoolPage").then(m => ({ default: m.SchoolPage })));
 const EditProfilePage = lazy(() => import("./features/profile/EditProfilePage").then(m => ({ default: m.EditProfilePage })));
@@ -321,7 +330,9 @@ export default function App() {
       }
 
       if (location.pathname === "/login" || location.pathname === "/") {
-        navigate("/dashboard");
+        const next = peekPostLogin();
+        try { sessionStorage.removeItem(POST_LOGIN_KEY); } catch { /* yo'q */ }
+        navigate(next);
       }
       touchLastSeen();
     }
@@ -416,7 +427,9 @@ export default function App() {
     setProfile(p);
     setPrevLevel(getLevel(p.score || 0).level);
     touchLastSeen();
-    navigate("/dashboard");
+    const next = peekPostLogin();
+    try { sessionStorage.removeItem(POST_LOGIN_KEY); } catch { /* yo'q */ }
+    navigate(next);
   };
 
   const handleProfileUpdate = (newProfile: Profile) => {
@@ -496,7 +509,13 @@ export default function App() {
 
   const renderLayout = (contentNode: React.ReactNode) => {
     try {
-      if (!profile) return <Navigate to="/login" replace />;
+      if (!profile) {
+        // Tizimga kirmagan ota-ona /family?code=... havolasini ochdi — kod kirishdan keyin yo'qolmasin
+        if (/^\/(family|school)$/.test(location.pathname) && location.search) {
+          try { sessionStorage.setItem(POST_LOGIN_KEY, location.pathname + location.search); } catch { /* yo'q */ }
+        }
+        return <Navigate to="/login" replace />;
+      }
 
       return (
         <div className="flex min-h-screen w-full bg-background">
@@ -799,7 +818,7 @@ export default function App() {
       {profile && <GroupInviteGate />}
       <Routes>
         <Route path="/login" element={
-          profile ? <Navigate to="/dashboard" replace /> : (
+          profile ? <Navigate to={peekPostLogin()} replace /> : (
             <Suspense fallback={<ScreenSkeleton />}>
               <LoginPage onLogin={handleLogin} onLangChange={handleLangChange} />
             </Suspense>

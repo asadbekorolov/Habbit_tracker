@@ -17,7 +17,7 @@ import type { FamilyPerson } from "../../services/db";
 function Avatar({ p, size = 36 }: { p: Pick<FamilyPerson, "name" | "avatar_color" | "avatar_url">; size?: number }) {
   return (
     <div className="rounded-full flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden"
-      style={{ width: size, height: size, background: p.avatar_color || "var(--color-emerald-400)", color: "#0B0F17" }}>
+      style={{ width: size, height: size, background: p.avatar_color || "var(--color-emerald-400)", color: "var(--primary-foreground)" }}>
       {p.avatar_url ? <img src={p.avatar_url} alt="" style={{ width: size, height: size }} className="object-cover" /> : nameInitials(p.name)}
     </div>
   );
@@ -25,18 +25,22 @@ function Avatar({ p, size = 36 }: { p: Pick<FamilyPerson, "name" | "avatar_color
 
 const STATE_ICON: Record<Exclude<HabitDayState, "off" | "missed">, { icon: typeof Circle; color: string; key: string }> = {
   done: { icon: CheckCircle2, color: "var(--color-emerald-400)", key: "family_state_done" },
-  pending: { icon: Clock, color: "#FBBF24", key: "family_state_pending" },
-  rejected: { icon: XCircle, color: "#F87171", key: "family_state_rejected" },
+  pending: { icon: Clock, color: "var(--color-amber-400)", key: "family_state_pending" },
+  rejected: { icon: XCircle, color: "var(--coral-red)", key: "family_state_rejected" },
   todo: { icon: Circle, color: "var(--muted-foreground)", key: "family_state_todo" },
 };
 
+const fmt = (n: number) => (Number(n) || 0).toLocaleString("en-US").replace(/,/g, " ");
+// "2026-12-12" -> "12.12" (ekran o'quvchi uchun ham)
+const dayLabel = (iso: string) => { const [, m, d] = iso.split("-"); return d && m ? `${d}.${m}` : iso; };
+
 function cellColor(planned: number, done: number): string {
-  if (planned === 0) return "rgba(255,255,255,0.04)";
+  if (planned === 0) return "color-mix(in srgb, var(--foreground) 5%, transparent)";
   const r = done / planned;
   if (r >= 1) return "rgb(var(--brand-light-rgb) / 0.85)";
   if (r >= 0.5) return "rgb(var(--brand-light-rgb) / 0.45)";
-  if (r > 0) return "rgba(251,191,36,0.45)";
-  return "rgba(248,113,113,0.35)";
+  if (r > 0) return "color-mix(in srgb, var(--color-amber-400) 45%, transparent)";
+  return "color-mix(in srgb, var(--coral-red) 35%, transparent)";
 }
 
 function GroupReportCard({ g, t }: { g: GroupSummary; t: (k: any) => string }) {
@@ -51,12 +55,12 @@ function GroupReportCard({ g, t }: { g: GroupSummary; t: (k: any) => string }) {
         </span>
       </div>
       <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-        {t('family_period_done').replace('{done}', String(g.done)).replace('{planned}', String(g.planned)).replace('{n}', String(g.days.length))}
+        {t('family_period_done').replace('{done}', fmt(g.done)).replace('{planned}', fmt(g.planned)).replace('{n}', fmt(g.days.length))}
       </p>
       <div className="grid gap-1 mt-2.5" style={{ gridTemplateColumns: `repeat(${g.days.length}, minmax(0, 1fr))` }}>
         {g.days.map((d) => (
           <div key={d.date} className="h-6 rounded-md" style={{ background: cellColor(d.planned, d.done) }}
-            role="img" title={`${d.date}: ${d.done}/${d.planned}`} aria-label={`${d.date}: ${d.done}/${d.planned}`} />
+            role="img" title={`${dayLabel(d.date)}: ${d.done}/${d.planned}`} aria-label={`${dayLabel(d.date)}: ${d.done}/${d.planned}`} />
         ))}
       </div>
 
@@ -89,7 +93,7 @@ function ChildReportView({ f, t }: { f: FamilyState; t: (k: any) => string }) {
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2.5">
         <button type="button" onClick={() => openChild(null)} aria-label={t('back')}
-          className="w-10 h-10 rounded-xl flex items-center justify-center bg-white/[0.06] shrink-0">
+          className="w-11 h-11 rounded-xl flex items-center justify-center bg-white/[0.06] shrink-0">
           <ArrowLeft size={16} style={{ color: "var(--foreground)" }} />
         </button>
         <Avatar p={child} />
@@ -99,7 +103,7 @@ function ChildReportView({ f, t }: { f: FamilyState; t: (k: any) => string }) {
         </div>
       </div>
       {reportLoading || !report ? (
-        <div className="card-surface p-8 flex justify-center"><Loader2 size={20} className="animate-spin text-emerald-400" /></div>
+        <div className="card-surface p-8 flex justify-center"><Loader2 size={20} className="animate-spin text-emerald-400" role="status" aria-label={t('loading')} /></div>
       ) : report.groups.length === 0 ? (
         <div className="card-surface p-6 flex flex-col items-center gap-2 text-center">
           <GraduationCap size={24} style={{ color: "var(--muted-foreground)" }} />
@@ -127,8 +131,8 @@ function PersonRow({ p, sub, onOpen, onRemove, removing, armed }: {
         </span>
         {onOpen && <ChevronRight size={16} className="shrink-0" style={{ color: "var(--muted-foreground)" }} />}
       </button>
-      <button type="button" onClick={onRemove} disabled={removing} aria-label={t('family_unlink')} title={t('family_unlink')}
-        className={`h-9 rounded-lg flex items-center justify-center gap-1 shrink-0 text-xs font-medium ${armed ? "px-2.5 bg-rose-500/15 text-rose-400" : "w-9"}`}
+      <button type="button" onClick={onRemove} disabled={removing} aria-label={`${armed ? t('family_unlink_confirm') : t('family_unlink')}: ${p.name}`} title={t('family_unlink')}
+        className={`h-11 rounded-lg flex items-center justify-center gap-1 shrink-0 text-xs font-medium ${armed ? "px-2.5 bg-rose-500/15 text-rose-400" : "w-11"}`}
         style={armed ? undefined : { color: "var(--muted-foreground)" }}>
         {removing ? <Loader2 size={14} className="animate-spin" /> : <Unlink size={14} />}
         {armed && !removing && t('family_unlink_confirm')}
@@ -148,13 +152,13 @@ export function FamilyView({ f }: { f: FamilyState }) {
       <div className="card-surface p-8 flex flex-col items-center gap-3">
         <AlertTriangle size={26} style={{ color: "var(--coral-red)" }} />
         <p className="text-sm text-center" style={{ color: "var(--foreground)" }}>{t('family_err_load')}</p>
-        <button type="button" onClick={reload} className="flex items-center gap-1.5 px-4 min-h-10 rounded-xl text-sm font-medium bg-white/5" style={{ color: "var(--foreground)" }}>
+        <button type="button" onClick={reload} className="flex items-center gap-1.5 px-4 min-h-11 rounded-xl text-sm font-medium bg-white/5" style={{ color: "var(--foreground)" }}>
           <RotateCw size={14} /> {t('retry')}
         </button>
       </div>
     );
   }
-  if (!links) return <div className="card-surface p-8 flex justify-center"><Loader2 size={20} className="animate-spin text-emerald-400" /></div>;
+  if (!links) return <div className="card-surface p-8 flex justify-center"><Loader2 size={20} className="animate-spin text-emerald-400" role="status" aria-label={t('loading')} /></div>;
 
   const codeReady = normalizeGuardianCode(code).length === 10;
   return (
@@ -176,7 +180,7 @@ export function FamilyView({ f }: { f: FamilyState }) {
             className="flex-1 min-w-0 h-11 rounded-xl px-3 font-mono text-sm tracking-widest bg-white/[0.05] border border-white/[0.08] outline-none focus:border-emerald-400/40"
             style={{ color: "var(--foreground)" }} />
           <button type="submit" disabled={!codeReady || joining}
-            className="h-11 px-4 rounded-xl flex items-center gap-1.5 text-sm font-semibold shrink-0 bg-emerald-400 text-slate-950 disabled:opacity-40">
+            className="h-11 px-4 rounded-xl flex items-center gap-1.5 text-sm font-semibold shrink-0 bg-emerald-400 disabled:opacity-40" style={{ color: "var(--primary-foreground)" }}>
             {joining ? <Loader2 size={15} className="animate-spin" /> : <Link2 size={15} />} {t('family_link_btn')}
           </button>
         </form>
@@ -200,11 +204,11 @@ export function FamilyView({ f }: { f: FamilyState }) {
             <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>{t('family_code_expires')}</p>
             <div className="flex gap-1.5 w-full">
               <button type="button" onClick={copyInvite}
-                className="flex-1 h-10 rounded-xl flex items-center justify-center gap-1.5 text-xs font-medium bg-white/[0.06]" style={{ color: "var(--foreground)" }}>
+                className="flex-1 h-11 rounded-xl flex items-center justify-center gap-1.5 text-xs font-medium bg-white/[0.06]" style={{ color: "var(--foreground)" }}>
                 <Copy size={14} /> {t('copy')}
               </button>
               <button type="button" onClick={shareInvite}
-                className="flex-1 h-10 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold bg-sky-400/15 text-sky-400 border border-sky-400/30">
+                className="flex-1 h-11 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold bg-sky-400/15 text-sky-400 border border-sky-400/30">
                 <Share2 size={14} /> {t('family_share_btn')}
               </button>
             </div>

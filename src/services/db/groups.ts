@@ -22,6 +22,8 @@ export async function joinGroup(inviteCode: string, _userId?: string): Promise<{
   const { data, error } = await supabase.rpc('join_or_request_group', { p_code: inviteCode })
   // 076: to'la guruh — xato emas, holat (sardorga xabar ketgan)
   if (!error && (data as any)?.status === 'full') throw new Error(st('svc_group_full'))
+  // 087: noto'g'ri kod — holat (urinish saqlanadi)
+  if (!error && (data as any)?.status === 'invalid') throw new Error(st('svc_group_not_found'))
   if (error) {
     const msg = error.message || ''
     if (msg.includes('group_full')) throw new Error(st('svc_group_full'))
@@ -29,6 +31,7 @@ export async function joinGroup(inviteCode: string, _userId?: string): Promise<{
     if (msg.includes('already_member')) throw new Error(st('svc_group_already_member'))
     if (msg.includes('invite_expired')) throw new Error(st('svc_group_invite_expired'))
     if (msg.includes('request_limit')) throw new Error(st('svc_group_request_limit'))
+    if (msg.includes('too_many_attempts')) throw new Error(st('svc_group_too_many_attempts'))
     if (msg.includes('kicked_from_group')) throw new Error(st('svc_group_kicked'))
     throw new Error(st('svc_group_join_error'))
   }

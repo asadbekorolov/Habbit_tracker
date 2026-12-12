@@ -2494,6 +2494,11 @@ export const uz = {
   notif_ref_paid: "Do'stingiz 3 kun odat bajardi! +{n} tanga",
   admin_bonus_too_large: "Bir martada ko‘pi bilan 10 000",
   admin_bonus_self: "O‘zingizga bonus berib bo‘lmaydi",
+  svc_group_too_many_attempts: "Juda ko'p noto'g'ri kod. Ertaga qayta urinib ko'ring",
+  family_err_minor_guardian: "Ota-ona sifatida faqat 16 yoshdan katta foydalanuvchi ulanadi",
+  school_err_teacher_limit: "Bitta o'qituvchi bir maktabga 10 tagacha sinf ulaydi",
+  school_err_owner_only: "Sinfni maktabga faqat uning egasi ulaydi",
+  school_pct_hidden: "Kichik sinf — foiz yashirin",
 }
 
 export type Dict = typeof uz
