@@ -23,7 +23,7 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
   const { t, lang } = useLang();
   const queryClient = useQueryClient();
   const MOODS = [
-    { value: 5, icon: Laugh, label: t('notes_mood_excellent'), color: '#10B981', glow: 'rgba(16,185,129,0.3)' },
+    { value: 5, icon: Laugh, label: t('notes_mood_excellent'), color: 'var(--color-emerald-500)', glow: 'rgb(var(--brand-light-rgb) / 0.3)' },
     { value: 4, icon: Smile, label: t('notes_mood_good'),      color: '#22D3EE', glow: 'rgba(34,211,238,0.3)' },
     { value: 3, icon: Meh,   label: t('notes_mood_normal'),    color: '#FBBF24', glow: 'rgba(245,158,11,0.3)' },
     { value: 2, icon: Frown, label: t('notes_mood_bad'),       color: '#FB923C', glow: 'rgba(249,115,22,0.3)' },
@@ -217,10 +217,10 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
                   className="h-12 flex items-center justify-center rounded-2xl transition-all duration-200 active:scale-95 border"
                   style={{
                     background: mood === m.value
-                      ? `${m.color}33`
+                      ? `color-mix(in srgb, ${m.color} 20%, transparent)`
                       : "rgba(255,255,255,0.03)",
                     borderColor: mood === m.value
-                      ? `${m.color}66`
+                      ? `color-mix(in srgb, ${m.color} 40%, transparent)`
                       : "rgba(255,255,255,0.05)",
                     boxShadow: mood === m.value ? `0 0 15px ${m.glow}` : "none",
                     opacity: isReadOnly && mood !== m.value ? 0.5 : 1,
@@ -307,7 +307,7 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
             background: isReadOnly
               ? "rgba(255,255,255,0.06)"
               : saved ? "rgb(var(--brand-light-rgb) / 0.15)" : "var(--color-emerald-400)",
-            color: isReadOnly ? "var(--muted-foreground)" : saved ? "var(--color-emerald-400)" : "#0B0F17",
+            color: isReadOnly ? "var(--muted-foreground)" : saved ? "var(--color-emerald-400)" : "var(--primary-foreground)",
             border: !isReadOnly && saved ? "1px solid rgb(var(--brand-light-rgb) / 0.4)" : "none",
             opacity: saving ? 0.7 : 1,
           }}

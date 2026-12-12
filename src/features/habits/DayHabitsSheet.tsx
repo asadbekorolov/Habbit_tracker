@@ -6,6 +6,7 @@ import { Modal } from "../../components/Modal";
 import { QuickLogModal } from "../../components/QuickLogModal";
 import { HabitItem } from "./components/HabitItem";
 import { NumericMetrics } from "./NumericMetrics";
+import { LoadErrorCard, ListSkeleton } from "../../components/LoadErrorCard";
 import { useHabitDay } from "../../hooks/useHabitDay";
 import { useFailReasonFlow } from "./useFailReasonFlow";
 import { isMeasurable } from "../../utils/habitMetrics";
@@ -47,6 +48,11 @@ export function DayHabitsSheet({ profile, date, onClose, onOpenHabit }: DayHabit
           {day.locked ? t("journal_day_readonly") : t("journal_day_open")}
         </div>
 
+        {day.isError && <LoadErrorCard onRetry={day.retry} retrying={day.isRefetching} />}
+        {!day.isError && day.isLoading && <ListSkeleton rows={2} />}
+        {!day.isError && !day.isLoading && day.habits.length === 0 && (
+          <p className="text-sm text-center py-4" style={{ color: "var(--muted-foreground)" }}>{t("dash_no_habits")}</p>
+        )}
         <div className="space-y-2.5">
           {[...day.scheduled, ...day.unscheduled].map((habit) => (
             <HabitItem

@@ -529,7 +529,7 @@ function BlockRow({ routine, daysLabel, onEdit, onDelete, onActive, t }: {
           </span>
         </span>
       </button>
-      <Switch checked={routine.is_active} onChange={onActive} label={t("rt_paused")} />
+      <Switch checked={routine.is_active} onChange={onActive} label={t("rt_active_label")} />
       <button type="button" onClick={onDelete} aria-label={t("delete")} className="w-10 h-10 -mr-1.5 shrink-0 flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-400">
         <Trash2 size={15} />
       </button>

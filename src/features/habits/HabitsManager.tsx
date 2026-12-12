@@ -12,6 +12,7 @@ import {
 import { RoutinesManager } from "./RoutinesManager";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { addHabit, deleteHabit, restoreHabit, updateHabit } from "../../services/db";
+import { LoadErrorCard } from "../../components/LoadErrorCard";
 import { supabase } from "../../services/supabase";
 import { tashkentTodayAnchor, toDateStr } from "../../utils/date";
 import { sortByOrder, setHabitOrder } from "../../utils/habitOrder";
@@ -92,7 +93,9 @@ export function HabitsManager({}: HabitsManagerProps) {
   const { t } = useLang();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: habitsData, isLoading: queryLoading } = useHabitsQuery(profile.id);
+  const { data: habitsData, isLoading: queryLoading, isError: queryError, isFetching: queryFetching, refetch: refetchHabits } = useHabitsQuery(profile.id);
+  // Yuklanmadi va keshda ham yo'q — "odat yo'q" emas, xato va qayta urinish
+  const loadFailed = queryError && !habitsData;
   const addHabitMutation = useAddHabit();
   const habitMutations = useHabitMutations(profile.id);
 
@@ -510,6 +513,7 @@ export function HabitsManager({}: HabitsManagerProps) {
         })()}
       </Sheet>
 
+      {loadFailed ? <LoadErrorCard onRetry={() => void refetchHabits()} retrying={queryFetching} /> : (<>
       {/* Positive habits */}
       <div className="card-surface p-6">
         <div className="flex items-center gap-2 mb-4">
@@ -561,6 +565,7 @@ export function HabitsManager({}: HabitsManagerProps) {
           )
         }
       </div>
+      </>)}
 
       {/* Unified CTA Button to Journal - Vibrant Emerald Hero */}
       <button

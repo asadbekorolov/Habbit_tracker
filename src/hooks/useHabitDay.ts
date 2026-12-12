@@ -148,6 +148,10 @@ export function useHabitDay(uid: string, date: string) {
     streaks,
     locked,
     isLoading: habitsQ.isPending || dayQ.isPending,
+    /** Yuklanmadi (keshda ham yo'q) — bo'sh holat emas, xato ko'rsatiladi */
+    isError: (habitsQ.isError && !habitsQ.data) || (dayQ.isError && !dayQ.data),
+    isRefetching: habitsQ.isFetching || dayQ.isFetching,
+    retry: () => { void habitsQ.refetch(); void dayQ.refetch(); },
     toggleDone,
     toggleFail,
     failWithReason,

@@ -32,8 +32,10 @@ export function getHabitReminder(habitId: string): string | null {
 
 export async function setHabitReminder(habitId: string, habitName: string, time: string | null) {
   if (time) {
+    // Ruxsat berilmasa eslatma ishlamaydi — "yoqilgan" deb saqlamaymiz
+    const granted = await notificationService.initNotifications();
+    if (!granted) throw new Error('notif_denied');
     try { localStorage.setItem(reminderKey(habitId), time); } catch { /* yo'q */ }
-    await notificationService.initNotifications();
     await notificationService.scheduleHabitReminder(habitId, habitName, time);
   } else {
     try { localStorage.removeItem(reminderKey(habitId)); } catch { /* yo'q */ }
@@ -73,7 +75,8 @@ export function useHabitMutations(uid: string) {
       ...(data.type ? { type: data.type } : {}),
     } as any);
     habitCache.updated(queryClient, uid, { ...updated, id: habitId });
-    await setHabitReminder(habitId, data.name, data.reminder || null);
+    // Odat allaqachon saqlandi — eslatma qo'yilmasa (ruxsat yo'q) tahrir xato emas
+    await setHabitReminder(habitId, data.name, data.reminder || null).catch((e) => console.warn('reminder', e));
     return updated;
   }
 

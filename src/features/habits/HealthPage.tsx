@@ -37,6 +37,10 @@ const getCustomDayIndex = (date: Date) => {
   return jsDay === 6 ? 0 : jsDay + 1;
 };
 
+// Raqamlar loyiha bo'ylab bir xil: minglar bo'sh joy bilan (10 000)
+const fmtNum = (n: number) => Math.round(n).toLocaleString("en-US").replace(/,/g, " ");
+const fmtHM = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
 /**
  * Salomatlik ko'rsatkichini odat birligiga o'tkazadi. Birlik mos kelmasa —
  * null (noto'g'ri qiymat yozilmasin: qadamlar "daqiqa"ga, litr "stakan"ga emas).
@@ -74,7 +78,7 @@ export function HealthPage({}: HealthPageProps) {
       key: "steps" as Metric,
       label: t('health_steps_title'),
       icon: Footprints,
-      color: "#10B981",
+      color: "var(--color-emerald-500)", // urg'u rangiga ergashadi
       unit: t('health_steps_unit'),
       goal: 10000,
       max: 25000,
@@ -86,7 +90,7 @@ export function HealthPage({}: HealthPageProps) {
       label: t('health_water_balance'),
       icon: Droplets,
       color: "#06B6D4",
-      unit: "L",
+      unit: t('health_unit_l'),
       goal: 2.5,
       max: 5,
       step: 0.1,
@@ -131,7 +135,7 @@ export function HealthPage({}: HealthPageProps) {
       label: t('health_heart_rate'),
       icon: HeartPulse,
       color: "#F43F5E",
-      unit: "BPM",
+      unit: t('health_unit_bpm'),
       goal: 72,
       max: 200,
       step: 1,
@@ -344,6 +348,8 @@ export function HealthPage({}: HealthPageProps) {
 
     } catch (e) {
       console.error("Failed to load health data:", e);
+      // Keshdagi qiymatlar ko'rinib turadi, lekin foydalanuvchi bilsin
+      toast.error(t('load_failed_title'), { description: t('load_failed_sub') });
     } finally {
       if (!silentSync) setLoading(false);
     }
@@ -502,7 +508,7 @@ export function HealthPage({}: HealthPageProps) {
         <div className="flex justify-center -mt-2">
           <span className="text-[10px] font-bold bg-emerald-950/60 text-emerald-400 px-3 py-1 rounded-full flex items-center gap-1.5 border border-emerald-500/20 shadow-sm">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            Samsung Health · <span className="font-mono">{lastSynced.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            {t('health_synced_at')} · <span className="font-mono">{fmtHM(lastSynced)}</span>
           </span>
         </div>
       )}
@@ -531,9 +537,9 @@ export function HealthPage({}: HealthPageProps) {
 
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-bold font-mono text-white tracking-tight">
-              {stepsVal.toLocaleString("uz-UZ")}
+              {fmtNum(stepsVal)}
             </span>
-            <span className="text-xs font-mono text-slate-400">
+            <span className="text-xs text-slate-400">
               {t('health_steps_goal')}
             </span>
           </div>
@@ -568,8 +574,8 @@ export function HealthPage({}: HealthPageProps) {
                 <span className="text-2xl font-bold font-mono text-white tracking-tight">
                   {waterVal.toFixed(1)}
                 </span>
-                <span className="text-xs font-mono text-slate-400">
-                  / 2.5 L
+                <span className="text-xs text-slate-400">
+                  / <span className="font-mono">2.5</span> {t('health_unit_l')}
                 </span>
               </div>
               <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden mt-2">
@@ -593,16 +599,16 @@ export function HealthPage({}: HealthPageProps) {
               <button
                 type="button"
                 onClick={() => handleQuickWaterAdd(0.25)}
-                className="flex-1 min-h-10 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 font-mono text-xs font-bold active:scale-95 transition-all cursor-pointer text-center"
+                className="flex-1 min-h-10 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 text-xs font-bold active:scale-95 transition-all cursor-pointer text-center"
               >
-                +0.25 L
+                <span className="font-mono">+0.25</span> {t('health_unit_l')}
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickWaterAdd(0.5)}
-                className="flex-1 min-h-10 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 font-mono text-xs font-bold active:scale-95 transition-all cursor-pointer text-center"
+                className="flex-1 min-h-10 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 text-xs font-bold active:scale-95 transition-all cursor-pointer text-center"
               >
-                +0.5 L
+                <span className="font-mono">+0.5</span> {t('health_unit_l')}
               </button>
             </div>
           </div>
@@ -745,8 +751,9 @@ export function HealthPage({}: HealthPageProps) {
               <div>
                 <span className="text-lg font-bold font-mono text-white">
                   {values.heart_rate !== null && values.heart_rate !== undefined
-                    ? `${values.heart_rate} BPM`
-                    : "-- BPM"}
+                    ? values.heart_rate
+                    : "--"}
+                  <span className="text-xs font-sans font-semibold text-slate-400 ml-1">{t('health_unit_bpm')}</span>
                 </span>
                 <p className="text-[10px] text-slate-400 mt-0.5">
                   {t('health_heart_norm')}
@@ -800,7 +807,7 @@ export function HealthPage({}: HealthPageProps) {
                 {day.steps > 0 ? (
                   <span className="text-[10px] text-emerald-400 font-mono mb-1 font-bold">
                     {activeMetric === 'steps'
-                      ? (day.steps > 999 ? `${(day.steps / 1000).toFixed(1)}k` : day.steps)
+                      ? (day.steps > 999 ? `${(day.steps / 1000).toFixed(1)}${t('health_unit_k')}` : day.steps)
                       : (day.steps % 1 === 0 ? day.steps : day.steps.toFixed(1))}
                   </span>
                 ) : (
@@ -861,7 +868,7 @@ export function HealthPage({}: HealthPageProps) {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-white truncate">{habit.name}</p>
                   <p className="text-[10px] text-slate-400 mt-0.5">
-                    {metric.label}: {val !== null ? <span className="font-mono">{val} {metric.unit}</span> : t('hab_not_entered')}
+                    {metric.label}: {val !== null ? <><span className="font-mono">{val}</span> {metric.unit}</> : t('hab_not_entered')}
                   </p>
                 </div>
                 <button
@@ -870,7 +877,7 @@ export function HealthPage({}: HealthPageProps) {
                   disabled={isDone || val === null || isAutoFilling}
                   className="flex items-center gap-1.5 px-3 min-h-10 rounded-xl text-[10px] font-bold uppercase tracking-wider shrink-0 transition-all border cursor-pointer"
                   style={{
-                    background: isDone ? "rgb(var(--brand-rgb)/0.15)" : val === null ? "rgba(255,255,255,0.05)" : `${metric.color}20`,
+                    background: isDone ? "rgb(var(--brand-rgb)/0.15)" : val === null ? "rgba(255,255,255,0.05)" : `color-mix(in srgb, ${metric.color} 13%, transparent)`,
                     color: isDone ? "var(--brand)" : val === null ? "var(--muted-foreground)" : metric.color,
                     borderColor: isDone ? "rgb(var(--brand-rgb)/0.3)" : "transparent",
                     opacity: isAutoFilling ? 0.6 : 1,
@@ -923,7 +930,7 @@ export function HealthPage({}: HealthPageProps) {
                   aria-label={activeEditingMetricDef.label}
                   className="bg-transparent border-none outline-none text-4xl font-bold text-white text-center w-48 font-mono placeholder:text-slate-600"
                 />
-                <span className="text-sm font-bold text-slate-400 uppercase font-mono">{activeEditingMetricDef.unit}</span>
+                <span className="text-sm font-bold text-slate-400">{activeEditingMetricDef.unit}</span>
               </div>
               <div className="h-1 w-16 rounded-full bg-emerald-500/30" />
             </div>
@@ -940,25 +947,25 @@ export function HealthPage({}: HealthPageProps) {
                 className="w-full accent-emerald-500 h-2 bg-slate-800 rounded-lg cursor-pointer"
               />
               <div className="flex justify-between text-[10px] font-bold text-slate-400 uppercase">
-                <span className="font-mono">0 {activeEditingMetricDef.unit}</span>
-                <span>{t('health_max')} <span className="font-mono">{activeEditingMetricDef.max} {activeEditingMetricDef.unit}</span></span>
+                <span><span className="font-mono">0</span> {activeEditingMetricDef.unit}</span>
+                <span>{t('health_max')} <span className="font-mono">{activeEditingMetricDef.max}</span> {activeEditingMetricDef.unit}</span>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2 justify-center">
               {activeEditingMetricDef.key === 'heart_rate' && [65, 72, 80, 90].map(v => (
                 <button key={v} type="button" onClick={() => setTempVal(v)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
-                  {v} BPM
+                  {v} {t('health_unit_bpm')}
                 </button>
               ))}
               {activeEditingMetricDef.key === 'water_glasses' && [0.25, 0.5, 1].map(v => (
                 <button key={v} type="button" onClick={() => setTempVal(prev => Math.round(((typeof prev === 'number' ? prev : 0) + v) * 10) / 10)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
-                  +{v >= 1 ? `${v}L` : `${v*1000}ml`}
+                  +{v >= 1 ? `${v} ${t('health_unit_l')}` : `${v * 1000} ${t('health_unit_ml')}`}
                 </button>
               ))}
               {activeEditingMetricDef.key === 'steps' && [500, 1000, 5000].map(v => (
                 <button key={v} type="button" onClick={() => setTempVal(prev => (typeof prev === 'number' ? prev : 0) + v)} className="min-h-10 px-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs font-mono font-bold text-slate-300 active:scale-95 transition-all cursor-pointer">
-                  +{v.toLocaleString()}
+                  +{fmtNum(v)}
                 </button>
               ))}
               {activeEditingMetricDef.key === 'sleep_hours' && [0.5, 1, 7.5].map(v => (

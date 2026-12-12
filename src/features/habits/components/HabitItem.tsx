@@ -129,11 +129,11 @@ export function HabitItem({ habit, entry, streak, onCheck, onFail, onOpen, locke
 
         {measurable && (
           <div className="mt-1.5 space-y-1">
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+            <div className="flex items-center justify-between text-[10px] text-slate-400">
               <span>
-                <span className={done ? "text-emerald-400 font-bold" : "text-slate-200 font-bold"}>{value}</span> / {target} {unit}
+                <span className="font-mono"><span className={done ? "text-emerald-400 font-bold" : "text-slate-200 font-bold"}>{value}</span> / {target}</span> {unit}
               </span>
-              <span>{progressPct(value, target)}%</span>
+              <span className="font-mono">{progressPct(value, target)}%</span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
               <div
@@ -161,7 +161,7 @@ export function HabitItem({ habit, entry, streak, onCheck, onFail, onOpen, locke
           ) : (
             <>
               <span className="flex items-center gap-1 text-[10px] font-mono font-bold text-indigo-300 bg-indigo-500/10 px-1.5 py-0.5 rounded-md">
-                <Zap className="w-3 h-3" /> +{reward.xp} XP
+                <Zap className="w-3 h-3" /> +{reward.xp} <span className="font-sans">{t("profile_stat_xp")}</span>
               </span>
               <span className="flex items-center gap-1 text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-md">
                 <Coins className="w-3 h-3" /> +{reward.coins}

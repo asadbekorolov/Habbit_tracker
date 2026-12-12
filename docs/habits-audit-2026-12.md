@@ -34,12 +34,25 @@ kesh, sana), interfeys. Har bir topilma kodda qayta tasdiqlangan.
   — birlik mos kelmasa avtomatik to'ldirilmaydi, litr → stakan aylantiriladi;
   maqsadga yetmasa "qiymat yozildi" deyiladi.
 
+## 2-qism (1.1.4) — interfeys qoldiqlari, tuzatildi
+- Salomatlik: birliklar (L, ml, zarba/daq, k) tarjimada; raqamlar `10 000`;
+  "Samsung Health" o'rniga "Sinxronlandi"; qadamlar rangi urg'u rangiga ergashadi;
+  yuklash xatosi xabar bilan.
+- Brend ranglari: DailyNotes, WeeklyReflection — `var(--color-emerald-*)`,
+  `--primary-foreground`.
+- Yuklash xatolari: bosh sahifa, odatlar ro'yxati, kun oynasi — `LoadErrorCard`
+  (qayta urinish) va yuklanish shakli; kun oynasida "odat yo'q" holati.
+- Kun oynasi slayderlari avtomatik saqlanadi (yopilganda ham); yuklanmasa tahrir yopiq.
+- Haftalik sarhisob: hafta almashganda saqlanmagan matn saqlanadi; yuklanmasa
+  tahrir yopiq; xato matni tarjimada.
+- Eslatma: bildirishnomaga ruxsat bo'lmasa "yoqilgan" bo'lib qolmaydi; muzlatish
+  xatolari (`already_frozen`, `date_not_allowed`) tushunarli.
+- Mayda: kalendar legendasi tor ekranda o'raladi; maqsad birligi tarjimada;
+  `font-mono` faqat raqamlarda; rejim kalitining a11y yorlig'i "Faol";
+  odat qo'shishda ikki marta chiqadigan xabar; ishlatilmaydigan
+  `MinimalDashboardHeader` o'chirildi.
+
 ## Qoldi (keyingi bosqich)
-- Salomatlik sahifasi: birliklar ("L", "BPM", "ml") va `toLocaleString("uz-UZ")`
-  tarjimasiz; "Samsung Health" nomi.
-- Brend rangi hex bilan (`#10B981`, `#0B0F17`) — HealthPage, DailyNotes, WeeklyReflection.
-- Yuklash xatolari bo'sh ro'yxatga o'xshaydi (HabitsManager, Dashboard, NumericMetrics).
-- WeeklyReflection: hafta almashganda yozilgan matn yo'qoladi.
-- Eslatma tugmasi xato bo'lsa ham "yoqilgan" ko'rinadi (HabitDetailModal).
 - Bir nechta brauzer oynasida oflayn navbat bir-birini bosib ketishi mumkin (faqat veb).
-- `MinimalDashboardHeader.tsx` ishlatilmaydi — o'chirish mumkin.
+- Bosiladigan `div`lar klaviatura bilan ishlamaydi (HealthPage kartalari, ActiveRoutinePill).
+- Odat ro'yxatidagi xom server xabarlari (`e.message`) — RoutinesManager, useAddHabit.

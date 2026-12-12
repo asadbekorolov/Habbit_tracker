@@ -2454,6 +2454,19 @@ export const uz = {
   gp_games: "Ortiqcha o'yin",
   gp_shopping: "Keraksiz xarid",
   hab_health_value_recorded: "Qiymat yozildi: {value} / {target}",
+  health_unit_l: "L",
+  health_unit_ml: "ml",
+  health_unit_bpm: "zarba/daq",
+  health_unit_k: "k",
+  health_synced_at: "Sinxronlandi",
+  load_failed_title: "Ma'lumot yuklanmadi",
+  load_failed_sub: "Internetni tekshirib, qayta urinib ko'ring",
+  hd_reminder_denied: "Bildirishnomalarga ruxsat berilmagan — telefon sozlamalarida IDROK uchun yoqing",
+  hd_reminder_failed: "Eslatmani qo'yib bo'lmadi",
+  hd_freeze_already: "Bu kun allaqachon muzlatilgan",
+  reflect_autosave_failed: "Sarhisob saqlanmadi — haftaga qaytib, qayta saqlang",
+  reflect_save_failed: "Saqlanmadi. Internetni tekshirib, qayta urinib ko'ring",
+  rt_active_label: "Faol",
 }
 
 export type Dict = typeof uz

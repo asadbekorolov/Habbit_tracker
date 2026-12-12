@@ -5,7 +5,6 @@ import { useTashkentDay } from "../../hooks/useTashkentDay";
 import { isMeasurable } from "../../utils/habitMetrics";
 import type { Habit, Profile } from "../../services/supabase";
 import { useProfile } from "../../store/UserContext";
-import { toast } from "sonner";
 import { useLang } from "../../store/LangContext";
 import { useHabitDay } from "../../hooks/useHabitDay";
 import { useFailReasonFlow } from "../habits/useFailReasonFlow";
@@ -20,6 +19,7 @@ import { cleanHabitName } from "../../components/HabitIcon";
 import { HabitItem } from "../habits/components/HabitItem";
 import { QuickLogModal } from "../../components/QuickLogModal";
 import { EmptyState } from "../../components/EmptyState";
+import { LoadErrorCard, ListSkeleton } from "../../components/LoadErrorCard";
 import { StreakRiskCard } from "../../components/streak/StreakRiskCard";
 import { useDayStreak } from "../../hooks/useDayStreak";
 // Modallar faqat kerak bo'lganda yuklanadi — asosiy bundle'dan chiqarilgan.
@@ -112,7 +112,7 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
       console.error("Failed to add habit to DB:", e);
       throw new Error(t("habits_add_error"));
     }
-    toast.success(t("habit_added").replace("{name}", habitData.name));
+    // Muvaffaqiyat xabarini useAddHabit o'zi ko'rsatadi (ikki marta chiqardi)
   };
 
   const keptNegative = day.negative.filter((h) => day.entryOf(h.id).status === "done").length;
@@ -211,7 +211,11 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
             </div>
           </div>
 
-          {!day.isLoading && day.positive.length === 0 && day.negative.length === 0 ? (
+          {day.isError ? (
+            <LoadErrorCard onRetry={day.retry} retrying={day.isRefetching} />
+          ) : day.isLoading ? (
+            <ListSkeleton />
+          ) : day.positive.length === 0 && day.negative.length === 0 ? (
             <EmptyState title={t("dash_no_habits")} subtitle={t("dash_no_habits_sub")} icon={ClipboardList} />
           ) : (
             <div className="space-y-2.5">

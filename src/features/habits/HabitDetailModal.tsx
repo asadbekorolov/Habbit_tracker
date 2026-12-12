@@ -189,6 +189,8 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
     } catch (e: any) {
       const msg = String(e?.message || "");
       if (msg.includes("no_freezes_left")) toast.info(t("hd_freeze_none_left"));
+      else if (msg.includes("already_frozen")) toast.info(t("hd_freeze_already"));
+      else if (msg.includes("date_not_allowed")) toast.error(t("log_locked_error"));
       else if (msg.includes("use_streak_freeze") || e?.code === "PGRST202") toast.error(t("hd_freeze_server_old"));
       else toast.error(t("hd_freeze_error"), { description: msg });
       queryClient.invalidateQueries({ queryKey: ["freezes", userId] });
@@ -201,12 +203,15 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
   const [reminder, setReminder] = useState<string | null>(() => getHabitReminder(live.id));
   const [reminderPickerOpen, setReminderPickerOpen] = useState(false);
   const saveReminder = async (time: string | null) => {
+    const prev = reminder;
     setReminder(time);
     try {
       await setHabitReminder(live.id, cleanHabitName(live.name), time);
       if (time) toast.success(t("hd_reminder_saved"));
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      // Qo'yilmadi — tugma haqiqiy holatga qaytadi
+      setReminder(prev);
+      toast.error(t(String(e?.message).includes("notif_denied") ? "hd_reminder_denied" : "hd_reminder_failed"));
     }
   };
 
@@ -313,7 +318,7 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
               )
             )}
           </div>
-          <div className="flex items-center gap-3 text-[10px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] text-slate-400">
             <Legend cls="bg-emerald-500" label={t("hd_legend_done")} />
             <Legend cls="bg-rose-500/80" label={t("hd_legend_fail")} />
             <Legend cls="bg-sky-500/40 border border-sky-400/50" label={t("hd_legend_freeze")} />
@@ -517,7 +522,7 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
           </div>
           {measurable && (
             <p className="text-[11px] text-slate-400">
-              {t("hd_target").replace("{n}", String(target)).replace("{unit}", live.unit || t("minutes"))}
+              {t("hd_target").replace("{n}", String(target)).replace("{unit}", live.unit ? unitLabel(t, live.unit) : t("minutes"))}
             </p>
           )}
         </section>
@@ -542,7 +547,7 @@ function Kpi({ icon: Icon, color, label, value, sub }: { icon: React.ElementType
     <div className="rounded-2xl border border-slate-800 bg-slate-950/40 p-2.5 text-center">
       <Icon className={`w-4 h-4 mx-auto ${color}`} />
       <p className="font-mono text-base font-bold text-white mt-1 leading-tight">{value}</p>
-      {sub && <p className="font-mono text-[10px] text-slate-400">{sub}</p>}
+      {sub && <p className="text-[10px] text-slate-400">{sub}</p>}
       <p className="text-[10px] text-slate-400 mt-0.5 leading-tight">{label}</p>
     </div>
   );

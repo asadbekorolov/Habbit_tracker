@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, ChevronDown, Save, Sparkles, TrendingUp, Lock, AlertTriangle, NotebookPen, CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
+import { ChevronLeft, ChevronRight, ChevronDown, Save, Sparkles, TrendingUp, Lock, AlertTriangle, NotebookPen, CheckCircle2, RotateCw } from "lucide-react";
 import { getWeeklyReflection, upsertWeeklyReflection } from "../../services/db";
 import type { Profile } from "../../services/supabase";
 import { tashkentTodayAnchor, getTashkentHour, toDateStr } from "../../utils/date";
@@ -48,6 +49,10 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
+  // Yuklanmadi — tahrir yopiq (bo'sh maydonlar serverdagini bosib ketmasin)
+  const [loadFailed, setLoadFailed] = useState(false);
+  // Serverdagi (oxirgi yuklangan/saqlangan) matn — o'zgarganini bilish uchun
+  const loadedRef = useRef({ wentWell: "", improveNext: "" });
 
   const isCurrentWeek = weekStart === todayWeekStart;
   const isFutureWeek = weekStart > todayWeekStart;
@@ -61,19 +66,22 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
   const isWeekendWindow = tkWeekday === 0 || (tkWeekday === 6 && tkHour >= 18);
   const isPastWeek = !isCurrentWeek;
   const isTimeLocked = isCurrentWeek && !isWeekendWindow;
-  const isReadOnly = isPastWeek || isTimeLocked;
+  const isReadOnly = isPastWeek || isTimeLocked || loadFailed;
 
   const loadReflection = useCallback(async () => {
     setLoading(true);
     setSaved(false);
+    setLoadFailed(false);
     try {
       const data = await getWeeklyReflection(profile.id, weekStart);
+      loadedRef.current = { wentWell: data?.went_well || "", improveNext: data?.improve_next || "" };
       setWentWell(data?.went_well || "");
       setImproveNext(data?.improve_next || "");
       if (weekStart === todayWeekStart) setThisWeekWritten(!!(data?.went_well?.trim() || data?.improve_next?.trim()));
     } catch {
       setWentWell("");
       setImproveNext("");
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -81,7 +89,19 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
 
   useEffect(() => { loadReflection(); }, [loadReflection]);
 
+  // Hafta almashganda yozilgan, lekin saqlanmagan matn yo'qolmasin
+  function saveIfDirty() {
+    if (isReadOnly || loading) return;
+    const l = loadedRef.current;
+    if (l.wentWell === wentWell && l.improveNext === improveNext) return;
+    const ws = weekStart, a = wentWell, b = improveNext;
+    upsertWeeklyReflection(profile.id, ws, a, b)
+      .then(() => { if (ws === todayWeekStart) setThisWeekWritten(!!(a.trim() || b.trim())); })
+      .catch(() => toast.error(t('reflect_autosave_failed')));
+  }
+
   function prevWeek() {
+    saveIfDirty();
     const d = new Date(weekStart + "T00:00:00");
     d.setDate(d.getDate() - 7);
     setWeekStart(toDateStr(d));
@@ -89,6 +109,7 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
 
   function nextWeek() {
     if (isCurrentWeek) return;
+    saveIfDirty();
     const d = new Date(weekStart + "T00:00:00");
     d.setDate(d.getDate() + 7);
     const next = toDateStr(d);
@@ -101,11 +122,13 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
     setSaveError("");
     try {
       await upsertWeeklyReflection(profile.id, weekStart, wentWell, improveNext);
+      loadedRef.current = { wentWell, improveNext };
       setThisWeekWritten(!!(wentWell.trim() || improveNext.trim()));
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (e: any) {
-      setSaveError(e?.message || t('err_loading'));
+      console.warn('reflection save', e?.message);
+      setSaveError(t('reflect_save_failed'));
     }
     finally { setSaving(false); }
   }
@@ -293,7 +316,7 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
           background: isReadOnly
             ? "rgba(255,255,255,0.06)"
             : saved ? ("rgb(var(--brand-light-rgb) / 0.15)") : "var(--color-emerald-400)",
-          color: isReadOnly ? "var(--muted-foreground)" : saved ? "var(--color-emerald-400)" : "#0B0F17",
+          color: isReadOnly ? "var(--muted-foreground)" : saved ? "var(--color-emerald-400)" : "var(--primary-foreground)",
           border: !isReadOnly && saved ? "1px solid rgb(var(--brand-light-rgb) / 0.4)" : "none",
           opacity: saving ? 0.7 : 1,
         }}
@@ -301,6 +324,13 @@ export function WeeklyReflection({ profile }: WeeklyReflectionProps) {
         {isReadOnly ? <Lock size={15} /> : <Save size={15} />}
         {isReadOnly ? (isPastWeek ? t('reflect_readonly_locked') : t('reflect_time_locked_btn')) : saving ? t('notes_saving') : saved ? t('notes_saved') : t('reflect_save_btn')}
       </button>
+      {loadFailed && !loading && (
+        <button type="button" onClick={() => void loadReflection()}
+          className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 text-[12px] font-semibold"
+          style={{ color: "var(--color-emerald-400)" }}>
+          <RotateCw size={13} /> {t('groups_load_failed_retry')}
+        </button>
+      )}
       {saveError && (
         <p className="text-xs text-center" style={{ color: "var(--coral-red)" }}><AlertTriangle size={12} className="inline-block shrink-0 align-[-2px] mr-1" />{saveError}</p>
       )}
