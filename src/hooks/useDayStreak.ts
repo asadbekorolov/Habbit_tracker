@@ -4,6 +4,7 @@
 import { useMemo } from 'react';
 import { useAllTimeLogsQuery, useDayLogsQuery, useFreezeInfoQuery, useHabitsQuery } from './queries';
 import { addDays, getTashkentToday, isTashkentDateOpen } from '../utils/date';
+import { useTashkentDay } from './useTashkentDay';
 import { computeDayStreak, isScheduledOn, type DayStreak } from '../utils/streaks';
 
 export interface DayStreakState extends DayStreak {
@@ -12,7 +13,7 @@ export interface DayStreakState extends DayStreak {
 }
 
 export function useDayStreak(uid: string | null | undefined): DayStreakState {
-  const today = getTashkentToday();
+  const { today } = useTashkentDay();
   const yesterday = addDays(today, -1);
   const allQ = useAllTimeLogsQuery(uid);
   const todayQ = useDayLogsQuery(uid, today);

@@ -2,7 +2,7 @@
 // Sarlavha (ikonka, nom, yo'nalish, tur, Tahrirlash/O'chirish/Yopish),
 // 3 ta KPI, oylik bajarilish matritsasi (ochiq kunni shu yerda o'zgartirish),
 // bugungi ijro, zanjirni muzlatish, eslatma, takrorlanish jadvali.
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -20,6 +20,7 @@ import { applyStreakFreeze, FREE_FREEZES_PER_MONTH, getHabitCompletionTimes } fr
 import { analyzeCompletionTimes, MIN_TIMED, type DayPart } from "../../utils/habitTiming";
 import { detectPreset, normalizeDays } from "../../utils/weekdays";
 import { addDays, getTashkentToday, isTashkentDateOpen } from "../../utils/date";
+import { useTashkentDay } from "../../hooks/useTashkentDay";
 import { getHabitDomain, domainLabel } from "../../utils/habitCategory";
 import { unitLabel } from "../../utils/habitUnit";
 import {
@@ -54,7 +55,7 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
   const { t, lang } = useLang();
   const haptics = useHaptics();
   const queryClient = useQueryClient();
-  const today = getTashkentToday();
+  const { today } = useTashkentDay();
   const yesterday = addDays(today, -1);
 
   const day = useHabitDay(userId, today);
@@ -81,6 +82,21 @@ export function HabitDetailModal({ habit, userId, onClose }: HabitDetailModalPro
 
   // Kalendarda bosilgan kunlar — server javobigacha darhol ko'rinadi
   const [overrides, setOverrides] = useState<Record<string, "done" | "fail" | "none">>({});
+  // Server rad etsa (masalan, kecha 09:00 dan keyin yopilgan) — kalendar
+  // server holatiga qaytadi, aks holda xato xabaridan keyin ham belgi turardi
+  useEffect(() => {
+    const onRejected = (e: Event) => {
+      const d = (e as CustomEvent<{ habitId?: string; date?: string }>).detail;
+      if (!d || d.habitId !== live.id || !d.date) return;
+      setOverrides((o) => {
+        if (!(d.date! in o)) return o;
+        const { [d.date!]: _drop, ...rest } = o;
+        return rest;
+      });
+    };
+    window.addEventListener("habit-sync-rejected", onRejected);
+    return () => window.removeEventListener("habit-sync-rejected", onRejected);
+  }, [live.id]);
 
   const frozen = useMemo(() => new Set<string>(freezeQ.data?.dates || []), [freezeQ.data?.dates]);
 

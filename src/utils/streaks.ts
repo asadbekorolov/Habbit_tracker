@@ -34,8 +34,10 @@ export function computeStreaks(params: {
   freezeDates?: Iterable<string>;
   maxDays?: number;
   schedules?: Readonly<Record<string, WeekSchedule>>;
+  /** Kecha hali ochiq (09:00 gacha) — belgilanmagan kecha zanjirni hali uzmaydi */
+  yesterdayOpen?: boolean;
 }): Record<string, number> {
-  const { history, completedToday, today, maxDays = 31, schedules = {} } = params;
+  const { history, completedToday, today, maxDays = 31, schedules = {}, yesterdayOpen = false } = params;
   const freeze = new Set(params.freezeDates ?? []);
   const byHabit = new Map<string, Set<string>>();
   const add = (id: string, d: string) => {
@@ -50,7 +52,9 @@ export function computeStreaks(params: {
   for (const [id, days] of byHabit) {
     const schedule = schedules[id];
     let streak = 0;
-    for (let i = days.has(today) ? 0 : 1; i < maxDays; i++) {
+    let start = days.has(today) ? 0 : 1;
+    if (start === 1 && yesterdayOpen && !days.has(addDays(today, -1))) start = 2;
+    for (let i = start; i < maxDays; i++) {
       const ds = addDays(today, -i);
       if (days.has(ds)) { streak++; continue; }
       if (!isScheduledOn(schedule, ds)) continue; // dam olish kuni — zanjir uzilmaydi

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, PlusCircle, SlidersHorizontal, Clock, ShieldAlert, ChevronDown, ClipboardList, CalendarOff } from "lucide-react";
-import { getTashkentToday } from "../../utils/date";
+import { useTashkentDay } from "../../hooks/useTashkentDay";
 import { isMeasurable } from "../../utils/habitMetrics";
 import type { Habit, Profile } from "../../services/supabase";
 import { useProfile } from "../../store/UserContext";
@@ -40,7 +40,8 @@ export interface DashboardProps {
 export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOpenStreak }: DashboardProps) {
   const profile = useProfile();
   const { t } = useLang();
-  const today = getTashkentToday();
+  // Yarim tun / 09:00 / ilovaga qaytishda yangi kunga o'tadi
+  const { today } = useTashkentDay();
   const day = useHabitDay(profile.id, today);
   const dayStreak = useDayStreak(profile.id);
   // X — sabab yozish va zanjirni saqlash oynasi (054)
@@ -78,18 +79,19 @@ export function Dashboard({ onNavigate, onCompletedChange, onProfileUpdate, onOp
   // Android bosh ekran vidjeti: bugungi holat o'zgarganda yangilanadi
   const widgetHabits = positive.map((h) => ({ name: cleanHabitName(h.name), done: day.entryOf(h.id).status === "done" }));
   const widgetKey = JSON.stringify(widgetHabits);
-  const bestStreak = Math.max(0, ...Object.values(day.streaks));
+  // Vidjetda ilovadagi bilan bir xil umumiy kunlik seriya
+  const widgetStreak = dayStreak.current;
   useEffect(() => {
     if (day.isLoading) return;
     syncHomeWidget(
       buildWidgetData({
         date: today,
         habits: widgetHabits,
-        streak: bestStreak,
+        streak: widgetStreak,
         labels: { days: t("widget_days_label"), empty: t("widget_no_habits"), stale: t("widget_stale") },
       })
     );
-  }, [day.isLoading, widgetKey, bestStreak, today, t]);
+  }, [day.isLoading, widgetKey, widgetStreak, today, t]);
 
   // Doiracha: oddiy odat — darhol; o'lchanadigan (bajarilmagan) — qiymat oynasi
   const handleCheck = (habit: Habit) => {

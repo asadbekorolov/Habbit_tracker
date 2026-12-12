@@ -201,7 +201,7 @@ test('tarmoq xatosi: navbatda qoladi va kechikish bilan qayta uriniladi', async 
   assert.equal(env.notices.filter((n) => n.kind === 'error').length, 0);
 });
 
-test("noma'lum server xatosi 3 urinishdan keyin doimiy hisoblanadi", async () => {
+test("noma'lum server xatosi ~2 daqiqa (6 urinish) qayta urinadi, keyin doimiy", async () => {
   const env = makeEnv();
   env.setAutoReply(async () => { throw new Error('boom'); });
   const q = new HabitSyncQueueCore(env.deps);
@@ -209,8 +209,18 @@ test("noma'lum server xatosi 3 urinishdan keyin doimiy hisoblanadi", async () =>
   q.enqueue({ userId: U, habitId: H, completed: true, value: 1 });
   await env.advance(500 + 2000 + 5000 + 100);
   assert.equal(env.sends.length, 3);
+  assert.equal(q.size(), 1, "qisqa uzilishda belgi yo'qolmaydi");
+  await env.advance(15000 + 30000 + 60000 + 100);
+  assert.equal(env.sends.length, 6);
   assert.equal(q.size(), 0);
   assert.ok(env.events.some((e) => e.event === 'habit-sync-rejected'));
+});
+
+test("502/503 (gateway, unavailable) — vaqtinchalik xato", async () => {
+  const { classifyError } = await import('../src/services/habitSyncQueueCore.ts');
+  assert.equal(classifyError(new Error('502 Bad Gateway'), true).kind, 'transient');
+  assert.equal(classifyError(new Error('Service Unavailable'), true).kind, 'transient');
+  assert.equal(classifyError({ code: 'habit_archived', message: 'x' }, true).kind, 'permanent');
 });
 
 test('muvaffaqiyat: server natijasi habit-sync-success hodisasida keladi', async () => {

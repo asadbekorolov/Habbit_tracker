@@ -92,7 +92,9 @@ export interface QueueDeps {
 const DEBOUNCE_MS = 400;
 const BACKOFF_MS = [2000, 5000, 15000, 30000, 60000];
 /** Noma'lum (tasniflanmagan) server xatosi shuncha urinishdan keyin doimiy hisoblanadi. */
-const MAX_UNKNOWN_ATTEMPTS = 3;
+// Noma'lum xato: ~2 daqiqa (2+5+15+30+60 s) qayta urinamiz — qisqa server
+// uzilishida belgi yo'qolmasin.
+const MAX_UNKNOWN_ATTEMPTS = 6;
 const LEGACY_KEY = 'pending_habit_sync_queue';
 export const storageKeyFor = (userId: string) => `habit_sync_queue_v2_${userId}`;
 
@@ -101,6 +103,7 @@ const PERMANENT_MESSAGES: Record<string, string> = {
   habit_not_found: "Belgi saqlanmadi: odat topilmadi yoki o'chirilgan.",
   banned: "Belgi saqlanmadi: akkauntingiz bloklangan.",
   invalid_status: "Belgi saqlanmadi: noto'g'ri holat.",
+  habit_archived: "Belgi saqlanmadi: odat arxivda.",
 };
 
 /** Xatoni turga ajratadi. HabitSyncError.code yoki xabar matni bo'yicha. */
@@ -112,7 +115,8 @@ export function classifyError(err: any, online: boolean): { kind: ErrorKind | 'u
   }
   if (code === 'network' || code === 'auth' || !online ||
       msg.includes('fetch') || msg.includes('network') || msg.includes('timeout') ||
-      msg.includes('jwt') || msg.includes('not_authenticated')) {
+      msg.includes('jwt') || msg.includes('not_authenticated') ||
+      msg.includes('gateway') || msg.includes('unavailable') || msg.includes('too many requests')) {
     return { kind: 'transient', code: code || 'network' };
   }
   return { kind: 'unknown', code: code || 'unknown' };

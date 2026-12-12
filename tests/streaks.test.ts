@@ -82,3 +82,17 @@ test("aqlli zanjir: bugun rejada yo'q bo'lsa ham zanjir saqlanadi; dam kunidagi 
   assert.equal(isScheduledOn([1, 3, 5], '2026-11-18'), true);
   assert.equal(isScheduledOn(undefined, '2026-11-17'), true);
 });
+
+test("kecha 09:00 gacha ochiq: belgilanmagan kecha zanjirni hali uzmaydi", () => {
+  const history = [log('a', '2026-11-12'), log('a', '2026-11-11')];
+  assert.equal(computeStreaks({ history, completedToday: [], today: T }).a, undefined);
+  assert.equal(computeStreaks({ history, completedToday: [], today: T, yesterdayOpen: true }).a, 2);
+});
+
+test("uzun zanjir 31 kun bilan cheklanmaydi (maxDays)", () => {
+  const history = Array.from({ length: 60 }, (_, i) => {
+    const d = new Date(Date.UTC(2026, 10, 13 - i));
+    return log('a', d.toISOString().slice(0, 10));
+  });
+  assert.equal(computeStreaks({ history, completedToday: ['a'], today: T, maxDays: 3700 }).a, 61);
+});

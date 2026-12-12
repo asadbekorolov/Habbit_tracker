@@ -60,8 +60,14 @@ export async function addHabit(
     .insert(baseData)
     .select()
     .single()
-  if (error) throw error
+  if (error) throw habitWriteError(error)
   return data
+}
+
+// 082: faol odatlar soni serverda cheklangan (50)
+function habitWriteError(error: { message?: string }) {
+  if ((error?.message || '').includes('habit_limit')) return new Error(st('habit_limit_reached'))
+  return error
 }
 
 export async function updateHabit(
@@ -92,7 +98,7 @@ export async function restoreHabit(habitId: string) {
     .from('habits')
     .update({ is_active: true })
     .eq('id', habitId)
-  if (error) throw error
+  if (error) throw habitWriteError(error)
 }
 
 // ─── HABIT LOGS ────────────────────────────────────────────
@@ -130,7 +136,7 @@ export interface HabitStatusResult {
 // deb ajratadi: date_locked/habit_not_found/banned/invalid_status — doimiy,
 // network/auth — vaqtinchalik (qayta uriniladi).
 export type HabitSyncErrorCode =
-  | 'date_locked' | 'habit_not_found' | 'banned' | 'invalid_status'
+  | 'date_locked' | 'habit_not_found' | 'habit_archived' | 'banned' | 'invalid_status'
   | 'auth' | 'network' | 'unknown'
 
 export class HabitSyncError extends Error {
@@ -142,16 +148,19 @@ export class HabitSyncError extends Error {
   }
 }
 
-function mapHabitRpcError(error: { message?: string; code?: string }): HabitSyncError {
+function mapHabitRpcError(error: { message?: string; code?: string }, status?: number): HabitSyncError {
   const msg = error?.message || ''
   const lower = msg.toLowerCase()
+  if (msg.includes('habit_archived')) return new HabitSyncError('habit_archived', st('svc_habit_archived'))
   if (msg.includes('date_locked')) return new HabitSyncError('date_locked', logLockedMessage())
   if (msg.includes('habit_not_found')) return new HabitSyncError('habit_not_found', st('svc_habit_not_found'))
   if (msg.includes('banned')) return new HabitSyncError('banned', st('svc_banned_short'))
   if (msg.includes('invalid_status')) return new HabitSyncError('invalid_status', st('svc_invalid_status'))
   if (msg.includes('not_authenticated') || error?.code === 'PGRST301' || lower.includes('jwt'))
     return new HabitSyncError('auth', st('svc_relogin'))
-  if (lower.includes('fetch') || lower.includes('network') || lower.includes('timeout'))
+  // 5xx/408/429 — server vaqtincha ishlamayapti: navbat qayta urinadi
+  if (lower.includes('fetch') || lower.includes('network') || lower.includes('timeout') ||
+      (status !== undefined && (status >= 500 || status === 408 || status === 429)))
     return new HabitSyncError('network', st('svc_offline'))
   return new HabitSyncError('unknown', msg || st('svc_save_error'))
 }
@@ -175,7 +184,7 @@ export async function setHabitStatus(
   } catch (e: any) {
     throw new HabitSyncError('network', e?.message || st('svc_offline'))
   }
-  if (res.error) throw mapHabitRpcError(res.error)
+  if (res.error) throw mapHabitRpcError(res.error, res.status)
   return res.data as HabitStatusResult
 }
 

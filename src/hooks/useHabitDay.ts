@@ -7,10 +7,11 @@
 // lokal holat va qo'lda "rollback" kerak emas.
 import { useMemo } from 'react';
 import { toast } from 'sonner';
-import { useHabitsQuery, useDayLogsQuery, useLogsRangeQuery, useFreezeInfoQuery } from './queries';
+import { useHabitsQuery, useDayLogsQuery, useAllTimeLogsQuery, useFreezeInfoQuery } from './queries';
 import { habitSyncQueue } from '../services/habitSyncQueue';
 import { soundService } from '../services/soundService';
 import { addDays, getTashkentToday, isTashkentDateOpen } from '../utils/date';
+import { useTashkentDay } from './useTashkentDay';
 import { computeStreaks, isScheduledOn } from '../utils/streaks';
 import { isMeasurable } from '../utils/habitMetrics';
 import { useLang } from '../store/LangContext';
@@ -47,10 +48,14 @@ export const doneValue = (habit: Habit) => (isMeasurable(habit) ? habit.target_v
 
 export function useHabitDay(uid: string, date: string) {
   const { t } = useLang();
-  const today = getTashkentToday();
+  const { today, yesterdayOpen } = useTashkentDay();
+  const yesterday = addDays(today, -1);
   const habitsQ = useHabitsQuery(uid);
   const dayQ = useDayLogsQuery(uid, date);
-  const historyQ = useLogsRangeQuery(uid, addDays(today, -30), today);
+  // Zanjir to'liq tarixdan (31 kun bilan cheklanmaydi); bugun va kecha —
+  // kunlik keshdan (belgi/olib tashlash darhol ko'rinadi)
+  const historyQ = useAllTimeLogsQuery(uid);
+  const yesterdayDayQ = useDayLogsQuery(uid, yesterday);
   const freezeQ = useFreezeInfoQuery(uid);
 
   const habits: Habit[] = habitsQ.data || [];
@@ -79,14 +84,18 @@ export function useHabitDay(uid: string, date: string) {
   const todayDayQ = useDayLogsQuery(uid, today);
   const streaks = useMemo(() => {
     const doneToday = (todayDayQ.data || []).filter((l) => l.completed).map((l) => l.habit_id);
+    const history = (historyQ.data || []).filter((l: { log_date: string }) => l.log_date !== today && l.log_date !== yesterday);
+    for (const l of yesterdayDayQ.data || []) if (l.completed) history.push({ habit_id: l.habit_id, log_date: yesterday, completed: true });
     return computeStreaks({
-      history: historyQ.data || [],
+      history,
       completedToday: doneToday,
       today,
       freezeDates: freezeQ.data?.dates,
       schedules,
+      maxDays: 3700,
+      yesterdayOpen,
     });
-  }, [historyQ.data, todayDayQ.data, today, freezeQ.data?.dates, schedules]);
+  }, [historyQ.data, todayDayQ.data, yesterdayDayQ.data, today, yesterday, yesterdayOpen, freezeQ.data?.dates, schedules]);
 
   const locked = !isTashkentDateOpen(date);
   const entryOf = (habitId: string) => entries.get(habitId) ?? EMPTY;

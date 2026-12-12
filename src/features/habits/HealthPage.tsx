@@ -37,6 +37,32 @@ const getCustomDayIndex = (date: Date) => {
   return jsDay === 6 ? 0 : jsDay + 1;
 };
 
+/**
+ * Salomatlik ko'rsatkichini odat birligiga o'tkazadi. Birlik mos kelmasa —
+ * null (noto'g'ri qiymat yozilmasin: qadamlar "daqiqa"ga, litr "stakan"ga emas).
+ * Odat birliklari bazada o'zbekcha (utils/habitUnit.ts).
+ */
+function healthValueFor(metric: string, habit: { unit?: string | null; target_value?: number | null }, v: number): number | null {
+  const unit = (habit.unit || "").trim().toLowerCase();
+  const check = !unit && (habit.target_value || 1) <= 1; // ha/yo'q odat
+  switch (metric) {
+    case "steps":
+      return unit === "qadam" || unit === "ta" || check ? v : null;
+    case "water_glasses": // litr
+      if (unit === "stakan") return v * 4; // 250 ml
+      if (unit === "l" || unit === "litr") return v;
+      if (unit === "ml") return v * 1000;
+      return check ? (v > 0 ? 1 : 0) : null;
+    case "sleep_hours":
+    case "screen_time_hours":
+      if (unit === "soat") return v;
+      if (unit === "daqiqa") return v * 60;
+      return metric === "sleep_hours" && check ? (v > 0 ? 1 : 0) : null;
+    default:
+      return null;
+  }
+}
+
 export function HealthPage({}: HealthPageProps) {
   const profile = useProfile();
   const { t, lang } = useLang();
@@ -151,7 +177,9 @@ export function HealthPage({}: HealthPageProps) {
     for (const habit of (habitsData || []).filter((h: any) => h.type === "positive" && h.is_active)) {
       const nameLower = habit.name.toLowerCase();
       for (const metric of METRICS) {
-        if (metric.habitKeywords.some((kw) => nameLower.includes(kw))) {
+        // Nom mos bo'lsa ham birlik mos kelmasa (masalan 20 daqiqalik
+        // "Piyoda yurish" va qadamlar) — avtomatik to'ldirilmaydi
+        if (metric.habitKeywords.some((kw) => nameLower.includes(kw)) && healthValueFor(metric.key, habit, 1) !== null) {
           matches.push({ habit, metric });
           break;
         }
@@ -376,10 +404,8 @@ export function HealthPage({}: HealthPageProps) {
     const numericVal = parseFloat(String(rawVal).replace(/[^0-9.]/g, '')) || 0;
     const target = habit.target_value || 1;
 
-    let finalVal = numericVal;
-    if (metric.key === 'sleep_hours' && habit.unit === 'daqiqa') {
-      finalVal = numericVal * 60;
-    }
+    const finalVal = healthValueFor(metric.key, habit, numericVal);
+    if (finalVal === null) return;
 
     const dbVal = Math.round(finalVal);
     const completed = dbVal >= target;
@@ -389,7 +415,8 @@ export function HealthPage({}: HealthPageProps) {
       // Yagona yo'l — sinxronizatsiya navbati: kesh darhol yangilanadi,
       // header balansi server javobidan olinadi, oflaynda ham yo'qolmaydi.
       habitSyncQueue.enqueue({ habitId: habit.id, userId: profile.id, completed, value: dbVal, date: today });
-      toast.success(t('hab_health_habit_marked'));
+      if (completed) toast.success(t('hab_health_habit_marked'));
+      else toast.info(t('hab_health_value_recorded').replace('{value}', String(dbVal)).replace('{target}', String(target)));
     } catch (e: any) {
       toast.error(t('hab_health_habit_save_error'));
       console.error(e);

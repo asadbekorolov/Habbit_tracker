@@ -92,7 +92,25 @@ export function patchDayLog(uid: string, date: string, habitId: string, status: 
 /** Navbat elementi serverda saqlandi: tasdiqlangan holatni yozib, bog'liq so'rovlarni yangilaymiz. */
 export function onHabitSyncSuccess(d: { userId: string; habitId: string; date: string; status?: MarkStatus; value?: number }) {
   if (d.status) patchDayLog(d.userId, d.date, d.habitId, d.status, d.value ?? 0);
-  queryClient.invalidateQueries({ queryKey: queryKeys.logs(d.userId) });
+  // Butun tarix (sahifalab yuklanadi) har bosishda qayta yuklanmasin —
+  // joyida yangilanadi; qolgan log so'rovlari (kun, oraliqlar) yangilanadi.
+  const allKey = queryKeys.allTimeLogs(d.userId);
+  const patched = d.status !== undefined && queryClient.getQueryData(allKey) !== undefined;
+  if (patched) {
+    const type = queryClient.getQueryData<{ id: string; type?: string }[]>(queryKeys.habits(d.userId))
+      ?.find((h) => h.id === d.habitId)?.type ?? 'positive';
+    queryClient.setQueryData<{ habit_id: string; log_date: string; completed: boolean }[]>(allKey, (old) => {
+      if (!old) return old;
+      const rest = old.filter((l) => !(l.habit_id === d.habitId && l.log_date === d.date));
+      if (d.status !== 'done') return rest;
+      return [...rest, { habit_id: d.habitId, log_date: d.date, completed: true, habits: { type } } as never]
+        .sort((x, y) => (x.log_date < y.log_date ? -1 : x.log_date > y.log_date ? 1 : 0));
+    });
+  }
+  queryClient.invalidateQueries({
+    queryKey: queryKeys.logs(d.userId),
+    predicate: (q) => !(patched && q.queryKey[2] === 'alltime'),
+  });
   queryClient.invalidateQueries({ queryKey: queryKeys.leaderboardAll() });
 }
 

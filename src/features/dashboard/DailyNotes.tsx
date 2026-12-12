@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../hooks/queries";
 import { toast } from "sonner";
-import { Save, Smile, Lock, Laugh, Meh, Frown, Angry, Check, Loader2, CloudOff } from "lucide-react";
+import { Save, Smile, Lock, Laugh, Meh, Frown, Angry, Check, Loader2, CloudOff, RotateCw } from "lucide-react";
 import { getDailyNote, upsertDailyNote, getHealthLog } from "../../services/db";
 import type { Profile } from "../../services/supabase";
 import { tashkentTodayAnchor, toDateStr } from "../../utils/date";
@@ -16,6 +16,8 @@ interface DailyNotesProps {
   /** Tanlangan kun — Kundalikdagi yagona hafta navigatoridan (WeekNavigator) */
   date: string;
 }
+
+const unsyncedKey = (uid: string, date: string) => `daily_note_unsynced_${uid}_${date}`;
 
 export function DailyNotes({ profile, date }: DailyNotesProps) {
   const { t, lang } = useLang();
@@ -38,6 +40,8 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Eslatma yuklanmadi — tahrir yopiq (bo'sh matn serverdagisini bosib ketmasin)
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const parsedDate = new Date(selectedDate + "T00:00:00");
   const dayOfWeek = parsedDate.getDay();
@@ -58,8 +62,17 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
     ]);
     const note = noteResult.status === "fulfilled" ? noteResult.value : null;
     const health = healthResult.status === "fulfilled" ? healthResult.value : null;
-    setContent(note?.content || "");
-    setMood(note?.mood ?? undefined);
+    // Serverga yetib bormagan (oflayn) nusxa — u ustun va qayta yuboriladi
+    let unsynced: { content: string; mood: number | undefined } | null = null;
+    try {
+      const raw = localStorage.getItem(unsyncedKey(profile.id, selectedDate));
+      if (raw) unsynced = JSON.parse(raw);
+    } catch { /* buzilgan nusxa */ }
+    const failed = noteResult.status === "rejected" && !unsynced;
+    setLoadFailed(failed);
+    setContent(unsynced?.content ?? note?.content ?? "");
+    setMood(unsynced ? unsynced.mood : note?.mood ?? undefined);
+    if (unsynced) void persistRef.current?.({ ...unsynced, date: selectedDate, uid: profile.id }, { silent: true });
     setSleepHours(health?.sleep_hours ?? undefined);
     setScreenHours(health?.screen_time_hours ?? undefined);
     setLoading(false);
@@ -85,9 +98,10 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
     pending.current = null;
     if (opts.silent) setAutoStatus("saving"); else setSaving(true);
 
-    // 1. Mahalliy nusxa (offline bo'lsa ham yo'qolmasin)
+    // 1. Mahalliy nusxa (offline bo'lsa ham yo'qolmasin): serverga yetguncha
+    // saqlanadi, sahifa qayta ochilganda o'qiladi va qayta yuboriladi
     try {
-      localStorage.setItem(`daily_note_cache_${snap.uid}_${snap.date}`, JSON.stringify({ content: snap.content, mood: snap.mood }));
+      localStorage.setItem(unsyncedKey(snap.uid, snap.date), JSON.stringify({ content: snap.content, mood: snap.mood }));
     } catch (e) {
       console.warn("Failed to update local cache", e);
     }
@@ -98,6 +112,7 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
         upsertDailyNote(snap.uid, snap.date, snap.content, snap.mood ?? null),
         new Promise((_, reject) => setTimeout(() => reject(new Error("NETWORK_TIMEOUT")), 5000)),
       ]);
+      try { localStorage.removeItem(unsyncedKey(snap.uid, snap.date)); } catch { /* yo'q */ }
       // Oylik jadval (MonthGrid), Analytics va Salomatlik keshlari yangilansin.
       queryClient.invalidateQueries({ queryKey: ["notes", snap.uid] });
       queryClient.invalidateQueries({ queryKey: queryKeys.health(snap.uid) });
@@ -117,6 +132,8 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
       savedTimer.current = window.setTimeout(() => setAutoStatus("idle"), 2500);
     }
   }, [queryClient, t]);
+  const persistRef = useRef<typeof persist | null>(null);
+  persistRef.current = persist;
 
   // Kun almashsa yoki sahifa yopilsa — saqlanmagan eslatmani (o'z sanasi bilan) yuboramiz
   useEffect(() => {
@@ -156,7 +173,7 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
   const isFuture = selectedDate > todayStr;
   // Faqat bugungi kun tahrirlanadi — o'tgan kunlar faqat o'qish uchun,
   // Sarhisob (WeeklyReflection)dagi bilan bir xil naqsh.
-  const isReadOnly = !isToday;
+  const isReadOnly = !isToday || loadFailed;
 
   return (
     <div className="flex flex-col gap-4">
@@ -263,7 +280,17 @@ export function DailyNotes({ profile, date }: DailyNotesProps) {
             opacity: isReadOnly ? 0.5 : 1,
           }}
         />
-        {isReadOnly && !isFuture && !loading && (
+        {loadFailed && !loading && (
+          <button
+            type="button"
+            onClick={() => void loadNote()}
+            className="mt-2 min-h-[40px] inline-flex items-center gap-1.5 text-[12px] font-semibold"
+            style={{ color: "var(--color-emerald-400)" }}
+          >
+            <RotateCw size={13} /> {t('groups_load_failed_retry')}
+          </button>
+        )}
+        {isReadOnly && !loadFailed && !isFuture && !loading && (
           <p className="text-[11px] mt-2 flex items-center gap-1.5" style={{ color: "var(--muted-foreground)" }}>
             <Lock size={12} /> {t('notes_readonly_hint')}
           </p>

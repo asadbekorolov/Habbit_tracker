@@ -39,6 +39,7 @@ import { unitLabel } from "../../utils/habitUnit";
 interface HabitsManagerProps {
 }
 
+// name — i18n kaliti (gp_*): odat foydalanuvchi tilida yaratiladi
 type Tpl = { emoji: string; name: string; metric: "check" | "count" | "time"; target: number; unit: string };
 
 type PackHabit = Tpl & { type: "positive" | "negative" };
@@ -46,41 +47,41 @@ const GOAL_PACKS: { id: string; emoji: string; labelKey: string; descKey: string
   {
     id: "soghlom", emoji: "Activity", labelKey: "goal_healthy_life", descKey: "goal_healthy_life_desc", color: "#4ADE80",
     habits: [
-      { emoji: "Footprints", name: "Yugurish",       metric: "check", target: 1,  unit: "",       type: "positive" },
-      { emoji: "Droplets", name: "Suv ichish",      metric: "count", target: 8,  unit: "stakan", type: "positive" },
-      { emoji: "Dumbbell", name: "Sport qilish",  metric: "time",  target: 30, unit: "",       type: "positive" },
-      { emoji: "Sparkles", name: "Meditatsiya",     metric: "time",  target: 10, unit: "",       type: "positive" },
-      { emoji: "Sunrise", name: "Erta turish",     metric: "check", target: 1,  unit: "",       type: "positive" },
-      { emoji: "Moon", name: "Erta yotish",     metric: "check", target: 1,  unit: "",       type: "positive" },
+      { emoji: "Footprints", name: "gp_run",       metric: "check", target: 1,  unit: "",       type: "positive" },
+      { emoji: "Droplets", name: "gp_water",      metric: "count", target: 8,  unit: "stakan", type: "positive" },
+      { emoji: "Dumbbell", name: "gp_sport",  metric: "time",  target: 30, unit: "",       type: "positive" },
+      { emoji: "Sparkles", name: "gp_meditation",     metric: "time",  target: 10, unit: "",       type: "positive" },
+      { emoji: "Sunrise", name: "gp_wake_early",     metric: "check", target: 1,  unit: "",       type: "positive" },
+      { emoji: "Moon", name: "gp_sleep_early",     metric: "check", target: 1,  unit: "",       type: "positive" },
     ],
   },
   {
     id: "samarali", emoji: "TrendingUp", labelKey: "goal_productivity", descKey: "goal_productivity_desc", color: "#60A5FA",
     habits: [
-      { emoji: "BookOpen", name: "Kitob o'qish",    metric: "count", target: 20, unit: "bet",    type: "positive" },
-      { emoji: "Code2", name: "Dasturlash amaliyoti", metric: "time",  target: 30, unit: "",       type: "positive" },
-      { emoji: "Target", name: "Ingliz tili",      metric: "time",  target: 20, unit: "",       type: "positive" },
-      { emoji: "PenTool", name: "Kundalik yozish", metric: "check", target: 1,  unit: "",       type: "positive" },
-      { emoji: "Brain", name: "Podcast tinglash", metric: "time",  target: 20, unit: "",       type: "positive" },
+      { emoji: "BookOpen", name: "gp_read",    metric: "count", target: 20, unit: "bet",    type: "positive" },
+      { emoji: "Code2", name: "gp_coding", metric: "time",  target: 30, unit: "",       type: "positive" },
+      { emoji: "Target", name: "gp_english",      metric: "time",  target: 20, unit: "",       type: "positive" },
+      { emoji: "PenTool", name: "gp_journal", metric: "check", target: 1,  unit: "",       type: "positive" },
+      { emoji: "Brain", name: "gp_podcast", metric: "time",  target: 20, unit: "",       type: "positive" },
     ],
   },
   {
     id: "stress", emoji: "Sparkles", labelKey: "goal_stress", descKey: "goal_stress_desc", color: "#A78BFA",
     habits: [
-      { emoji: "Sparkles", name: "Meditatsiya",     metric: "time",  target: 15, unit: "",       type: "positive" },
-      { emoji: "Footprints", name: "Piyoda yurish",   metric: "time",  target: 20, unit: "",       type: "positive" },
-      { emoji: "Trees", name: "Tabiatda dam",     metric: "time",  target: 15, unit: "",       type: "positive" },
-      { emoji: "Music", name: "Musiqa mashq",     metric: "time",  target: 20, unit: "",       type: "positive" },
-      { emoji: "Smartphone", name: "Ijtimoiy tarmoqlar", metric: "time",  target: 30, unit: "",       type: "negative" },
+      { emoji: "Sparkles", name: "gp_meditation",     metric: "time",  target: 15, unit: "",       type: "positive" },
+      { emoji: "Footprints", name: "gp_walk",   metric: "time",  target: 20, unit: "",       type: "positive" },
+      { emoji: "Trees", name: "gp_nature",     metric: "time",  target: 15, unit: "",       type: "positive" },
+      { emoji: "Music", name: "gp_music",     metric: "time",  target: 20, unit: "",       type: "positive" },
+      { emoji: "Smartphone", name: "gp_social", metric: "time",  target: 30, unit: "",       type: "negative" },
     ],
   },
   {
     id: "detoks", emoji: "ShieldAlert", labelKey: "goal_detox", descKey: "goal_detox_desc", color: "#F87171",
     habits: [
-      { emoji: "Smartphone", name: "Ijtimoiy tarmoqlar", metric: "time",  target: 30, unit: "",       type: "negative" },
-      { emoji: "Gamepad2", name: "Ortiqcha o'yin",   metric: "time",  target: 60, unit: "",       type: "negative" },
-      { emoji: "Coins", name: "Keraksiz xarid",   metric: "check", target: 1,  unit: "",       type: "negative" },
-      { emoji: "Moon", name: "Erta yotish",      metric: "check", target: 1,  unit: "",       type: "positive" },
+      { emoji: "Smartphone", name: "gp_social", metric: "time",  target: 30, unit: "",       type: "negative" },
+      { emoji: "Gamepad2", name: "gp_games",   metric: "time",  target: 60, unit: "",       type: "negative" },
+      { emoji: "Coins", name: "gp_shopping",   metric: "check", target: 1,  unit: "",       type: "negative" },
+      { emoji: "Moon", name: "gp_sleep_early",      metric: "check", target: 1,  unit: "",       type: "positive" },
     ],
   },
 ];
@@ -145,15 +146,22 @@ export function HabitsManager({}: HabitsManagerProps) {
   async function handleBulkAdd() {
     const goal = GOAL_PACKS.find((g) => g.id === selectedGoal);
     if (!goal) return;
-    const toAdd = goal.habits.filter((_, i) => checkedPack.has(i));
+    const toAdd = goal.habits.map((h, i) => ({ h, i })).filter(({ i }) => checkedPack.has(i));
     if (toAdd.length === 0) return;
     setBulkAdding(true);
     setAddError("");
+    // Allaqachon bor nomlar qayta qo'shilmaydi (xatodan keyin qayta bosilganda ham)
+    const existing = new Set(habits.map((x) => x.name.trim().toLowerCase()));
     try {
-      for (const h of toAdd) {
+      for (const { h, i } of toAdd) {
+        const name = t(h.name as never);
+        const done = () => setCheckedPack((prev) => { const next = new Set(prev); next.delete(i); return next; });
+        if (existing.has(name.trim().toLowerCase())) { done(); continue; }
         const targetVal = h.metric === "check" ? 1 : h.target;
         const unitVal = h.metric === "time" ? "daqiqa" : h.metric === "count" ? h.unit : "";
-        const habit = await addHabit(profile.id, h.name, h.emoji, h.type, targetVal, unitVal);
+        const habit = await addHabit(profile.id, name, h.emoji, h.type, targetVal, unitVal);
+        existing.add(name.trim().toLowerCase());
+        done();
         // Yangi odat tartib oxiriga; ro'yxat keshdan (useHabitsQuery) yangilanadi.
         const order = (queryClient.getQueryData<Habit[]>(['habits', profile.id]) || habits).map((x) => x.id);
         setHabitOrder(profile.id, [...order.filter((id) => id !== habit.id), habit.id]);
@@ -486,7 +494,7 @@ export function HabitsManager({}: HabitsManagerProps) {
                     </div>
                     <HabitIcon emoji={h.emoji} size={20} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{h.name}</p>
+                      <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{t(h.name as never)}</p>
                       <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
                         {h.metric === "check" ? t('habits_yesno_label')
                           : h.metric === "time" ? `${h.target} ${t('minutes')}`
