@@ -1,8 +1,9 @@
-// VRM modellar: src/assets/avatars/male.vrm va female.vrm (VRoid Studio'dan
-// eksport, VRM 1.0). Vite har biriga hash'li URL beradi. Fayl yo'q bo'lsa —
-// zaxira manekan (mannequin.ts). Yo'riqnoma: docs/AVATAR_3D.md
-// Faqat shu ikki nom: papkadagi boshqa .vrm (masalan litsenziyasi tarqatishga
-// ruxsat bermaydigan namunalar) build va APK ga tushmaydi.
+// VRM modellar: src/assets/avatars/male.vrm va female.vrm (VRM 1.0,
+// scripts/vrm-optimize.py bilan kichraytirilgan). Vite har biriga hash'li URL
+// beradi. Fayl yo'q bo'lsa — zaxira manekan (mannequin.ts).
+// Yo'riqnoma va litsenziya: docs/AVATAR_3D.md
+// Faqat shu ikki nom: papkadagi boshqa .vrm (kichraytirilmagan asl fayllar)
+// build va APK ga tushmaydi.
 const files = import.meta.glob<string>("../../assets/avatars/{male,female}.vrm", {
   eager: true,
   query: "?url",

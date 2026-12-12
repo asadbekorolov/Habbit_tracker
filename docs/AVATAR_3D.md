@@ -5,13 +5,13 @@ chiziladi. Format: **VRM 1.0** (anime avatarlar uchun glTF). Ekran qanchalik
 katta bo'lmasin, piksellarga bo'linmaydi; skelet, yuz ifodalari va kiyim
 qo'shish mumkin. Keyinchalik janglar ham shu modelda bo'ladi.
 
-## Model hali yo'q bo'lsa
+## Model yo'q bo'lsa
 
-`src/assets/avatars/male.vrm` va `female.vrm` qo'yilmaguncha **zaxira
-manekan** ko'rinadi (`features/avatar3d/mannequin.ts`). U oddiy shakllardan
-yasalgan, lekin skeleti VRM bilan bir xil, shuning uchun hamma animatsiyalar
-unda ham ishlaydi. VRM fayl qo'yilishi bilan model o'zi almashadi — kodni
-o'zgartirish shart emas.
+`src/assets/avatars/male.vrm` yoki `female.vrm` bo'lmasa — **zaxira manekan**
+ko'rinadi (`features/avatar3d/mannequin.ts`). U oddiy shakllardan yasalgan,
+lekin skeleti VRM bilan bir xil, shuning uchun hamma animatsiyalar unda ham
+ishlaydi. VRM fayl qo'yilishi bilan model o'zi almashadi — kodni o'zgartirish
+shart emas. Hozir ikkala fayl ham bor (pastda, "Hozirgi modellar").
 
 ## VRoid Studio'da model yaratish (siz qilasiz)
 
@@ -35,18 +35,51 @@ o'zgartirish shart emas.
 Boshqa odamlar yaratgan tayyor modellarni ishlatishdan oldin ularning
 litsenziyasini tekshiring (VRM fayl ichida ham yozilgan).
 
-**VRoid namunalari (`AvatarSample_*.vrm`) ilovaga qo'yilmaydi.** Ularning
-litsenziyasi: faqat shaxsiy notijorat foydalanish (`personalNonProfit`), qayta
-tarqatish va o'zgartirish taqiqlangan. IDROK tanga sotadi va Play'da
-tarqatiladi, repo esa ochiq. Shuning uchun:
-- `.gitignore` da `src/assets/avatars/AvatarSample_*.vrm`;
-- kod faqat `male.vrm` / `female.vrm` nomlarini o'qiydi — boshqa `.vrm`
-  build va APK'ga tushmaydi.
-Namunalar faqat kompyuterda sinov uchun ishlatilgan (2026-12-04).
+### Hozirgi modellar (2026-12-12): VRoid namunalari, kichraytirilgan
+
+`male.vrm` (AvatarSample_Z) va `female.vrm` (AvatarSample_K) — VRoid Studio
+namunalari (VRoidPreset_A–Z), `scripts/vrm-optimize.py` bilan kichraytirilgan:
+18 MB → 6.9 MB. Asl fayllar (`AvatarSample_*.vrm`) `.gitignore` da qoladi —
+ular katta va faqat qayta yig'ish uchun manba.
+
+```
+python -I scripts/vrm-optimize.py src/assets/avatars/AvatarSample_Z.vrm src/assets/avatars/male.vrm
+python -I scripts/vrm-optimize.py src/assets/avatars/AvatarSample_K.vrm src/assets/avatars/female.vrm --cover-torso
+```
+
+- Skript ifodalarga bog'lanmagan yuz morflarini (57 → 14) olib tashlaydi va
+  teksturalarni 1024 gacha kichraytiradi. Skelet, materiallar, prujina
+  suyaklari o'zgarmaydi.
+- `--cover-torso` — ayol namunasida qorin ochiq edi (maktab va ota-ona
+  auditoriyasiga mos emas): tana terisi teksturasining gavda qismi to'q mato
+  rangiga bo'yaladi ("ichki futbolka").
+
+**Litsenziya.** Rasmiy shartlar (VRoid FAQ, "VRoidPreset_A - Z", 2024-12-26
+tahriri, 2026-12-12 da o'qildi):
+<https://vroid.pixiv.help/hc/en-us/articles/4402394424089-VRoidPreset-A-Z>
+- `.vroid` va VRM fayllardan har qanday faoliyatda, tijoriy ham, foydalanish
+  mumkin; muallifni ko'rsatish shart emas; tekstura va parametrlarni tahrirlash
+  mumkin; litsenziya CC0 **emas**.
+- Taqiqlangan: CC0 deb tarqatish; namuna ma'lumotlari asosida **personaj
+  yaratish xizmati** qurish; VRM faylni yoki ichidagi ma'lumotni (rasmlarni)
+  **pulga** tarqatish; pixiv qo'llab-quvvatlayotgandek ko'rsatish.
+
+Bundan kelib chiqadigan cheklovlar:
+- Bu modellardan olingan kiyim / teksturani tangaga (pulga olinadigan valyuta)
+  sotib bo'lmaydi; Kiyimlar bo'limi (`WARDROBE_ENABLED`) o'z resurslarimiz bilan
+  quriladi.
+- Fayl ichidagi meta-ma'lumot hali eksportdagi standart qiymatda
+  (`personalNonProfit`, o'zgartirish taqiqlangan) — rasmiy shartlarga zid.
+  Oldingi qaror (2026-12-04: "namunalar ilovaga qo'yilmaydi") shu yozuvga
+  asoslangan edi. Chiqarishdan oldin modelni VRoid Studio'da qayta eksport
+  qilib, litsenziya maydonlarini to'g'rilash kerak (foydalanuvchi qiladi);
+  shu paytda soch va kiyim ranglarini IDROK uslubiga o'tkazish ham ma'qul.
+- Shartlar o'zgarishi mumkin (sahifada shunday yozilgan) — o'z modelimiz
+  tayyor bo'lgach namunalar almashtiriladi.
 
 ### Hajm va GPU xotirasi
 
-VRoid namunalari 17–18 MB, teksturalari 2048×2048. Bitta model GPU'da
+Asl VRoid namunalari 17–18 MB, teksturalari 2048×2048. Bitta model GPU'da
 ~170–250 MB joy oladi — arzon telefonlarda WebGL uzilishi mumkin. Shuning
 uchun:
 - yuklashda teksturalar **1024** gacha kichraytiriladi (`downscaleTextures`,
