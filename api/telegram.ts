@@ -86,7 +86,8 @@ export default async function handler(req: any, res: any) {
   // Text messages
   if (body.message) {
     const msg = body.message
-    const chatId: number = msg.chat.id
+    const chatId: number | undefined = msg.chat?.id
+    if (!chatId) return res.status(200).json({ ok: true })
     const text: string = msg.text || ''
 
     if (text.startsWith('/start')) {
@@ -123,7 +124,9 @@ export default async function handler(req: any, res: any) {
   // Inline button presses
   if (body.callback_query) {
     const query = body.callback_query
-    const chatId: number = query.message.chat.id
+    // Inline rejimdagi tugmada message bo'lmaydi — 500 va Telegram qayta yuborishi o'rniga jim
+    const chatId: number | undefined = query.message?.chat?.id
+    if (!chatId) return res.status(200).json({ ok: true })
     const data: string = query.data || ''
 
     if (data === 'refresh') {

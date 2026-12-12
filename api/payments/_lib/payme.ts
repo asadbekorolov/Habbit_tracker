@@ -1,6 +1,12 @@
 // Payme Merchant API (JSON-RPC 2.0).
 // Hujjat: https://developer.help.paycom.uz/metody-merchant-api/
 import type { PaymeConfig, PaymentRepo, Txn } from './types';
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+// Vaqtga chidamli taqqoslash (uzunlik ham sizmasin — xeshlar taqqoslanadi)
+function safeEqual(a: string, b: string): boolean {
+  return timingSafeEqual(createHash('sha256').update(String(a)).digest(), createHash('sha256').update(String(b)).digest());
+}
 
 export const PAYME_ERR = {
   AUTH: -32504,
@@ -44,7 +50,8 @@ export function checkPaymeAuth(header: string | undefined, cfg: PaymeConfig): bo
   if (!header || !header.startsWith('Basic ')) return false;
   const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
   const idx = decoded.indexOf(':');
-  return idx > 0 && decoded.slice(idx + 1) === cfg.key;
+  // Login har doim "Paycom"; kalit vaqtga chidamli taqqoslanadi
+  return idx > 0 && decoded.slice(0, idx) === 'Paycom' && safeEqual(decoded.slice(idx + 1), cfg.key);
 }
 
 const ms = (iso: string | null) => (iso ? new Date(iso).getTime() : 0);
@@ -133,7 +140,13 @@ export async function handlePayme(
       }
       // 1 -> -1 (to'lanmagan), 2 -> -2 (to'langan: tangalar qaytarib olinadi)
       const newState = st === 2 ? -2 : -1;
-      await repo.cancel(t.id, p.reason != null ? Number(p.reason) : null);
+      try {
+        await repo.cancel(t.id, p.reason != null ? Number(p.reason) : null);
+      } catch (e: any) {
+        // 086: tangalar sarflangan (mahsulot berilgan) — bekor qilib bo'lmaydi
+        if (String(e?.message || '').includes('coins_spent')) return err(id, PAYME_ERR.CANNOT_CANCEL);
+        throw e;
+      }
       await repo.update(t.id, { provider_state: newState, last_payload: body });
       const fresh = await repo.getById(t.id);
       return ok(id, { transaction: t.id, cancel_time: ms(fresh?.cancel_time ?? null) || now(), state: newState });

@@ -2492,6 +2492,8 @@ export const uz = {
   notif_ref_joined_paid: "Do'stingiz kodingiz orqali qo'shildi! +{n} tanga",
   notif_ref_paid_title: "Taklif mukofoti",
   notif_ref_paid: "Do'stingiz 3 kun odat bajardi! +{n} tanga",
+  admin_bonus_too_large: "Bir martada ko‘pi bilan 10 000",
+  admin_bonus_self: "O‘zingizga bonus berib bo‘lmaydi",
 }
 
 export type Dict = typeof uz

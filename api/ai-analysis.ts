@@ -127,11 +127,16 @@ export default async function handler(req: any, res: any) {
     if ((chargeError.message || '').includes('insufficient_coins')) {
       return res.status(402).json({ ok: false, error: 'insufficient_coins' })
     }
+    // 086: 10 daqiqada 1 ta, kuniga 5 ta (Anthropic xarajati chegarasi)
+    if ((chargeError.message || '').includes('rate_limited')) {
+      return res.status(429).json({ ok: false, error: 'rate_limited' })
+    }
     console.error('AI charge failed', chargeError.message)
     return res.status(500).json({ ok: false, error: 'charge_failed' })
   }
 
-  // AI natija bermasa, tangalar qaytariladi.
+  // AI natija bermasa, tangalar qaytariladi (086: kuniga ko'pi bilan 2 marta —
+  // ataylab buzuq so'rov bilan Opus'ni tekin ishlatish yopiladi).
   const refund = async () => {
     const { error } = await admin.rpc('refund_coins_for_ai', { p_user_id: userId })
     if (error) console.error('AI refund failed', userId, error.message)
@@ -145,7 +150,8 @@ export default async function handler(req: any, res: any) {
   try {
     const response = await client.beta.messages.create({
       model: 'claude-opus-5-5',
-      max_tokens: 16000,
+      // Hisobot — uchta qisqa bo'lim; 16k ortiqcha xarajat edi
+      max_tokens: 8000,
       output_config: {
         effort: 'medium',
         format: { type: 'json_schema', schema: REPORT_SCHEMA },

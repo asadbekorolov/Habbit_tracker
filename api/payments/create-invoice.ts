@@ -54,6 +54,15 @@ export default async function handler(req: any, res: any) {
   }
   if (!pack) return res.status(404).json({ ok: false, error: 'pack_not_found' });
 
+  // Ochiq (to'lanmagan) buyurtmalar soni cheklangan — jadvalni to'ldirib yuborish yopiladi
+  const { count: openCount } = await db
+    .from('payment_transactions')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userData.user.id)
+    .in('status', ['created', 'pending'])
+    .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+  if ((openCount || 0) >= 10) return res.status(429).json({ ok: false, error: 'rate_limited' });
+
   const { data: txn, error: insError } = await db
     .from('payment_transactions')
     .insert({

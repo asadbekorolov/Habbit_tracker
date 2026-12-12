@@ -115,11 +115,6 @@ export async function getAdminAnalyticsDashboard(): Promise<AdminAnalyticsDashbo
   return data as AdminAnalyticsDashboard;
 }
 
-export async function resetAllData() {
-  const { error } = await supabase.rpc('reset_all_data');
-  if (error) throw error;
-}
-
 export async function sendGlobalNotification(title: string, body: string) {
   const { error } = await supabase.rpc('send_global_notification', { p_title: title, p_body: body });
   if (error) throw error;

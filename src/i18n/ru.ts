@@ -2494,4 +2494,6 @@ export const ru: Dict = {
   notif_ref_joined_paid: "Друг присоединился по вашему коду! +{n} монет",
   notif_ref_paid_title: "Награда за приглашение",
   notif_ref_paid: "Ваш друг 3 дня выполнял привычки! +{n} монет",
+  admin_bonus_too_large: "За раз не больше 10 000",
+  admin_bonus_self: "Нельзя начислить бонус себе",
 }

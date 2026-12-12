@@ -2494,4 +2494,6 @@ export const en: Dict = {
   notif_ref_joined_paid: "A friend joined with your code! +{n} coins",
   notif_ref_paid_title: "Referral reward",
   notif_ref_paid: "Your friend completed habits on 3 days! +{n} coins",
+  admin_bonus_too_large: "At most 10 000 at a time",
+  admin_bonus_self: "You can’t grant a bonus to yourself",
 }

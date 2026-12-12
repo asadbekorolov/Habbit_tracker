@@ -1,9 +1,9 @@
 // Admin panel — OverviewTab.
-import { Users, ListChecks, Loader2, AlertTriangle, Trash2, Megaphone, Check, X, ClipboardCheck } from "lucide-react";
+import { Users, ListChecks, Loader2, Megaphone, Check, X, ClipboardCheck } from "lucide-react";
 import type { AdminPanelState } from "../useAdminPanelState";
 
 export function OverviewTab({ s }: { s: AdminPanelState }) {
-  const { t, setActiveTab, stats, statHover, setStatHover, resetting, pushTitle, setPushTitle, pushBody, setPushBody, pushSending, pendingApprovals, moderationLoading, actioningId, rejectLogId, setRejectLogId, rejectReason, setRejectReason, handleApproveLog, handleRejectSubmit, handleResetData, handleSendGlobalPush } = s;
+  const { t, setActiveTab, stats, statHover, setStatHover, pushTitle, setPushTitle, pushBody, setPushBody, pushSending, pendingApprovals, moderationLoading, actioningId, rejectLogId, setRejectLogId, rejectReason, setRejectReason, handleApproveLog, handleRejectSubmit, handleSendGlobalPush } = s;
 
   return (
     <>
@@ -158,30 +158,6 @@ export function OverviewTab({ s }: { s: AdminPanelState }) {
         </button>
       </div>
 
-      {/* Xavfli Hudud */}
-      <div className="card-surface p-5" style={{ border: `1px solid rgba(239,68,68,0.2)` }}>
-        <div className="flex items-center gap-2 mb-4">
-          <AlertTriangle size={18} style={{ color: "#EF4444" }} />
-          <h3 className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{t('admin_danger_zone')}</h3>
-        </div>
-        <p className="text-xs mb-4" style={{ color: "var(--muted-foreground)" }}>
-          {t('admin_danger_desc')}
-        </p>
-        <button
-          onClick={handleResetData}
-          disabled={resetting}
-          className="flex items-center justify-center gap-2 w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all"
-          style={{
-            background: "rgba(239,68,68,0.1)",
-            color: "#EF4444",
-            border: "1px solid rgba(239,68,68,0.2)",
-            opacity: resetting ? 0.7 : 1,
-          }}
-        >
-          {resetting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-          {resetting ? t('admin_resetting') : t('admin_reset_btn')}
-        </button>
-      </div>
     </>
   );
 }

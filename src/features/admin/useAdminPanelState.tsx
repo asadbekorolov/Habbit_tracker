@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { Users, ListChecks, ShieldAlert, Activity, HeartPulse, MessageSquare, TrendingUp } from "lucide-react";
-import { getGlobalStats, getAllProfiles, toggleUserBan, resetAllData, sendGlobalNotification, getAllPendingApprovals, approveGroupLog, rejectGroupLog, getAdminMonitoringStats, getInactiveGroups, adminDeleteGroup, getAllFeedback, replyToFeedback, setFeedbackRead, deleteFeedback, getAllHabitsAdmin, getAnalyticsSummary, getAdminAnalyticsDashboard, getAdminUsersEfficiency, adminGrantBalance, getUserHabitsAdmin, getAllTimeLogs, type AdminMonitoringStats, type InactiveGroup, type FeedbackEntry, type AnalyticsSummaryRow, type AdminAnalyticsDashboard, type AdminHabitEntry } from "../../services/db";
+import { getGlobalStats, getAllProfiles, toggleUserBan, sendGlobalNotification, getAllPendingApprovals, approveGroupLog, rejectGroupLog, getAdminMonitoringStats, getInactiveGroups, adminDeleteGroup, getAllFeedback, replyToFeedback, setFeedbackRead, deleteFeedback, getAllHabitsAdmin, getAnalyticsSummary, getAdminAnalyticsDashboard, getAdminUsersEfficiency, adminGrantBalance, getUserHabitsAdmin, getAllTimeLogs, type AdminMonitoringStats, type InactiveGroup, type FeedbackEntry, type AnalyticsSummaryRow, type AdminAnalyticsDashboard, type AdminHabitEntry } from "../../services/db";
 import type { Profile } from "../../services/supabase";
 import { useLang } from "../../store/LangContext";
 import { downloadCsv } from "../../utils/csv";
@@ -46,7 +46,6 @@ export function useAdminPanelState({ profile }: AdminPanelProps) {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsHabits, setDetailsHabits] = useState<any[]>([]);
   const [detailsCompleted, setDetailsCompleted] = useState(0);
-  const [resetting, setResetting] = useState(false);
   const [pushTitle, setPushTitle] = useState("");
   const [pushBody, setPushBody] = useState("");
   const [pushSending, setPushSending] = useState(false);
@@ -383,7 +382,10 @@ export function useAdminPanelState({ profile }: AdminPanelProps) {
         : u));
       setBonusUserId(null);
     } catch (e: any) {
-      setBonusError(e?.message || t('err_loading'));
+      const m = String(e?.message || '');
+      setBonusError(m.includes('admin_grant_too_large') ? t('admin_bonus_too_large')
+        : m.includes('admin_self_grant') ? t('admin_bonus_self')
+        : (e?.message || t('err_loading')));
     } finally {
       setGrantingBonus(false);
     }
@@ -405,22 +407,6 @@ export function useAdminPanelState({ profile }: AdminPanelProps) {
       console.error("Foydalanuvchi tafsilotlarini yuklashda xatolik:", e);
     } finally {
       setDetailsLoading(false);
-    }
-  }
-
-  async function handleResetData() {
-    const confirm1 = window.confirm(t('admin_reset_confirm'));
-    if (!confirm1) return;
-
-    setResetting(true);
-    try {
-      await resetAllData();
-      await refreshStats();
-      alert(t('admin_reset_success'));
-    } catch (e: any) {
-      alert(`${t('error')}: ${e.message}`);
-    } finally {
-      setResetting(false);
     }
   }
 
@@ -492,8 +478,6 @@ export function useAdminPanelState({ profile }: AdminPanelProps) {
     setDetailsHabits,
     detailsCompleted,
     setDetailsCompleted,
-    resetting,
-    setResetting,
     pushTitle,
     setPushTitle,
     pushBody,
@@ -578,7 +562,6 @@ export function useAdminPanelState({ profile }: AdminPanelProps) {
     openBonusModal,
     handleGrantBonus,
     openDetailsModal,
-    handleResetData,
     handleSendGlobalPush,
     tabs,
   };
