@@ -7,7 +7,9 @@
  * web build and the Android/iOS app, where anyone can read it.
  *
  * Tangalar faqat serverda yechiladi va AI natija bermasa o'sha yerda
- * qaytariladi. So'rov serverga yetmasa (internet yo'q) — hech narsa yechilmaydi.
+ * qaytariladi (kunlik chegara bor — server `refunded` bilan aytadi).
+ * Aloqa javob kelguncha uzilsa, server hisobotni ai_coach_notes ga yozib
+ * qo'ygan bo'ladi — shu yerdan olinadi.
  */
 
 import { supabase } from "./supabase";
@@ -30,20 +32,37 @@ const AI_ERROR_KEYS: Record<string, TKey> = {
   bad_format: "ai_err_bad_format",
   charge_failed: "ai_err_charge_failed",
   network_error: "ai_err_network_error",
+  ai_busy: "ai_err_ai_busy",
+  http_502: "ai_err_network",
+  http_503: "ai_err_network",
+  http_504: "ai_err_network",
 };
+// Tangalar qaytarilishi kerak bo'lgan xatolar: server qaytarmagan bo'lsa — boshqa xabar
+const REFUND_CODES = new Set(["refused", "ai_error", "empty_response", "bad_format", "network_error", "ai_busy"]);
 const aiErrorMessage = (code: string) => st(AI_ERROR_KEYS[code] ?? "ai_err_generic");
+
+/** Server saqlagan hisobot (so'rov boshlangandan keyin yozilgan bo'lsa) */
+async function recoverSavedReport(userId: string, since: number): Promise<AiReport | null> {
+  const { data } = await supabase.from("ai_coach_notes").select("note, generated_at").eq("user_id", userId).maybeSingle();
+  if (!data?.note || !data.generated_at || new Date(data.generated_at).getTime() < since) return null;
+  return parseAiReport(data.note);
+}
 
 export async function requestClaudeHabitAnalysis(telemetryPayload: string): Promise<AiReport> {
   const { data } = await supabase.auth.getSession();
   if (!data.session?.access_token) throw new Error(aiErrorMessage("unauthorized"));
+  const userId = data.session.user.id;
+  const startedAt = Date.now() - 5_000;
 
   let response: Response;
   try {
     response = await postApi("/api/ai-analysis", { payload: telemetryPayload });
   } catch (e) {
-    // fetch() faqat tarmoq darajasida yiqiladi (internet yo'q, server javob
-    // bermadi) — so'rov serverga yetmagan, demak tanga ham yechilmagan.
-    console.warn("AI analysis request failed:", isNetworkError(e) ? "network" : e);
+    // Tarmoq xatosi: so'rov serverga yetmagan bo'lishi ham, yetib, javob
+    // kelguncha aloqa uzilgan bo'lishi ham mumkin — serverda saqlangan hisobotni tekshiramiz
+    console.warn("AI analysis request failed:", isNetworkError(e) ? "network" : "other");
+    const saved = await recoverSavedReport(userId, startedAt).catch(() => null);
+    if (saved) return saved;
     throw new Error(aiErrorMessage("network"));
   }
 
@@ -56,6 +75,12 @@ export async function requestClaudeHabitAnalysis(telemetryPayload: string): Prom
   if (!report) {
     const code = result?.error || (result?.ok ? "bad_format" : `http_${response.status}`);
     console.warn("AI analysis failed:", code);
+    // Gateway vaqti tugadi (504) — server baribir tugatib saqlagan bo'lishi mumkin
+    if (!result) {
+      const saved = await recoverSavedReport(userId, startedAt).catch(() => null);
+      if (saved) return saved;
+    }
+    if (REFUND_CODES.has(code) && result?.refunded === false) throw new Error(st("ai_err_not_refunded"));
     throw new Error(aiErrorMessage(code));
   }
   return report;

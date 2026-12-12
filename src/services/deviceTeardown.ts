@@ -12,6 +12,8 @@ import { st } from '../utils/serviceT';
 export const USER_KEY_PREFIXES = [
   'user_profile_', 'user_biometrics_', 'reminder_', 'routine_notif_',
   'health_metrics_', 'health_manual_', 'screen_final_',
+  // AI hisobot, ekran vaqti (ilovalar bo'yicha) va halollik auditi izlari
+  'ai_analysis_last_', 'idrok_integrity_cache_', 'idrok_tap_journal_', 'idrok_audit_reported_',
 ];
 
 export function clearUserLocalKeys(storage: Storage = window.localStorage) {

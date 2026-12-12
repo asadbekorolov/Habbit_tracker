@@ -1,6 +1,6 @@
 // Tahlil (Analytics) — pullik AI tahlil uchun tasdiq oynasi.
 // Har qanday pullik yo'l shu yerdan o'tadi: narx ko'rinadi, ikki marta yechilmaydi.
-import { Loader2, Sparkles, Coins, Target, Clock, HeartHandshake } from "lucide-react";
+import { Loader2, Sparkles, Coins, Target, Clock, HeartHandshake, ShieldCheck } from "lucide-react";
 import { Sheet, sheetBtn } from "../../../components/Sheet";
 import type { AnalyticsData } from "../useAnalyticsData";
 
@@ -34,6 +34,14 @@ export function PremiumAiModal({ s }: { s: AnalyticsData }) {
           </li>
         ))}
       </ul>
+
+      {/* Ma'lumot uchinchi tomon AI'ga ketadi — har to'lovdan oldin ochiq aytiladi */}
+      <div className="mb-5 p-3.5 rounded-2xl border border-white/10" role="note" aria-label={t("ai_consent_title")}>
+        <p className="flex items-center gap-2 text-xs font-semibold mb-1.5" style={{ color: "var(--foreground)" }}>
+          <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-400" /> {t("ai_consent_title")}
+        </p>
+        <p className="text-[11px] leading-snug" style={{ color: "var(--muted-foreground)" }}>{t("ai_consent_body")}</p>
+      </div>
 
       <div className="flex justify-between items-center px-1 mb-5">
         <span className="text-sm text-slate-400">{t("ai_modal_price")}</span>

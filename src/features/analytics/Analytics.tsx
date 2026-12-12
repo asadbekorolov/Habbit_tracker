@@ -1,4 +1,4 @@
-import { Trophy, Loader2, BarChart3, Share2 } from "lucide-react";
+import { Trophy, Loader2, BarChart3, Share2, AlertTriangle, RotateCw } from "lucide-react";
 import { GlobalLeaderboardPage } from "../leaderboard/GlobalLeaderboardPage";
 import { AnalyticsProps } from "./analyticsShared";
 import { useAnalyticsData } from "./useAnalyticsData";
@@ -22,12 +22,25 @@ import { IntegrityCard } from "./components/IntegrityCard";
 
 export function Analytics(props: AnalyticsProps) {
   const s = useAnalyticsData(props);
-  const { t, totalHabits, onUserClick, profile, timeFilter, setTimeFilter, viewMode, setViewMode, logs, loading, habitStats } = s;
+  const { t, totalHabits, onUserClick, profile, timeFilter, setTimeFilter, viewMode, setViewMode, logs, loading, habitStats, loadError, retryLoad } = s;
   const [showShare, setShowShare] = useState(false);
   // Oylik matritsada tanlangan kun va ochilgan odat (hook'lar early return'dan oldin)
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [detailHabit, setDetailHabit] = useState<Habit | null>(null);
 
+
+  if (loadError && viewMode === "personal") {
+    return (
+      <div className="card-surface p-8 flex flex-col items-center gap-3 max-w-2xl">
+        <AlertTriangle size={26} style={{ color: "var(--coral-red)" }} />
+        <p className="text-sm text-center" style={{ color: "var(--foreground)" }}>{t('an_load_error')}</p>
+        <button type="button" onClick={retryLoad}
+          className="flex items-center gap-1.5 px-4 min-h-11 rounded-xl text-sm font-medium bg-white/5" style={{ color: "var(--foreground)" }}>
+          <RotateCw size={14} /> {t('retry')}
+        </button>
+      </div>
+    );
+  }
 
   if (loading && logs.length === 0) {
     return (

@@ -87,13 +87,14 @@ quyidagilarning barchasi: **Collected = Yes, Shared = No**.
 | Personal info → User IDs | Required | App functionality, Account management |
 | Personal info → Phone number | Optional | App functionality |
 | Personal info → Other info (bio, Telegram/Instagram handle, birth date) | Optional | App functionality, Personalization |
-| Health and fitness → Health info (sleep duration, height, weight) | Optional | App functionality, Personalization |
+| Health and fitness → Health info (sleep duration, height, weight, calories) | Optional | App functionality, Personalization |
 | Health and fitness → Fitness info (steps) | Optional | App functionality, Personalization |
 | Financial info → Purchase history (store items bought with coins) | Required* | App functionality |
 | Photos and videos → Photos (profile photo) | Optional | App functionality |
 | App activity → App interactions (screens opened) | Required | Analytics |
 | App activity → Other user-generated content (journal notes, "not done" reasons, feedback) | Optional | App functionality, Personalization |
 | App activity → Other actions (daily total screen time) | Optional | App functionality, Personalization |
+| App activity → Installed apps (per-app screen time: app name + minutes, only inside an AI analysis the user requests) | Optional | App functionality, Personalization |
 | Photos and videos → Photos (group proof photos taken with the in-app camera) | Optional | App functionality |
 | Audio → Voice or sound recordings (voice proofs, up to 90 s) | Optional | App functionality |
 | Messages → Other in-app messages (comments on group check-ins) | Optional | App functionality |
@@ -104,6 +105,14 @@ quyidagilarning barchasi: **Collected = Yes, Shared = No**.
 Yig'ilmaydi: Location, Contacts, Emails / SMS, Calendar, Music files, Files,
 Web browsing, App info and performance (crash logs).
 
+> **AI tahlil (Anthropic):** foydalanuvchi "AI tahlil" ni o'zi bosib, to'lov
+> oynasida qaysi ma'lumot yuborilishini ko'rgandan keyin — odatlar, "bajarilmadi"
+> sabablari, o'rtacha uyqu/kaloriya/qadam, ilovalar bo'yicha ekran vaqti (nom +
+> daqiqa) va halollik auditi natijalari Vercel orqali Anthropic'ga yuboriladi
+> (ism yuborilmaydi). Anthropic — xizmat ko'rsatuvchi (data processor), API
+> ma'lumotini modelni o'qitishda ishlatmaydi: **Shared = No**, lekin bu turlar
+> **Collected = Yes** deb belgilanadi. Hisobot `ai_coach_notes` da saqlanadi.
+
 > Push token va bildirishnoma matni Google'ga (FCM) yetkazish uchun beriladi —
 > bu ham xizmat ko'rsatuvchi, **Shared = No**. Isbot rasmlari va ovozlar faqat
 > shu guruh a'zolariga ko'rinadi va ~14 kundan keyin o'chiriladi; Play'ning
@@ -111,8 +120,10 @@ Web browsing, App info and performance (crash logs).
 > Ota-ona o'quvchining sinf guruhlaridagi xulosasini ko'radi (o'quvchi
 > kodi bilan) — bu ilova foydalanuvchilari orasida, uchinchi tomon emas.
 
-> Ekran vaqti uchun: faqat kunlik **jami daqiqa** saqlanadi, ilovalar
-> ro'yxati yuborilmaydi — shuning uchun "Apps on device" emas, "Other actions".
+> Ekran vaqti: serverda kunlik **jami daqiqa** saqlanadi; halollik auditi
+> belgilari serverga faqat sonlar bilan (ilova nomisiz) yoziladi (2026-12).
+> Ilovalar bo'yicha ro'yxat faqat foydalanuvchi so'ragan AI tahlil ichida
+> Anthropic'ga ketadi va serverda saqlanmaydi.
 
 ## 6. App content → Health apps (Health Connect)
 
@@ -141,7 +152,10 @@ sozlamalarida yoqadi; ilova oldin tushuntirish kartasini ko'rsatadi
 > The app shows the user's total daily screen time next to their habits so
 > they can reduce phone use, which is a core goal of the habit tracker. The
 > total is calculated on the device; only one number per day (minutes) is
-> stored. The list of apps and per-app usage are never sent to our servers.
+> stored on our servers. Per-app usage (app name and minutes) stays on the
+> device, except when the user explicitly requests a paid AI analysis: the
+> confirmation screen discloses that per-app screen time is sent to our AI
+> provider (Anthropic) to generate that one report, and it is not stored.
 > The feature is optional and the user grants access manually in system
 > settings.
 

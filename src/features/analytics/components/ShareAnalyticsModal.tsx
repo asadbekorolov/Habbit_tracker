@@ -45,6 +45,9 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
   const format: PosterFormat = isText ? "story" : mode;
   const [busy, setBusy] = useState<null | "share" | "save">(null);
   const [copied, setCopied] = useState(false);
+  // AI xulosasi ekran vaqti, bahonalar va halollik belgilaridan tuzilgan —
+  // ochiq ulashishga faqat foydalanuvchi o'zi tanlasa tushadi
+  const [includeAi, setIncludeAi] = useState(false);
   const posterRef = useRef<HTMLDivElement | null>(null);
   const cache = useRef<Partial<Record<PosterFormat, string>>>({});
   const { data: refInfo } = useReferralInfoQuery(profile.id);
@@ -67,13 +70,13 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
       bestStreak,
       totalDone: totalMonth,
       totalHabits,
-      aiLine: ai ? firstSentence(ai) : null,
+      aiLine: includeAi && ai ? firstSentence(ai) : null,
       code,
       // Raqamlar tanlangan davrga tegishli — sarlavha ham shuni aytsin
       monthLabel: periodLabel,
       heat: heatmapData.slice(-30).map((d) => getHeatColor(d.score)),
     };
-  }, [profile, lv.level, avgPercent, bestStreak, totalMonth, totalHabits, coachNote, code, lang, heatmapData, getHeatColor, periodLabel]);
+  }, [profile, lv.level, avgPercent, bestStreak, totalMonth, totalHabits, coachNote, includeAi, code, lang, heatmapData, getHeatColor, periodLabel]);
 
   // Ma'lumot o'zgarsa — tayyor PNG'lar eskiradi
   const dataKey = JSON.stringify(data);
@@ -236,6 +239,14 @@ export function ShareAnalyticsModal({ isOpen, onClose, s }: ShareAnalyticsModalP
               </button>
             ))}
           </div>
+
+          {coachNote && (
+            <label className="flex items-center gap-2.5 min-h-11 px-3 rounded-2xl border border-white/10 cursor-pointer">
+              <input type="checkbox" checked={includeAi} onChange={(e) => setIncludeAi(e.target.checked)} disabled={!!busy}
+                className="w-4 h-4 accent-emerald-500 shrink-0" />
+              <span className="text-xs" style={{ color: "var(--foreground)" }}>{t("share_include_ai")}</span>
+            </label>
+          )}
 
           {isText ? (
             <>

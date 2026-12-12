@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   detectBursts, detectLateNightDumps, detectDistractionConflicts, detectScreenTimeExcuses,
-  integrityScore, isIntegrityWarning, isTimeExcuse, tashkentClock, distractionTotal, displayAppName,
+  integrityScore, isIntegrityWarning, scoredFlagCount, isTimeExcuse, tashkentClock, distractionTotal, displayAppName,
   type TapEntry, type AppUsage, type HabitInfo,
 } from "../src/utils/integrityRules.ts";
 
@@ -76,7 +76,12 @@ test("DISTRACTION_CONFLICT: belgilangan soatda chalg'ituvchi ilovada 25+ daqiqa"
   const few = { "2026-11-30": [app("com.instagram.android", hours(21, 20))] };
   assert.equal(detectDistractionConflicts([tap("run", "2026-11-30 21:40:00")], few, habits).length, 0, "20 daqiqa — kam");
   const game = { "2026-11-30": [app("com.supercell.clashroyale", hours(7, 30), { isGame: true })] };
-  assert.equal(detectDistractionConflicts([tap("run", "2026-11-30 07:10:00")], game, habits).length, 1, "o'yin ham hisoblanadi");
+  assert.equal(detectDistractionConflicts([tap("run", "2026-11-30 07:40:00")], game, habits).length, 1, "o'yin ham hisoblanadi");
+  // 22:05 da belgilab, 22:10 dan Instagram — ziddiyat emas (oldingi soatga qaraladi)
+  const after = { "2026-11-30": [app("com.instagram.android", hours(22, 30))] };
+  assert.equal(detectDistractionConflicts([tap("run", "2026-11-30 22:05:00")], after, habits).length, 0, "belgilashdan keyingi ilova");
+  const before = { "2026-11-30": [app("com.instagram.android", hours(21, 30))] };
+  assert.equal(detectDistractionConflicts([tap("run", "2026-11-30 22:05:00")], before, habits).length, 1, "oldingi soatdagi ilova");
   assert.equal(detectDistractionConflicts([tap("run", "2026-11-30 21:40:00")], {}, habits).length, 0, "ma'lumot yo'q");
 });
 
@@ -117,10 +122,13 @@ test("Halollik indeksi va ogohlantirish", () => {
   assert.equal(integrityScore({ doneMarks: 0, flags: [] }), null);
   assert.equal(integrityScore({ doneMarks: 20, flags: [] }), 100);
   const burst = { kind: "BURST_CHECK" as const, date: "2026-11-30", habitId: null, details: { habits: ["a", "b", "c", "d"] } };
-  assert.equal(integrityScore({ doneMarks: 20, flags: [burst] }), 80, "4/20 shubhali");
+  assert.equal(integrityScore({ doneMarks: 20, flags: [burst] }), 100, "kechki ketma-ket belgilash indeksni tushirmaydi");
+  const conflict = (id: string) => ({ kind: "DISTRACTION_CONFLICT" as const, date: "2026-11-30", habitId: id, details: {} });
+  assert.equal(integrityScore({ doneMarks: 20, flags: [conflict("a"), conflict("b"), conflict("c"), conflict("d")] }), 80, "4/20 ziddiyat");
   const excuse = { kind: "SCREEN_TIME_EXCUSE" as const, date: "2026-11-29", habitId: "run", details: {} };
-  assert.equal(integrityScore({ doneMarks: 20, flags: [burst, excuse, excuse] }), 70);
-  assert.equal(integrityScore({ doneMarks: 2, flags: [burst] }), 0, "shubhali ulush 100% dan oshmaydi");
+  assert.equal(integrityScore({ doneMarks: 20, flags: [burst, excuse, excuse] }), 90);
+  assert.equal(integrityScore({ doneMarks: 2, flags: [conflict("a"), conflict("b"), conflict("c")] }), 0, "shubhali ulush 100% dan oshmaydi");
+  assert.equal(scoredFlagCount([burst, burst, burst, excuse] as any), 1);
   assert.equal(isIntegrityWarning(74, 0), true);
   assert.equal(isIntegrityWarning(80, 3), true);
   assert.equal(isIntegrityWarning(80, 2), false);

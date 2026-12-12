@@ -22,11 +22,11 @@ export async function getHabits(userId: string) {
 }
 
 /** Barcha odatlar (o'chirilganlari ham) — eski loglarga nom/tur berish uchun. */
-export type HabitMeta = { id: string; name: string; emoji: string | null; type: 'positive' | 'negative'; is_active: boolean }
+export type HabitMeta = { id: string; name: string; emoji: string | null; type: 'positive' | 'negative'; is_active: boolean; days_of_week?: number[] | null; created_at?: string | null }
 export async function getHabitsMeta(userId: string): Promise<HabitMeta[]> {
   const { data, error } = await supabase
     .from('habits')
-    .select('id, name, emoji, type, is_active')
+    .select('id, name, emoji, type, is_active, days_of_week, created_at')
     .eq('user_id', userId)
   if (error) throw error
   return (data || []) as HabitMeta[]

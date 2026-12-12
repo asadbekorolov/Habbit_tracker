@@ -45,6 +45,11 @@ test('086: AI, to\'lov, qidiruv, admin', async () => {
   await q(`UPDATE ai_usage SET created_at = now() - interval '11 minutes'`);
   await q(`SELECT spend_coins_for_ai('${U}')`); await q(`SELECT refund_coins_for_ai('${U}')`);
   ok('uchinchi qaytarish kuniga — yo\'q', (await coins()) === 800, String(await coins()));
+  ok('chegaradan keyin qaytarish NULL qaytaradi', (await q(`SELECT refund_coins_for_ai('${U}') AS r`))[0].r === null);
+  // Server xatosi (Anthropic ishlamadi) — kunlik chegara qo'llanmaydi
+  const srv = (await q(`SELECT refund_coins_for_ai('${U}', true) AS r`))[0].r;
+  ok('server xatosida chegaradan tashqari qaytariladi', srv === 1000 && (await coins()) === 1000, String(srv));
+  ok('qaytarilgan chaqiruv qayta qaytarilmaydi (NULL)', (await q(`SELECT refund_coins_for_ai('${U}', true) AS r`))[0].r === null);
   await q(`UPDATE ai_usage SET created_at = now() - interval '11 minutes'`);
   await q(`SELECT spend_coins_for_ai('${U}')`);
   await q(`UPDATE ai_usage SET created_at = now() - interval '11 minutes'`);

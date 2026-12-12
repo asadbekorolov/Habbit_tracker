@@ -51,6 +51,12 @@ export interface FailReasonRow {
 }
 
 /** AI uchun ixcham qatorlar: eng yangisi tepada, bo'sh sabablarsiz, `limit` ta. */
+/** AI so'roviga kiradigan foydalanuvchi / uchinchi tomon matni: bir qator,
+ *  qisqa, teg belgilarisiz (bo'limlar <teg> bilan ajratilgan — yopib qo'ya olmasin) */
+export function aiSafeText(v: unknown, max = 80): string {
+  return String(v ?? '').replace(/[<>"]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
 export function formatFailReasons(
   rows: readonly FailReasonRow[],
   nameOf: (habitId: string) => string | undefined,
@@ -62,8 +68,8 @@ export function formatFailReasons(
     .sort((a, b) => (a.log_date < b.log_date ? 1 : a.log_date > b.log_date ? -1 : 0))
     .slice(0, limit)
     .map((r) => {
-      const reason = (r.fail_reason || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-      return `${r.log_date} | ${nameOf(r.habit_id) ?? 'Odat'} | "${reason}"`;
+      const reason = aiSafeText(r.fail_reason, 200);
+      return `${r.log_date} | ${aiSafeText(nameOf(r.habit_id) ?? 'Odat')} | "${reason}"`;
     });
 }
 
@@ -72,5 +78,5 @@ export function formatBrokenStreaks(
   nameOf: (habitId: string) => string | undefined,
   limit = 15,
 ): string[] {
-  return list.slice(0, limit).map((b) => `${b.date} | ${nameOf(b.habitId) ?? 'Odat'} | ${b.length} kunlik zanjir uzildi`);
+  return list.slice(0, limit).map((b) => `${b.date} | ${aiSafeText(nameOf(b.habitId) ?? 'Odat')} | ${b.length} kunlik zanjir uzildi`);
 }

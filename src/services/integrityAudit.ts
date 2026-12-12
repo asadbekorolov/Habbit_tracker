@@ -24,6 +24,7 @@ import {
   distractionTotal,
   integrityScore,
   isIntegrityWarning,
+  scoredFlagCount,
   FLAG_KINDS,
   type AppUsage,
   type AuditFlag,
@@ -118,6 +119,16 @@ async function fetchServerFlags(userId: string, from: string): Promise<AuditFlag
   }));
 }
 
+/** Serverga ketadigan tafsilot: faqat raqamlar va vaqt (matnsiz) */
+function serverDetails(d: AuditFlag['details']): AuditFlag['details'] {
+  const out: AuditFlag['details'] = {};
+  for (const k of ['count', 'seconds', 'minutes', 'at', 'hour'] as const) {
+    if (d?.[k] !== undefined) (out as any)[k] = d[k];
+  }
+  if (Array.isArray(d?.habits)) out.habits = d.habits; // odat id'lari (nom emas)
+  return out;
+}
+
 /** Yangi flaglarni serverga yuboradi; yuborilganlari eslab qolinadi */
 async function reportFlags(userId: string, flags: AuditFlag[], minDate: string): Promise<void> {
   const reported = new Set(readJson<string[]>(reportedKey(userId), []));
@@ -125,7 +136,9 @@ async function reportFlags(userId: string, flags: AuditFlag[], minDate: string):
   for (let i = 0; i < fresh.length; i += 50) {
     const chunk = fresh.slice(i, i + 50);
     const { error } = await supabase.rpc('report_audit_flags', {
-      p_flags: chunk.map((f) => ({ kind: f.kind, date: f.date, habit_id: f.habitId, key: f.key, details: f.details })),
+      // Serverga faqat sonlar: ilova nomlari, odat nomlari va sabablar
+      // qurilmada qoladi (ekran vaqti ro'yxati serverga chiqmaydi)
+      p_flags: chunk.map((f) => ({ kind: f.kind, date: f.date, habit_id: f.habitId, key: f.key, details: serverDetails(f.details) })),
     });
     if (error) return; // keyingi safar qayta urinadi
     for (const f of chunk) reported.add(f.key);
@@ -189,7 +202,8 @@ export async function runIntegrityAudit(userId: string): Promise<IntegrityState>
   const server = await fetchServerFlags(userId, from);
 
   const byKey = new Map<string, AuditFlag>();
-  for (const f of [...server, ...local]) if (!byKey.has(f.key)) byKey.set(f.key, f);
+  // Qurilmadagi (to'liq tafsilotli) nusxa ustun; serverdagisi — boshqa qurilmadan kelganlari uchun
+  for (const f of [...local, ...server]) if (!byKey.has(f.key)) byKey.set(f.key, f);
   const flags = [...byKey.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
   const counts = emptyCounts();
@@ -203,7 +217,7 @@ export async function runIntegrityAudit(userId: string): Promise<IntegrityState>
     score,
     flags,
     counts,
-    warning: isIntegrityWarning(score, flags.length),
+    warning: isIntegrityWarning(score, scoredFlagCount(flags)),
     usage: usageDates.filter((d) => usageByDay[d]).map((d) => summarizeUsage(d, usageByDay[d]!)),
     checkedAt: new Date().toISOString(),
   };

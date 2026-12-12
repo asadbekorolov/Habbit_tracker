@@ -4,7 +4,7 @@ import { HabitIcon, cleanHabitName } from "../../../components/HabitIcon";
 import type { AnalyticsData } from "../useAnalyticsData";
 
 export function HabitBreakdown({ s }: { s: AnalyticsData }) {
-  const { t, navigate, habitStats, periodLabel, rangeDays } = s;
+  const { t, navigate, habitStats, periodLabel } = s;
 
   return (
     <div className="card-surface p-5">
@@ -80,7 +80,7 @@ export function HabitBreakdown({ s }: { s: AnalyticsData }) {
                     className="text-xs tabular-nums"
                     style={{ color: "var(--muted-foreground)" }}
                   >
-                    {t('an_days_of').replace('{d}', String(h.completedDays)).replace('{n}', String(rangeDays))}
+                    {t('an_days_of').replace('{d}', String(h.completedDays)).replace('{n}', String(h.eligibleDays))}
                   </span>
                   <span
                     className="text-xs font-bold font-mono w-10 text-right"

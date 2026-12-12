@@ -5,8 +5,11 @@ import { Flame, BarChart2, Brain, CheckCircle2, Moon, Activity as ActivityIcon, 
 import { useNavigate } from "react-router-dom";
 import { getHabitDomain, HABIT_DOMAINS, type HabitDomain } from "../../utils/habitCategory";
 import { getCoachNote, upsertCoachNote, isHabitLogSuccess, getHabits, getLogsBetween, getRecentFailReasons, getStreakFreezes } from "../../services/db";
-import { findBrokenStreaks, formatBrokenStreaks, formatFailReasons } from "../../utils/aiTwin";
-import { useHabitsMetaQuery, useLogsRangeQuery, useHealthRangeQuery, useMonthNotesQuery } from "../../hooks/queries";
+import { findBrokenStreaks, formatBrokenStreaks, formatFailReasons, aiSafeText } from "../../utils/aiTwin";
+import { useHabitsMetaQuery, useLogsRangeQuery, useHealthRangeQuery, useMonthNotesQuery, useDayLogsQuery, useAllTimeLogsQuery, useFreezeInfoQuery } from "../../hooks/queries";
+import { useDayStreak } from "../../hooks/useDayStreak";
+import { buildDayStats, dayRate, habitPeriodStats, bestDayStreak, type DayLog } from "../../utils/analyticsDays";
+import { isScheduledOn } from "../../utils/streaks";
 import { supabase } from "../../services/supabase";
 import { requestClaudeHabitAnalysis } from "../../services/aiService";
 import { loadCachedReport, parseAiReport, saveCachedReport, type AiReport } from "../../utils/aiReport";
@@ -21,7 +24,9 @@ import { describeFlagForAi } from "../../utils/integrityRules";
 import { themeService } from "../../services/themeService";
 import { brandHex } from "../../utils/theme";
 
-export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onProfileUpdate }: AnalyticsProps) {
+// completedToday/totalHabits (App holati) endi ishlatilmaydi: Bosh sahifa va App ularni
+// turlicha hisoblardi — tahlil o'z ma'lumotidan, Bosh sahifa ta'rifi bilan hisoblaydi.
+export function useAnalyticsData({ onUserClick, onProfileUpdate }: AnalyticsProps) {
   const { t, lang } = useLang();
   const navigate = useNavigate();
   const { updateCoins, refreshUserProfile } = useUser();
@@ -82,6 +87,9 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
   const healthLogs: any[] = healthQ.data || [];
   const notes: any[] = notesQ.data || [];
   const loading = logsQ.isPending || metaQ.isPending;
+  // Yuklash xatosi — jim nollar o'rniga xato kartasi
+  const loadError = (logsQ.isError && !logsQ.data) || (metaQ.isError && !metaQ.data);
+  const retryLoad = () => { logsQ.refetch(); metaQ.refetch(); };
 
   useEffect(() => {
     const local = loadCachedReport(profile.id);
@@ -98,131 +106,121 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
     }).catch(() => {});
   }, [profile.id]);
 
-  // completed=true is the single success source for every habit type:
-  // positive done and negative kept/resisted are both green/success.
+  // ─── Kunlik reja va bajarilgan (Bosh sahifa bilan bir xil ta'rif) ──
+  // Maxraj — shu kunga rejalashtirilgan, o'sha kunda mavjud faol ijobiy
+  // odatlar; surat — ulardan bajarilganlari. Bugun — kunlik keshdan
+  // (navbatdagi belgilar bilan, belgilash darhol ko'rinadi).
+  const todayQ = useDayLogsQuery(profile.id, today);
+  const metaList = metaQ.data || [];
+  const withLiveToday = (rows: DayLog[] | undefined): DayLog[] => {
+    const past = (rows || []).filter((l) => l.log_date !== today);
+    const todayRows = todayQ.data ? (todayQ.data as DayLog[]).map((l) => ({ ...l, log_date: today })) : (rows || []).filter((l) => l.log_date === today);
+    return [...past, ...todayRows];
+  };
+  const from90 = addDays(today, -89);
+  const stats90 = useMemo(
+    () => buildDayStats(metaList, withLiveToday(heatmapLogsQ.data as DayLog[] | undefined), from90, today),
+    [metaQ.data, heatmapLogsQ.data, todayQ.data, today], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const rangeLogs = useMemo(() => withLiveToday(logsQ.data as DayLog[] | undefined), [logsQ.data, todayQ.data, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const statsRange = useMemo(
+    () => buildDayStats(metaList, rangeLogs, effectiveFrom, today),
+    [metaQ.data, rangeLogs, effectiveFrom, today], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  /** Kun foizi 0..1 (so'nggi 90 kun); dam olish kuni — null */
+  const rateOn = (ds: string) => dayRate(stats90[ds]);
+  const pctOn = (ds: string) => Math.round((rateOn(ds) ?? 0) * 100);
+
+  const completedToday = stats90[today]?.done ?? 0;
+  const plannedToday = stats90[today]?.planned ?? 0;
+  // Faol ijobiy odatlar soni
+  const totalHabits = metaList.filter((h) => h.is_active !== false && h.type !== "negative").length;
+
+  // Davrdagi muvaffaqiyatli belgilar (o'chirilgan odatlarnikisiz)
   const byDate = useMemo(() => {
+    const active = new Set(metaList.filter((h) => h.is_active !== false).map((h) => h.id));
     const map: Record<string, number> = {};
-    for (const log of logs) {
-      if (isHabitLogSuccess(log)) {
+    for (const log of rangeLogs) {
+      if (log.completed && active.has(log.habit_id) && log.log_date >= effectiveFrom) {
         map[log.log_date] = (map[log.log_date] || 0) + 1;
       }
     }
-    map[today] = completedToday;
     return map;
-  }, [logs, completedToday, today]);
+  }, [rangeLogs, metaQ.data, effectiveFrom]); // eslint-disable-line react-hooks/exhaustive-deps
+  const heatmapByDate = useMemo(
+    () => Object.fromEntries(Object.entries(stats90).map(([d, v]) => [d, v.done])) as Record<string, number>,
+    [stats90],
+  );
 
-  // So'nggi 90 kun — tanlangan filtrga bog'liq emas. Seriya, haftalik
-  // solishtiruv, tendensiya va heatmap shundan olinadi (haftalik filtrda
-  // "oldingi hafta" nolga tushib qolmasin).
-  const heatmapByDate = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const log of heatmapLogsQ.data || []) {
-      if (isHabitLogSuccess(log) && habitMeta.has(log.habit_id)) {
-        map[log.log_date] = (map[log.log_date] || 0) + 1;
-      }
-    }
-    map[today] = completedToday;
-    return map;
-  }, [heatmapLogsQ.data, habitMeta, completedToday, today]);
+  // Seriya — tepa paneldagi olov bilan bir xil (muzlatish, dam olish kuni, kechagi imkoniyat)
+  const dayStreak = useDayStreak(profile.id);
+  const streak = dayStreak.current;
 
-  // Current streak
-  const streak = useMemo(() => {
-    const now = tashkentTodayAnchor();
-    let count = 0;
-    const startOffset = (heatmapByDate[today] || 0) > 0 ? 0 : 1;
-    for (let i = startOffset; i < 90; i++) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      const ds = toDateStr(d);
-      if ((heatmapByDate[ds] || 0) > 0) count++;
-      else break;
-    }
-    return count;
-  }, [heatmapByDate, today]);
-
-  // Best streak
+  // Eng uzun seriya — butun tarixdan, xuddi shu qoidalar bilan
+  const allTimeQ = useAllTimeLogsQuery(profile.id);
+  const freezeQ = useFreezeInfoQuery(profile.id);
   const bestStreak = useMemo(() => {
-    const dates = Object.keys(byDate).filter((d) => byDate[d] > 0).sort();
-    if (dates.length === 0) return streak;
-    let best = 1, cur = 1;
-    for (let i = 1; i < dates.length; i++) {
-      const diff = Math.round(
-        (new Date(dates[i]).getTime() - new Date(dates[i - 1]).getTime()) / 86400000
-      );
-      if (diff === 1) { cur++; if (cur > best) best = cur; }
-      else cur = 1;
-    }
+    const active = new Set<string>();
+    for (const l of (allTimeQ.data || []) as DayLog[]) if (l.completed) active.add(l.log_date);
+    if (completedToday > 0) active.add(today);
+    const first = [...active].sort()[0];
+    if (!first) return streak;
+    const schedules = metaList.filter((h) => h.is_active !== false && h.type !== "negative").map((h) => h.days_of_week);
+    const isRestDay = (d: string) => schedules.length > 0 && schedules.every((sch) => !isScheduledOn(sch, d));
+    const best = bestDayStreak({ activeDates: active, freezeDates: freezeQ.data?.dates, isRestDay, from: first, to: today });
     return Math.max(best, streak);
-  }, [byDate, streak]);
+  }, [allTimeQ.data, freezeQ.data?.dates, metaQ.data, completedToday, today, streak]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Total completed this month
+  // Davrda jami bajarilgan
   const totalMonth = useMemo(
     () => Object.values(byDate).reduce((s, v) => s + v, 0),
     [byDate]
   );
 
-  // Average daily completion %
+  // O'rtacha kunlik bajarilish: davr boshidan (hisob ochilgan kundan) har
+  // reja bor kun; bugun — faqat biror narsa bajarilgan bo'lsa (kun tugamagan)
   const avgPercent = useMemo(() => {
-    // Faqat bajarilgan kunlarni olsak, 30 kunda 1 kun ishlagan odam 100%
-    // ko'rardi. Shuning uchun davrdagi birinchi faol kundan bugungacha
-    // hamma kun (bo'shlari ham) hisoblanadi.
-    if (totalHabits === 0) return 0;
-    const active = Object.keys(byDate).filter((d) => byDate[d] > 0 && d >= effectiveFrom).sort();
-    if (active.length === 0) return 0;
     let sum = 0, n = 0;
-    for (let ds = active[0]; ds <= today; ds = addDays(ds, 1)) {
-      sum += Math.min((byDate[ds] || 0) / totalHabits, 1);
-      n++;
+    for (const [ds, st] of Object.entries(statsRange)) {
+      const rate = dayRate(st);
+      if (rate === null) continue;
+      if (ds === today && st.done === 0) continue;
+      sum += rate; n++;
     }
-    return Math.round((sum / n) * 100);
-  }, [byDate, totalHabits, effectiveFrom, today]);
+    return n ? Math.round((sum / n) * 100) : 0;
+  }, [statsRange, today]);
 
-  // Per-habit success stats
+  // Odatlar bo'yicha: faol odatlar (bitta ham bajarilmaganlari ham), foiz —
+  // davrdagi rejalashtirilgan kunlardan (yaratilishidan oldingisi hisobga olinmaydi)
   const habitStats = useMemo(() => {
-    const map: Record<string, { name: string; emoji: string; days: Set<string>; streak: number }> = {};
-    const now = tashkentTodayAnchor();
-
-    for (const log of logs) {
-      if (isHabitLogSuccess(log)) {
-        const id = log.habit_id;
-        if (!map[id]) {
-          map[id] = { name: log.habits.name, emoji: log.habits.emoji, days: new Set(), streak: 0 };
+    const recent = withLiveToday(heatmapLogsQ.data as DayLog[] | undefined);
+    return metaList
+      .filter((h) => h.is_active !== false)
+      .map((h) => {
+        const { eligible, done } = habitPeriodStats(h, rangeLogs, effectiveFrom, today);
+        // Seriya — 90 kunlik ma'lumotdan, dam olish kunlari uzmaydi
+        const days = new Set(recent.filter((l) => l.habit_id === h.id && l.completed).map((l) => l.log_date));
+        let streakN = 0;
+        for (let i = days.has(today) ? 0 : 1; i < 90; i++) {
+          const ds = addDays(today, -i);
+          if (days.has(ds)) { streakN++; continue; }
+          if (!isScheduledOn(h.days_of_week, ds)) continue;
+          break;
         }
-        map[id].days.add(log.log_date);
-      }
-    }
-
-    // Har odat seriyasi — 90 kunlik ma'lumotdan (haftalik filtrda 7 da to'xtamasin)
-    const recent: Record<string, Set<string>> = {};
-    for (const log of heatmapLogsQ.data || []) {
-      if (isHabitLogSuccess(log)) (recent[log.habit_id] ??= new Set()).add(log.log_date);
-    }
-    for (const id of Object.keys(map)) {
-      const h = map[id];
-      const days = recent[id] ?? h.days;
-      let s = 0;
-      const startOffset = days.has(today) ? 0 : 1;
-      for (let i = startOffset; i < 90; i++) {
-        const d = new Date(now);
-        d.setDate(d.getDate() - i);
-        const ds = toDateStr(d);
-        if (days.has(ds)) s++;
-        else break;
-      }
-      h.streak = s;
-    }
-
-    return Object.entries(map)
-      .map(([id, h]) => ({
-        id,
-        name: h.name,
-        emoji: h.emoji,
-        completedDays: h.days.size,
-        pct: Math.min(100, Math.round((h.days.size / rangeDays) * 100)),
-        streak: h.streak,
-      }))
+        return {
+          id: h.id,
+          name: h.name,
+          emoji: h.emoji || "",
+          completedDays: done,
+          eligibleDays: eligible,
+          pct: eligible > 0 ? Math.min(100, Math.round((done / eligible) * 100)) : 0,
+          streak: streakN,
+        };
+      })
+      // Davrda hali birorta rejali kuni bo'lmagan odat "zaif" deb ko'rinmasin
+      .filter((h) => h.eligibleDays > 0)
       .sort((a, b) => b.pct - a.pct);
-  }, [logs, today, rangeDays, heatmapLogsQ.data]);
+  }, [metaQ.data, rangeLogs, heatmapLogsQ.data, todayQ.data, effectiveFrom, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // AI Insights: note metrics vs habit completion
   const insights = useMemo(() => {
@@ -241,8 +239,9 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
 
     function avgCompletion(days: [string, any][]) {
       if (days.length === 0) return null;
-      const sum = days.reduce((s, [d]) => s + (totalHabits > 0 ? Math.min((heatmapByDate[d] || 0) / totalHabits, 1) : 0), 0);
-      return Math.round((sum / days.length) * 100);
+      const rates = days.map(([d]) => rateOn(d)).filter((v): v is number => v !== null);
+      if (rates.length === 0) return null;
+      return Math.round((rates.reduce((a, b) => a + b, 0) / rates.length) * 100);
     }
 
     const result: { icon: any; title: string; body: string; color: string; bg: string; border: string }[] = [];
@@ -429,7 +428,7 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
 
       // AI Generation with Claude API - Deep Telemetry
       const habitDataSummary = habitStats.map(h => {
-        return `Odat: "${h.name}" | ${rangeDays} kunlik bajarilish: ${h.completedDays}/${rangeDays} (${h.pct}%) | Streak: ${h.streak} kun | Holat: ${h.pct >= 70 ? 'Kuchli' : h.pct < 30 ? 'Zaif' : "O'rtacha"}`;
+        return `Odat: "${aiSafeText(h.name)}" | ${rangeDays} kunda rejalashtirilgan ${h.eligibleDays} kundan ${h.completedDays} tasi bajarilgan (${h.pct}%) | Streak: ${h.streak} kun | Holat: ${h.pct >= 70 ? 'Kuchli' : h.pct < 30 ? 'Zaif' : "O'rtacha"}`;
       }).join('\n');
 
       // Hafta kunlari bo'yicha o'rtacha bajarilish foizi — qaysi kunlarda pasayish borligini ko'rish uchun
@@ -438,7 +437,9 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
       for (let i = 1; i <= 56; i++) {
         const ds = addDays(today, -i);
         const wd = new Date(ds + "T12:00:00Z").getUTCDay();
-        wdSum[wd] += totalHabits > 0 ? Math.min(1, (heatmapByDate[ds] || 0) / totalHabits) : 0;
+        const rate = rateOn(ds);
+        if (rate === null) continue; // dam olish kuni
+        wdSum[wd] += rate;
         wdCnt[wd]++;
       }
       const weekdaySummary = [1, 2, 3, 4, 5, 6, 0]
@@ -469,44 +470,58 @@ export function useAnalyticsData({ completedToday, totalHabits, onUserClick, onP
       const audit = await integrity.refresh().catch(() => integrity.state);
       const usageLines = audit.usage.map((u) => {
         const label = u.date === today ? `${u.date} (bugun, hozirgacha)` : u.date;
-        const apps = u.topApps.map((a) => `${a.name}: ${a.minutes} daqiqa`).join(", ");
+        const apps = u.topApps.map((a) => `${aiSafeText(a.name, 40)}: ${a.minutes} daqiqa`).join(", ");
         return `- ${label}: ${apps || "ma'lumot yo'q"} | chalg'ituvchi ilovalar jami: ${u.distractionMinutes} daqiqa`;
       });
-      const flagLines = audit.flags.slice(0, 25).map((f) => describeFlagForAi(f, nameOf));
+      const flagLines = audit.flags.slice(0, 25).map((f) => aiSafeText(describeFlagForAi(f, nameOf), 300));
 
-      const avgCalories = healthLogs.length > 0
-        ? Math.round(healthLogs.reduce((acc, curr) => acc + (curr.calories || 0), 0) / healthLogs.length)
-        : 0;
+      // Faqat haqiqatan kiritilgan qiymatlar o'rtachasi; yo'q bo'lsa — "ma'lumot yo'q"
+      // (AI o'ylab topilgan raqam bilan foydalanuvchini koyimasin)
+      const avgOf = (key: string) => {
+        const vals = healthLogs.map((h) => Number(h[key])).filter((v) => Number.isFinite(v) && v > 0);
+        return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+      };
+      const NO_DATA = "ma'lumot yo'q";
+      const sleepAvg = avgOf("sleep_hours"), calAvg = avgOf("calories"), stepsAvg = avgOf("steps");
 
       const telemetryPayload = `
 FOYDALANUVCHI PROFILI:
-- Ism: ${profile.display_name}
 - Daraja (Level): ${lv.level}
 - Umumiy Intizom ko'rsatkichi: ${avgPercent}%
 - So'nggi 7 kunlik faoliyat: ${weeklyComparison.thisTotal} ta bajarilgan odat
-- O'rtacha Uyqu: ${coachSummary.avgSleepHours || '6'} soat
-- O'rtacha Kaloriya: ${avgCalories} kkal
-- O'rtacha Qadamlar: ${Math.round(totalMetrics.steps / (healthLogs.length || 1))} qadam
+- O'rtacha Uyqu: ${sleepAvg === null ? NO_DATA : `${Math.round(sleepAvg * 10) / 10} soat`}
+- O'rtacha Kaloriya: ${calAvg === null ? NO_DATA : `${Math.round(calAvg)} kkal`}
+- O'rtacha Qadamlar: ${stepsAvg === null ? NO_DATA : `${Math.round(stepsAvg)} qadam`}
 
 ODATLAR TELEMETRIYASI (Barcha faoliyat):
+<habits>
 ${habitDataSummary}
+</habits>
 
 HAFTA KUNLARI BO'YICHA O'RTACHA BAJARILISH (so'nggi 8 hafta):
 ${weekdaySummary}
 
 UZILGAN ZANJIRLAR (so'nggi 30 kun; sana | odat | uzunlik):
+<broken_streaks>
 ${brokenLines.length ? brokenLines.join("\n") : "Yo'q"}
+</broken_streaks>
 
 "BAJARILMADI" SABABLARI — FOYDALANUVCHINING O'Z SO'ZLARI (so'nggi 30 kun; sana | odat | sabab):
+<fail_reasons>
 ${failReasonLines.length ? failReasonLines.join("\n") : "Sabab yozilmagan"}
+</fail_reasons>
 
 TELEFON EKRAN VAQTI (Android UsageStats; eng ko'p vaqt olgan ilovalar):
+<screen_time>
 ${usageLines.length ? usageLines.join("\n") : audit.supported ? "Telefon nazorati ruxsati berilmagan — ekran vaqti ma'lumoti yo'q" : "Ekran vaqti ma'lumoti yo'q (veb yoki iOS)"}
+</screen_time>
 
 HALOLLIK AUDITI (so'nggi 7 kun):
 - Halollik indeksi: ${audit.score === null ? "ma'lumot yetarli emas" : `${audit.score}%`}
 - Shubhali belgilar: ${audit.flags.length} ta
+<audit_flags>
 ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
+</audit_flags>
 `;
 
       const report = await requestClaudeHabitAnalysis(telemetryPayload);
@@ -554,8 +569,8 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
       const d = new Date(now);
       d.setDate(d.getDate() - (daysToShow - 1 - i));
       const ds = toDateStr(d);
-      const done = heatmapByDate[ds] || 0;
-      const rate = totalHabits > 0 ? (done / totalHabits) : 0;
+      const done = stats90[ds]?.done ?? 0;
+      const rate = rateOn(ds) ?? 0;
 
       let score = 0;
       if (rate > 0 && rate <= 0.25) score = 1;
@@ -567,7 +582,7 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
       const mon = MONTHS_SHORT[lang][d.getMonth()];
       return { date: `${day}-${mon.toLowerCase()}`, score, ds, done, rate: Math.round(rate * 100) };
     });
-  }, [heatmapByDate, totalHabits, lang]);
+  }, [stats90, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Yo'nalishlar balansi: tanlangan davrda har yo'nalishda necha marta odat
   // bajarilgani va bu qancha alohida odatdan kelgani.
@@ -613,11 +628,10 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
       const d = new Date(now);
       d.setDate(d.getDate() - (6 - i));
       const ds = toDateStr(d);
-      const done = heatmapByDate[ds] || 0;
-      const pct = totalHabits > 0 ? Math.round((Math.min(done, totalHabits) / totalHabits) * 100) : 0;
-      return { day: dayLabels[d.getDay()], pct, done, isToday: ds === today };
+      const done = stats90[ds]?.done ?? 0;
+      return { day: dayLabels[d.getDay()], pct: pctOn(ds), done, isToday: ds === today };
     });
-  }, [heatmapByDate, totalHabits, today, dayLabels]);
+  }, [stats90, today, dayLabels]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Weekly comparison: bu 7 kun vs oldingi 7 kun
   const weeklyComparison = useMemo(() => {
@@ -627,15 +641,17 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
 
     for (let i = 6; i >= 0; i--) {
       const d = new Date(now); d.setDate(d.getDate() - i);
-      const done = heatmapByDate[toDateStr(d)] || 0;
+      const ds = toDateStr(d);
+      const done = stats90[ds]?.done ?? 0;
       thisTotal += done; if (done > 0) thisDays++;
-      thisBars.push(totalHabits > 0 ? Math.round((Math.min(done, totalHabits) / totalHabits) * 100) : 0);
+      thisBars.push(pctOn(ds));
     }
     for (let i = 13; i >= 7; i--) {
       const d = new Date(now); d.setDate(d.getDate() - i);
-      const done = heatmapByDate[toDateStr(d)] || 0;
+      const ds = toDateStr(d);
+      const done = stats90[ds]?.done ?? 0;
       prevTotal += done; if (done > 0) prevDays++;
-      prevBars.push(totalHabits > 0 ? Math.round((Math.min(done, totalHabits) / totalHabits) * 100) : 0);
+      prevBars.push(pctOn(ds));
     }
 
     const diff = thisTotal - prevTotal;
@@ -643,7 +659,7 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
       ? Math.round(Math.abs(diff / prevTotal) * 100)
       : thisTotal > 0 ? 100 : 0;
     return { thisTotal, prevTotal, diff, pct, thisDays, prevDays, thisBars, prevBars };
-  }, [heatmapByDate, totalHabits]);
+  }, [stats90]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 30 kunlik tendensiya: kunlik bajarilish % + 7 kunlik siljigan o'rtacha
   // (izchillikni chiziq sifatida ko'rsatish uchun — heatmap panjarasi
@@ -654,16 +670,14 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
       const d = new Date(now);
       d.setDate(d.getDate() - (29 - i));
       const ds = toDateStr(d);
-      const done = heatmapByDate[ds] || 0;
-      const pct = totalHabits > 0 ? Math.round((Math.min(done, totalHabits) / totalHabits) * 100) : 0;
-      return { label: `${d.getDate()} ${MONTHS_SHORT[lang][d.getMonth()]}`, pct };
+      return { label: `${d.getDate()} ${MONTHS_SHORT[lang][d.getMonth()]}`, pct: pctOn(ds) };
     });
     return days.map((d, i) => {
       const win = days.slice(Math.max(0, i - 6), i + 1);
       const avg = Math.round(win.reduce((s, w) => s + w.pct, 0) / win.length);
       return { ...d, avg };
     });
-  }, [heatmapByDate, totalHabits, lang]);
+  }, [stats90, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getHeatColor = (score: number) => {
     if (score === 0) return "#1f2937"; // gray-800 or gray-200
@@ -677,9 +691,11 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
     {
       icon: ShieldCheck, label: t("an_kpi_discipline"),
       value: `${avgPercent}%`,
-      sub: totalHabits > 0
-        ? t("an_kpi_today").replace("{d}", String(completedToday)).replace("{n}", String(totalHabits))
-        : t('analytics_no_habits'),
+      sub: totalHabits === 0
+        ? t('analytics_no_habits')
+        : plannedToday === 0
+          ? t('an_kpi_rest_day')
+          : t("an_kpi_today").replace("{d}", String(completedToday)).replace("{n}", String(plannedToday)),
       // Hex kerak: KpiGrid unga shaffoflik qo'shadi (`${color}20`)
       color: brandHex(themeService.get()),
     },
@@ -710,7 +726,10 @@ ${flagLines.length ? flagLines.join("\n") : "Shubhali belgi yo'q"}
 
   return {
     integrity,
+    loadError,
+    retryLoad,
     completedToday,
+    plannedToday,
     totalHabits,
     onUserClick,
     onProfileUpdate,

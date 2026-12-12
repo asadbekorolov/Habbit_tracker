@@ -6,6 +6,8 @@
 --      kuniga ko'pi bilan 2 marta (avval har qanday "noto'g'ri format" /
 --      "rad etildi" da qaytarilardi — ataylab buzuq so'rov yuborib, 200
 --      tangani qayta-qayta ishlatib Opus'ni tekin ishlatish mumkin edi).
+--      Anthropic nosozligida (5xx, vaqt tugadi) chegara qo'llanmaydi;
+--      qaytarilmasa NULL — ilova "tangalar qaytarildi" deb aldamaydi.
 --   2. Payme: to'langan buyurtmani bekor qilish — tangalar allaqachon
 --      sarflangan bo'lsa rad etiladi (coins_spent → -31007), balans
 --      manfiyga tushmaydi.
@@ -66,7 +68,11 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.refund_coins_for_ai(p_user_id uuid)
+-- Qaytarildimi: NULL — yo'q (chegaradan oshdi), aks holda yangi balans.
+-- p_server_error: Anthropic tomonidagi nosozlik (5xx, vaqt tugadi, bo'sh javob)
+-- foydalanuvchi qo'zg'atib bo'lmaydigan xato — kunlik 2 ta chegaraga kirmaydi.
+DROP FUNCTION IF EXISTS public.refund_coins_for_ai(uuid);
+CREATE OR REPLACE FUNCTION public.refund_coins_for_ai(p_user_id uuid, p_server_error boolean DEFAULT false)
 RETURNS integer
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -79,14 +85,17 @@ DECLARE
 BEGIN
   PERFORM _lock_user_rewards(p_user_id);
 
-  -- Faqat oxirgi (15 daqiqa ichidagi, qaytarilmagan) chaqiruv; kuniga 2 marta
+  -- Faqat oxirgi (15 daqiqa ichidagi, qaytarilmagan) chaqiruv
   SELECT id INTO v_usage FROM ai_usage
    WHERE user_id = p_user_id AND refunded_at IS NULL AND created_at > now() - interval '15 minutes'
    ORDER BY created_at DESC LIMIT 1;
-  IF v_usage IS NULL
-     OR (SELECT count(*) FROM ai_usage WHERE user_id = p_user_id AND refunded_at > now() - interval '1 day') >= 2 THEN
-    SELECT coins INTO v_balance FROM profiles WHERE id = p_user_id;
-    RETURN v_balance;
+  IF v_usage IS NULL THEN
+    RETURN NULL;
+  END IF;
+  -- Foydalanuvchi qo'zg'atishi mumkin bo'lgan xatolar (rad etish, buzuq format) — kuniga 2 marta
+  IF NOT COALESCE(p_server_error, false)
+     AND (SELECT count(*) FROM ai_usage WHERE user_id = p_user_id AND refunded_at > now() - interval '1 day') >= 2 THEN
+    RETURN NULL;
   END IF;
 
   UPDATE ai_usage SET refunded_at = now() WHERE id = v_usage;
@@ -98,9 +107,9 @@ END;
 $$;
 
 REVOKE EXECUTE ON FUNCTION public.spend_coins_for_ai(uuid)  FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.refund_coins_for_ai(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.refund_coins_for_ai(uuid, boolean) FROM PUBLIC, anon, authenticated;
 GRANT  EXECUTE ON FUNCTION public.spend_coins_for_ai(uuid)  TO service_role;
-GRANT  EXECUTE ON FUNCTION public.refund_coins_for_ai(uuid) TO service_role;
+GRANT  EXECUTE ON FUNCTION public.refund_coins_for_ai(uuid, boolean) TO service_role;
 
 -- ----------------------------------------------------------------------------
 -- 2. To'lovni bekor qilish

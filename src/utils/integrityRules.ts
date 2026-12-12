@@ -209,7 +209,12 @@ export function detectDistractionConflicts(
     const c = tashkentClock(t.at);
     const usage = usageByDay[c.date];
     if (!usage) continue;
-    const { minutes, apps } = distractionMinutesAt(usage, c.hour);
+    // Ma'lumot soatlik: belgilashdan OLDINGI vaqtga qaraymiz. Soat boshida
+    // (22:05) bosilgan bo'lsa — oldingi soat (21:00), aks holda keyin
+    // ochilgan Instagram (22:10) ham ziddiyat sanalardi.
+    const hour = c.minute >= 30 ? c.hour : c.hour - 1;
+    if (hour < 0) continue;
+    const { minutes, apps } = distractionMinutesAt(usage, hour);
     if (minutes < CONFLICT_MIN_MINUTES) continue;
     const key = `DISTRACTION_CONFLICT:${t.date}:${t.habitId}`;
     if (flags.has(key)) continue;
@@ -221,7 +226,7 @@ export function detectDistractionConflicts(
       details: {
         habit: h?.name ?? "",
         at: c.hm,
-        hour: `${String(c.hour).padStart(2, "0")}:00`,
+        hour: `${String(hour).padStart(2, "0")}:00`,
         minutes,
         apps: apps.slice(0, 3),
       },
@@ -286,10 +291,19 @@ export function detectScreenTimeExcuses(params: {
 }
 
 // ─── Halollik indeksi ───────────────────────────────────────────────────
+/** Faqat ma'lumot uchun: kechqurun bir nechta odatni ketma-ket belgilash
+ *  yoki 23:45 da belgilash odatiy (kun 09:00 gacha ochiq) — indeksni
+ *  tushirmaydi va ogohlantirishga sanalmaydi. */
+export const INFO_FLAG_KINDS: ReadonlySet<FlagKind> = new Set<FlagKind>(["BURST_CHECK", "LATE_NIGHT_DUMP"]);
+
+/** Indeks va ogohlantirishga ta'sir qiladigan belgilar soni */
+export function scoredFlagCount(flags: Pick<AuditFlag, "kind">[]): number {
+  return flags.filter((f) => !INFO_FLAG_KINDS.has(f.kind)).length;
+}
+
 /**
- * Oxirgi 7 kun: shubhali belgilar (yoppasiga, tun yarmi, ziddiyat) ulushi
- * "bajarildi" belgilaridan ayiriladi, har "ekran vaqti bahonasi" — yana -5.
- * Ma'lumot bo'lmasa — null.
+ * Oxirgi 7 kun: vaqt-ilova ziddiyatidagi "bajarildi" belgilari ulushi
+ * ayiriladi, har "ekran vaqti bahonasi" — yana -5. Ma'lumot bo'lmasa — null.
  */
 export function integrityScore(params: { doneMarks: number; flags: Pick<AuditFlag, "kind" | "date" | "habitId" | "details">[] }): number | null {
   const { doneMarks, flags } = params;
@@ -297,6 +311,7 @@ export function integrityScore(params: { doneMarks: number; flags: Pick<AuditFla
   const suspicious = new Set<string>();
   let excuses = 0;
   for (const f of flags) {
+    if (INFO_FLAG_KINDS.has(f.kind)) continue;
     if (f.kind === "SCREEN_TIME_EXCUSE") { excuses++; continue; }
     const ids = Array.isArray(f.details?.habits) ? (f.details.habits as string[]) : f.habitId ? [f.habitId] : [];
     for (const id of ids) suspicious.add(`${id}|${f.date}`);
