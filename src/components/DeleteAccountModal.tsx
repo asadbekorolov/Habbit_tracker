@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, Loader2, Trash2 } from "lucide-react";
 import { deleteOwnAccount } from "../services/db";
 import type { Profile } from "../services/supabase";
+import { friendlyError } from "../utils/friendlyError";
 import { useLang } from "../store/LangContext";
 import { Sheet, sheetBtn } from "./Sheet";
 
@@ -27,7 +28,7 @@ export function DeleteAccountModal({ profile, onClose, onDeleted }: DeleteAccoun
       await deleteOwnAccount();
       onDeleted();
     } catch (e: any) {
-      setError(e?.message || t('delete_account_error'));
+      setError(friendlyError(e, t('delete_account_error')));
       setDeleting(false);
     }
   }

@@ -2472,4 +2472,8 @@ export const ru: Dict = {
   ref_pending: "ожидается: +{n}",
   lvl_short: "УР",
   bmi_short: "ИМТ",
+  auth_link_expired: "Ссылка устарела или уже использована. Запросите новую",
+  reset_cancel: "Отменить и выйти",
+  auth_err_google: "Не удалось войти через Google. Попробуйте ещё раз или войдите по email",
+  auth_err_rate_limited: "Слишком много попыток. Попробуйте чуть позже",
 }

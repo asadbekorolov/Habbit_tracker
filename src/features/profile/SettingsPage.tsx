@@ -27,6 +27,7 @@ import { DeleteAccountModal } from "../../components/DeleteAccountModal";
 import { openPublicPage, PRIVACY_PATH } from "../../utils/openPublicPage";
 import { ThemeSection } from "./components/ThemeSection";
 import { isMinorProfile } from "../../utils/minor";
+import { friendlyError } from "../../utils/friendlyError";
 import { getTashkentToday } from "../../utils/date";
 
 type Lang = "uz" | "ru" | "en";
@@ -171,7 +172,7 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
       toast.success(t("st_private_saved"));
     } catch (e: any) {
       setIsPrivate(!next);
-      toast.error(e?.message || t("ep_error"));
+      toast.error(friendlyError(e, t("ep_error")));
     } finally {
       setSavingPrivacy(false);
     }
@@ -195,7 +196,8 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
       toast.success(t("settings_pass_success"));
       setNewPassword(""); setConfirmPassword(""); setPassOpen(false);
     } catch (e: any) {
-      setPassError(e?.message || t("ep_error"));
+      const raw = String(e?.message || "").toLowerCase();
+      setPassError(raw.includes("different from the old") ? t("reset_same_error") : friendlyError(e, t("ep_error")));
     } finally {
       setPassLoading(false);
     }
@@ -329,6 +331,8 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
               <input
                 type={showPass ? "text" : "password"}
                 value={newPassword}
+                autoComplete="new-password"
+                aria-label={t("settings_new_pass")}
                 onChange={(e) => { setNewPassword(e.target.value); setPassError(""); }}
                 placeholder={t("settings_new_pass")}
                 className="w-full rounded-xl bg-slate-950/60 border border-slate-800 pl-3 pr-11 py-2.5 text-sm text-white outline-none focus:border-emerald-500/50"
@@ -340,6 +344,8 @@ export function SettingsPage({ onLogout, onNavigate, onProfileUpdate, lang, onLa
             <input
               type={showPass ? "text" : "password"}
               value={confirmPassword}
+              autoComplete="new-password"
+              aria-label={t("settings_confirm_pass")}
               onChange={(e) => { setConfirmPassword(e.target.value); setPassError(""); }}
               placeholder={t("settings_confirm_pass")}
               className="w-full rounded-xl bg-slate-950/60 border border-slate-800 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500/50"

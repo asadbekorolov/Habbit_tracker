@@ -2472,4 +2472,8 @@ export const en: Dict = {
   ref_pending: "pending: +{n}",
   lvl_short: "LVL",
   bmi_short: "BMI",
+  auth_link_expired: "This link has expired or was already used. Request a new one",
+  reset_cancel: "Cancel and sign out",
+  auth_err_google: "Couldn't sign in with Google. Try again or use email",
+  auth_err_rate_limited: "Too many attempts. Please try again a bit later",
 }

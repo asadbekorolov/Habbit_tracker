@@ -1,4 +1,5 @@
-const CACHE_NAME = "tracker-v1";
+// v2: har deploydagi eski hashli fayllar to'plangan v1 kesh tozalanadi
+const CACHE_NAME = "tracker-v2";
 const STATIC_ASSETS = ["/", "/index.html"];
 
 self.addEventListener("install", (e) => {

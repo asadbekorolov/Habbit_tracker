@@ -134,7 +134,14 @@
     </ErrorBoundary>
   );
 
-  if ("serviceWorker" in navigator) {
+  if ("serviceWorker" in navigator && Capacitor.isNativePlatform()) {
+    // Ilovada fayllar qurilmaning o'zidan keladi — service worker kerak emas
+    // (eski o'rnatilganlari olib tashlanadi)
+    navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+  } else if ("serviceWorker" in navigator) {
+    // Birinchi o'rnatishda (controller yo'q) clients.claim() ham controllerchange
+    // beradi — u holda qayta yuklanmaydi (OAuth qaytishi uzilmasin)
+    const hadController = !!navigator.serviceWorker.controller;
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     });
@@ -144,7 +151,7 @@
     // of silently running stale code indefinitely.
     let refreshing = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (refreshing) return;
+      if (refreshing || !hadController) return;
       refreshing = true;
       window.location.reload();
     });

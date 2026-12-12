@@ -337,8 +337,8 @@ To'liq tavsif: `docs/AVATAR_3D.md`.
   izohlar va ovozli isbot (074); Android push / FCM (075, `docs/push-setup.md`);
   a'zolar limiti 30/200 Star (076); ota-ona ko'rinishi `/family` (077); maktab
   qatlami `/school` (078); audit tuzatishlari (079, 080, `docs/groups-audit-2026-12.md`
-  2-qism); shaxsiy odatlar auditi (082, `docs/habits-audit-2026-12.md`); iqtisod auditi (083, `docs/economy-audit-2026-12.md`).
-- Migratsiyalar 063–083 foydalanuvchi tomonidan Supabase SQL editorida qo'lda
+  2-qism); shaxsiy odatlar auditi (082, `docs/habits-audit-2026-12.md`); iqtisod auditi (083, `docs/economy-audit-2026-12.md`); kirish va sinxron auditi (084, `docs/auth-sync-audit-2026-12.md`).
+- Migratsiyalar 063–084 foydalanuvchi tomonidan Supabase SQL editorida qo'lda
   ishga tushiriladi (push'dan keyin). `android/app/google-services.json` — git'da
   yo'q (ataylab), push uchun kerak.
 

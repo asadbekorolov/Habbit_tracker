@@ -18,6 +18,9 @@ import { trackEvent } from "../../utils/analytics";
 import { soundService } from "../../services/soundService";
 import { toast } from "sonner";
 import { InputField } from "./AuthInput";
+import { getMyProfile } from "../../services/db";
+import { isRawError } from "../../utils/friendlyError";
+import { isRegistrationComplete } from "../../utils/registration";
 import type { Lang } from "../../utils/i18n";
 
 interface LoginPageProps {
@@ -81,10 +84,17 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
   }, [otpCountdown]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user) {
-        const isCompleted = session.user.user_metadata?.registration_completed === true;
-        if (!isCompleted) {
+        // Faqat server "profil yo'q / tugallanmagan" desa — tarmoq xatosida
+        // yakunlash oynasi ochilmaydi (mavjud profil ustidan yozilardi)
+        let existing: Profile | null;
+        try {
+          existing = await getMyProfile();
+        } catch {
+          return;
+        }
+        if (!isRegistrationComplete(session.user, existing)) {
           const user = session.user;
           setGoogleUser(user);
           const meta = user.user_metadata || {};
@@ -102,7 +112,8 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
     });
   }, []);
 
-  function parseError(msg: string): string {
+  function parseError(e: any): string {
+    const msg = String(e?.message || "");
     if (msg.includes("Invalid login credentials") || msg.includes("invalid_grant"))
       return t('auth_err_invalid_credentials');
     if (msg.includes("Email not confirmed"))
@@ -121,9 +132,13 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
       return t('auth_err_otp_invalid');
     if (msg.toLowerCase().includes("error sending") && msg.toLowerCase().includes("email"))
       return t('auth_err_email_send_failed');
-    if (msg.includes("bloklangan"))
-      return msg;
-    return msg || t('auth_err_generic');
+    if (/rate limit|too many|security purposes/i.test(msg))
+      return t('auth_err_rate_limited');
+    // Servis tarjima qilgan xato (st('svc_…')) — o'z matni; server/tarmoq
+    // matni (inglizcha, texnik) ko'rsatilmaydi
+    if (msg && !isRawError(e)) return msg;
+    if (msg) console.warn("auth", msg);
+    return t('auth_err_generic');
   }
 
   function switchTab(newTab: Tab) {
@@ -148,7 +163,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
     } catch (e: any) {
       const msg = e.message || "";
       if (msg.includes("Email not confirmed")) setEmailNotConfirmed(true);
-      setError(parseError(msg));
+      setError(parseError(e));
     } finally {
       setLoading(false);
     }
@@ -162,7 +177,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
       await resendConfirmationEmail(loginEmail.trim());
       setResendSent(true);
     } catch (e: any) {
-      setError(parseError(e.message || ""));
+      setError(parseError(e));
     } finally {
       setLoading(false);
     }
@@ -174,7 +189,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
     if (!regUsername.trim()) return setError(t('auth_err_username_required'));
     if (!/^[a-z0-9_]{3,20}$/.test(regUsername))
       return setError(t('auth_err_username_format'));
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail))
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail.trim()))
       return setError(t('auth_err_email_invalid'));
     if (regPassword.length < 6) return setError(t('auth_err_password_min'));
     if (regPassword !== regConfirm) return setError(t('auth_err_password_mismatch'));
@@ -189,7 +204,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
       setError("");
       setTab("verify-email");
     } catch (e: any) {
-      setError(parseError(e.message || ""));
+      setError(parseError(e));
     } finally {
       setLoading(false);
     }
@@ -209,7 +224,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
       trackEvent('signup_completed', {}, profile.id);
       onLogin(profile);
     } catch (e: any) {
-      setError(parseError(e.message || ""));
+      setError(parseError(e));
     } finally {
       setLoading(false);
     }
@@ -224,7 +239,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
       setRegOtp("");
       setError("");
     } catch (e: any) {
-      setError(parseError(e.message || ""));
+      setError(parseError(e));
     } finally {
       setLoading(false);
     }
@@ -238,7 +253,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
       await resetUserPassword(forgotEmail.trim());
       setForgotSent(true);
     } catch (e: any) {
-      setError(parseError(e.message || ""));
+      setError(parseError(e));
     } finally {
       setLoading(false);
     }
@@ -280,8 +295,9 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
         return;
       }
       console.error("Google Auth error:", msg);
-      setError(msg);
-      toast.error(msg);
+      const shown = parseError(err);
+      setError(shown);
+      toast.error(shown);
     } finally {
       setLoading(false);
     }
@@ -306,7 +322,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
       trackEvent('signup_completed', { method: "google" }, newProfile.id);
       onLogin(newProfile);
     } catch (e: any) {
-      setError(parseError(e.message || ""));
+      setError(parseError(e));
     } finally {
       setLoading(false);
     }
@@ -489,6 +505,8 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                   icon={Mail}
                   label={t('login_email_label')}
                   placeholder={t('login_email_ph')}
+                  type="email"
+                  autoComplete="email"
                   value={loginEmail}
                   onChange={setLoginEmail}
                 />
@@ -499,6 +517,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                   isPassword
                   showPassword={showLoginPass}
                   onTogglePassword={() => setShowLoginPass(!showLoginPass)}
+                  autoComplete="current-password"
                   value={loginPassword}
                   onChange={setLoginPassword}
                 />
@@ -521,6 +540,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                   icon={UserIcon}
                   label={t('login_full_name_ph')}
                   placeholder={t('login_name_ph')}
+                  autoComplete="name"
                   value={regName}
                   onChange={setRegName}
                 />
@@ -528,6 +548,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                   icon={AtSign}
                   label={t('login_username_label')}
                   placeholder="username"
+                  autoComplete="username"
                   value={regUsername}
                   onChange={(v: string) => setRegUsername(v.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
                   hint={t('login_username_hint')}
@@ -536,6 +557,8 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                   icon={Mail}
                   label={t('login_email_label')}
                   placeholder={t('login_email_ph')}
+                  type="email"
+                  autoComplete="email"
                   value={regEmail}
                   onChange={setRegEmail}
                 />
@@ -546,6 +569,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                   isPassword
                   showPassword={showRegPass}
                   onTogglePassword={() => setShowRegPass(!showRegPass)}
+                  autoComplete="new-password"
                   value={regPassword}
                   onChange={setRegPassword}
                 />
@@ -556,6 +580,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                   isPassword
                   showPassword={showRegConfirm}
                   onTogglePassword={() => setShowRegConfirm(!showRegConfirm)}
+                  autoComplete="new-password"
                   value={regConfirm}
                   onChange={setRegConfirm}
                 />
@@ -576,6 +601,8 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                   icon={Mail}
                   label={t('login_email_label')}
                   placeholder={t('login_email_ph')}
+                  type="email"
+                  autoComplete="email"
                   value={forgotEmail}
                   onChange={setForgotEmail}
                   autoFocus
@@ -597,6 +624,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                 </p>
                 <input
                   type="text" inputMode="numeric" placeholder="••••••" maxLength={6}
+                  autoComplete="one-time-code" aria-label={t('login_enter_code')}
                   value={regOtp} onChange={(e) => setRegOtp(e.target.value.replace(/\D/g, ""))}
                   className="w-full bg-white/[0.04] border border-white/10 text-center text-3xl font-extrabold tracking-[0.4em] py-4 rounded-2xl text-white outline-none focus:border-emerald-500/60 focus:ring-4 focus:ring-emerald-500/10 mb-5 shadow-inner"
                 />
@@ -643,6 +671,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                   icon={UserIcon}
                   label={t('login_full_name_ph')}
                   placeholder={t('login_name_ph')}
+                  autoComplete="name"
                   value={googleRegName}
                   onChange={setGoogleRegName}
                 />
@@ -650,6 +679,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                   icon={AtSign}
                   label={t('login_username_ph')}
                   placeholder="username"
+                  autoComplete="username"
                   value={googleRegUsername}
                   onChange={(v: string) => setGoogleRegUsername(v.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
                   hint={t('login_username_hint')}
@@ -663,7 +693,7 @@ export function LoginPage({ onLogin, onLangChange }: LoginPageProps) {
                 <div className="flex-1">
                   <span>{error}</span>
                   {emailNotConfirmed && !resendSent && (
-                    <button onClick={handleResend} className="block w-full min-h-10 mt-1 text-[10px] font-black uppercase text-rose-200 hover:underline">
+                    <button type="button" disabled={loading} onClick={handleResend} className="block disabled:opacity-50 w-full min-h-10 mt-1 text-[10px] font-black uppercase text-rose-200 hover:underline">
                       {t('auth_resend_confirm_btn')}
                     </button>
                   )}

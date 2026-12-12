@@ -25,7 +25,6 @@ import { WeeklyReflection } from "./features/dashboard/WeeklyReflection";
 
 import { supabase } from "./services/supabase";
 import { getProfileById, signOutUser, touchLastSeen, computeHabitProgress, addHabit } from "./services/db";
-import { clearQueryCache } from "./services/queryClient";
 import { useHabitsQuery, useDayLogsQuery, habitCache } from "./hooks/queries";
 import { toDateStr } from "./utils/date";
 import { CelebrationToast } from "./components/CelebrationToast";
@@ -37,6 +36,7 @@ import { useUser } from "./store/UserContext";
 import { MONTHS_FULL, DAYS_FULL, isLangLoaded, loadLang } from "./utils/i18n";
 import { trackEvent } from "./utils/analytics";
 import { toast } from "sonner";
+import { st } from "./utils/serviceT";
 import { AppToaster } from "./components/AppToaster";
 import { useMobileLifecycle } from "./hooks/useMobileLifecycle";
 import { useReferralAutoApply } from "./hooks/useReferralAutoApply";
@@ -45,7 +45,8 @@ import { GroupInviteGate, GroupInviteRoute } from "./features/groups/GroupInvite
 import { IncomingPackLinks } from "./features/habits/IncomingPackLinks";
 import { OpenInAppBanner } from "./features/habits/OpenInAppBanner";
 import { nativeNotificationService } from "./services/nativeNotificationService";
-import { initPush, stopPush } from "./services/pushService";
+import { initPush } from "./services/pushService";
+import { teardownUserDevice } from "./services/deviceTeardown";
 import { notificationService } from "./services/notificationService";
 import { useHaptics } from "./hooks/useHaptics";
 import { useStreakCelebration } from "./hooks/useStreakCelebration";
@@ -181,53 +182,71 @@ export default function App() {
 
     // Auth hodisalari (sessiya, PASSWORD_RECOVERY) — UserContext'dagi yagona
     // tinglovchida. Bu yerda faqat Capacitor deep link'lari.
-    const urlListener = CapacitorApp.addListener('appUrlOpen', async (data) => {
-      const rawUrl = data.url;
-
-      if (
+    const handleAuthUrl = async (rawUrl: string) => {
+      if (!rawUrl) return;
+      const isAuthLink =
         rawUrl.startsWith('com.idrok.app://') ||
         rawUrl.includes('auth-callback') ||
-        rawUrl.includes('login-callback')
-      ) {
-        try {
-          await Browser.close();
-        } catch (_) {}
+        rawUrl.includes('auth/callback') ||
+        rawUrl.includes('login-callback') ||
+        rawUrl.includes('reset-password');
+      if (!isAuthLink) return;
 
-        const normalizedUrl = rawUrl.replace('com.idrok.app://', 'https://idrok.app/');
-        let parsedUrl: URL | null = null;
-        try {
-          parsedUrl = new URL(normalizedUrl);
-        } catch {}
+      // Parolni tiklash havolasi: sessiya o'rnatilishidan OLDIN belgilanadi —
+      // aks holda SIGNED_IN foydalanuvchini yangi parolsiz ilovaga kiritardi
+      const isRecovery = rawUrl.includes('reset-password') || rawUrl.includes('type=recovery');
+      if (isRecovery) setIsResettingPassword(true);
 
-        if (parsedUrl) {
-          if (parsedUrl.hash) {
-            const hashParams = new URLSearchParams(parsedUrl.hash.substring(1));
-            const accessToken = hashParams.get('access_token');
-            const refreshToken = hashParams.get('refresh_token');
+      try {
+        await Browser.close();
+      } catch (_) {}
 
-            if (accessToken && refreshToken) {
-              const { error } = await supabase.auth.setSession({
-                access_token: accessToken,
-                refresh_token: refreshToken,
-              });
-              // Muvaffaqiyatda SIGNED_IN hodisasi profilni o'zi yangilaydi.
-              if (error) console.error('Failed to set Supabase session from hash:', error.message);
-              return;
-            }
+      const normalizedUrl = rawUrl.replace('com.idrok.app://', 'https://idrok.app/');
+      let parsedUrl: URL | null = null;
+      try {
+        parsedUrl = new URL(normalizedUrl);
+      } catch {}
+      if (!parsedUrl) return;
+
+      if (parsedUrl.hash) {
+        const hashParams = new URLSearchParams(parsedUrl.hash.substring(1));
+        const accessToken = hashParams.get('access_token');
+        const refreshToken = hashParams.get('refresh_token');
+        if (accessToken && refreshToken) {
+          const { error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          // Muvaffaqiyatda SIGNED_IN hodisasi profilni o'zi yangilaydi.
+          if (error) {
+            console.error('Failed to set Supabase session from hash:', error.message);
+            if (isRecovery) setIsResettingPassword(false);
+            toast.error(st('auth_link_expired'));
           }
-
-          const code = parsedUrl.searchParams.get('code');
-          if (code) {
-            const { error } = await supabase.auth.exchangeCodeForSession(code);
-            if (error) console.error('Failed to exchange code for session:', error.message);
-          }
+          return;
         }
       }
 
-      if (rawUrl.includes('reset-password') || rawUrl.includes('type=recovery')) {
-        setIsResettingPassword(true);
+      const code = parsedUrl.searchParams.get('code');
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (error) {
+          console.error('Failed to exchange code for session:', error.message);
+          if (isRecovery) setIsResettingPassword(false);
+          toast.error(st('auth_link_expired'));
+        }
+      } else if (isRecovery && (parsedUrl.searchParams.get('error') || parsedUrl.hash.includes('error='))) {
+        // Muddati o'tgan / ishlatilgan havola
+        setIsResettingPassword(false);
+        toast.error(st('auth_link_expired'));
       }
-    });
+    };
+
+    const urlListener = CapacitorApp.addListener('appUrlOpen', (data) => { void handleAuthUrl(data.url); });
+    // Ilova yopiq bo'lganda havola bosilsa — appUrlOpen kelmasligi mumkin
+    if (Capacitor.isNativePlatform()) {
+      CapacitorApp.getLaunchUrl().then((r) => { if (r?.url) void handleAuthUrl(r.url); }).catch(() => {});
+    }
 
     return () => {
       urlListener.then(l => l.remove());
@@ -405,7 +424,9 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    await stopPush();
+    // Sessiya hali bor paytda: push yozuvi serverdan o'chadi, eslatmalar,
+    // vidjet va kesh tozalanadi (SIGNED_OUT ham shuni chaqiradi — ikkinchisi bo'sh)
+    await teardownUserDevice();
     try {
       await signOutUser();
     } catch (e) {
@@ -413,7 +434,6 @@ export default function App() {
     }
     setProfile(null);
     localStorage.removeItem("user_profile_latest");
-    await clearQueryCache();
     navigate("/login", { replace: true });
   };
 
@@ -760,7 +780,10 @@ export default function App() {
       <LangContext.Provider value={langVal}>
         <AppToaster />
         <Suspense fallback={<ScreenSkeleton />}>
-          <ResetPasswordPage onComplete={() => setIsResettingPassword(false)} />
+          <ResetPasswordPage
+            onComplete={() => { setIsResettingPassword(false); navigate("/dashboard", { replace: true }); }}
+            onCancel={() => { setIsResettingPassword(false); void handleLogout(); }}
+          />
         </Suspense>
       </LangContext.Provider>
     );
@@ -835,6 +858,8 @@ export default function App() {
           <Route path="/shop" element={<Navigate to="/store" replace />} />
           <Route path="/settings" element={renderLayout(<SettingsPage onProfileUpdate={handleProfileUpdate} onLogout={handleLogout} onNavigate={setActiveTab} lang={lang} onLangChange={handleLangChange} />)} />
         </Route>
+        {/* Noma'lum manzil (masalan /reset-password dan keyin) — bo'sh ekran emas */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
       <Suspense fallback={null}>

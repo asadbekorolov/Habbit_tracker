@@ -23,3 +23,9 @@ export async function syncHomeWidget(data: WidgetData): Promise<void> {
     console.warn('Home widget sync failed', e);
   }
 }
+
+/** Chiqishda: vidjet oldingi foydalanuvchi odatlarini ko'rsatmasin */
+export async function clearHomeWidget(labels: WidgetData['labels']): Promise<void> {
+  lastSent = '';
+  await syncHomeWidget({ v: 1, date: '', done: 0, total: 0, pct: 0, streak: 0, habits: [], labels });
+}

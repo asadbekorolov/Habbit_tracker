@@ -2470,6 +2470,10 @@ export const uz = {
   ref_pending: "kutilmoqda: +{n}",
   lvl_short: "DAR",
   bmi_short: "TVI",
+  auth_link_expired: "Havola eskirgan yoki allaqachon ishlatilgan. Yangisini so'rang",
+  reset_cancel: "Bekor qilish va chiqish",
+  auth_err_google: "Google orqali kirib bo'lmadi. Qayta urinib ko'ring yoki email bilan kiring",
+  auth_err_rate_limited: "Juda ko'p urinish. Birozdan so'ng qayta urinib ko'ring",
 }
 
 export type Dict = typeof uz

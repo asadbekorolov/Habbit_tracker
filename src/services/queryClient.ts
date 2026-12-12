@@ -144,12 +144,19 @@ export async function clearQueryCache() {
 // Eski kesh qatlamlari (db.ts getCached/setCached va offline.ts) qoldiqlarini
 // bir marta tozalaymiz — endi ular o'qilmaydi va joy egallab turibdi.
 const LEGACY_PREFIXES = ['db_cache_', 'tr_habits_', 'tr_logs_', 'tr_streaks_'];
+const DATED_PREFIXES = ['health_metrics_', 'health_manual_', 'screen_final_'];
+const pruneBefore = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
 if (hasStorage) {
   try {
     const doomed: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {
       const k = window.localStorage.key(i);
       if (k && LEGACY_PREFIXES.some((p) => k.startsWith(p))) doomed.push(k);
+      // Kunlik kalitlar (salomatlik, ekran vaqti) — 14 kundan eskilari
+      else if (k && DATED_PREFIXES.some((p) => k.startsWith(p))) {
+        const d = k.match(/(\d{4}-\d{2}-\d{2})$/)?.[1];
+        if (d && d < pruneBefore) doomed.push(k);
+      }
     }
     doomed.forEach((k) => window.localStorage.removeItem(k));
   } catch { /* storage yopiq */ }

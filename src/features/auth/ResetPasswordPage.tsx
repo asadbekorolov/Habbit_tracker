@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useLang } from "../../store/LangContext";
 import { InputField } from "./AuthInput";
 
-export const ResetPasswordPage = ({ onComplete }: { onComplete: () => void }) => {
+export const ResetPasswordPage = ({ onComplete, onCancel }: { onComplete: () => void; onCancel?: () => void }) => {
   const { t } = useLang();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -30,6 +30,7 @@ export const ResetPasswordPage = ({ onComplete }: { onComplete: () => void }) =>
       onComplete();
     } catch (err: any) {
       const msg = String(err?.message || "").toLowerCase();
+      console.warn("updateUser", err);
       setError(msg.includes("different from the old") ? t("reset_same_error") : t("reset_error"));
     } finally {
       setLoading(false);
@@ -89,6 +90,16 @@ export const ResetPasswordPage = ({ onComplete }: { onComplete: () => void }) =>
         >
           {loading ? <Loader2 size={18} className="animate-spin" /> : <>{t("reset_submit")}<ArrowRight size={18} /></>}
         </button>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={loading}
+            className="w-full min-h-11 mt-2 rounded-2xl text-slate-400 text-xs font-semibold hover:text-white transition-colors disabled:opacity-60"
+          >
+            {t("reset_cancel")}
+          </button>
+        )}
       </form>
     </div>
   );

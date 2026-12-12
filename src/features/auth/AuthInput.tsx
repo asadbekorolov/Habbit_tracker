@@ -1,5 +1,6 @@
 // Kirish/ro'yxatdan o'tish va parolni tiklash sahifalari uchun umumiy input
 // (chapda belgi, parol uchun ko'rsatish/yashirish tugmasi).
+import { useId } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useLang } from "../../store/LangContext";
 
@@ -15,12 +16,15 @@ export const InputField = ({
   onTogglePassword = () => {},
   autoFocus = false,
   hint,
+  autoComplete,
+  inputMode,
 }: any) => {
   const { t } = useLang();
+  const id = useId();
   return (
   <div className="relative mb-3.5 w-full">
     <div className="flex items-center justify-between mb-1.5 px-0.5">
-      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+      <label htmlFor={id} className="text-xs font-semibold text-slate-700 dark:text-slate-300">
         {label}
       </label>
       {hint && <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">{hint}</span>}
@@ -32,7 +36,12 @@ export const InputField = ({
         </div>
       )}
       <input
+        id={id}
         type={isPassword ? (showPassword ? "text" : "password") : type}
+        autoComplete={autoComplete}
+        inputMode={inputMode}
+        autoCapitalize={type === "email" || isPassword ? "none" : undefined}
+        spellCheck={type === "email" || isPassword ? false : undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -44,6 +53,7 @@ export const InputField = ({
           type="button"
           onClick={onTogglePassword}
           aria-label={showPassword ? t("auth_hide_password") : t("auth_show_password")}
+          aria-pressed={showPassword}
           className="absolute right-1 w-10 h-10 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-white transition-colors rounded-lg"
         >
           {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}

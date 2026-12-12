@@ -50,8 +50,15 @@ export async function initPush(opts: { lang: string; onOpen: (link: string) => v
 
 /** Chiqishdan oldin (sessiya hali bor paytda): bu qurilmaga boshqa push kelmasin */
 export async function stopPush() {
-  if (!pushAvailable() || !token) return;
+  if (!pushAvailable()) return;
   const t = token;
   token = null;
-  await unregisterPushDevice(t).catch(() => {});
+  if (t) await unregisterPushDevice(t).catch(() => {});
+  // Server yozuvi o'chmagan bo'lsa ham (oflayn, sessiya tugagan) — FCM
+  // tokenining o'zi bekor qilinadi: eski foydalanuvchi pushlari bu
+  // qurilmaga kelmaydi. Keyingi kirishda initPush yangi token oladi.
+  try {
+    const { PushNotifications } = await import("@capacitor/push-notifications");
+    await PushNotifications.unregister();
+  } catch { /* plagin yo'q */ }
 }

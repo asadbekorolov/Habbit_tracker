@@ -1,6 +1,7 @@
 // db/auth.ts — Kirish, ro'yxatdan o'tish, Google, sessiya.
 // Eski importlar uchun hammasi src/services/db.ts orqali qayta eksport qilinadi.
 
+import { Capacitor } from '@capacitor/core'
 import { supabase } from '../supabase'
 import type { Profile } from '../supabase'
 import { AVATAR_COLORS, PUBLIC_PROFILE_COLUMNS, getMyProfile, getMyProfileOrThrow } from './core'
@@ -22,13 +23,13 @@ export async function signInUser(email: string, password: string): Promise<Profi
 }
 
 export async function resetUserPassword(email: string) {
-  const isMobile = window.location.protocol !== 'http:' && window.location.protocol !== 'https:';
-  // Use custom deep-link scheme for native app or production URL for web
-  const redirectToUrl = isMobile
+  // Android'da WebView manzili https://localhost — protokol bo'yicha aniqlash
+  // ishlamasdi (havola ilovaga emas, saytga ochilardi)
+  const redirectToUrl = Capacitor.isNativePlatform()
     ? 'com.idrok.app://reset-password'
     : `${window.location.origin}/reset-password`;
 
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
     redirectTo: redirectToUrl,
   });
   if (error) throw error;
@@ -83,7 +84,9 @@ export async function verifyEmailOtpAndCreateAccount(
     throw new Error(st('svc_email_registered'));
   }
 
-  const { error: updateError } = await supabase.auth.updateUser({ password });
+  // registration_completed: aks holda "ali_7" kabi nomlar avtomatik deb
+  // hisoblanib, foydalanuvchi har kirishda chiqarib yuborilardi
+  const { error: updateError } = await supabase.auth.updateUser({ password, data: { registration_completed: true } });
   if (updateError) throw updateError;
 
   const color = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
